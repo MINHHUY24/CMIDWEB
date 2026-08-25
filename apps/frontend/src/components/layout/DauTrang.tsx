@@ -1,70 +1,132 @@
 import {
-  CaretDown,
   EnvelopeSimple,
-  Handbag,
   List,
-  MagnifyingGlass,
+  Moon,
   Phone,
+  ShoppingCartSimple,
+  Sun,
   UserCircle,
   X,
 } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-
-const mainNavigation = [
-  { label: 'Trang chủ', to: '/' },
-  { label: 'Sản phẩm', to: '/products', hasMenu: true },
-  { label: 'Giải pháp', to: '/giai-phap' },
-  { label: 'Dự án', to: '/du-an' },
-  { label: 'Dịch vụ', to: '/dich-vu' },
-  { label: 'Về CMID', to: '/ve-cmid' },
-  { label: 'Liên hệ', to: '/lien-he' },
-]
+import { useCart } from '../../contexts/GioHangContext'
+import { useLanguage } from '../../contexts/NgonNguContext'
+import { useUser } from '../../contexts/NguoiDungContext'
+import { useColorTheme } from '../../hooks/useColorTheme'
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }): string =>
   isActive ? 'site-nav__link site-nav__link--active' : 'site-nav__link'
 
 export function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const { colorTheme, toggleColorTheme } = useColorTheme()
+  const { itemCount } = useCart()
+  const { content, language, setLanguage } = useLanguage()
+  const { user } = useUser()
+  const mainNavigation = [
+    { label: content.header.home, to: '/' },
+    { label: content.header.products, to: '/products' },
+    { label: content.header.projects, to: '/du-an' },
+    { label: content.header.about, to: '/ve-cmid' },
+    { label: content.header.news, to: '/tin-tuc-su-kien' },
+    { label: content.header.contact, to: '/lien-he' },
+  ]
+
+  const nextThemeLabel = colorTheme === 'dark'
+    ? language === 'vi' ? 'Chuyển sang giao diện sáng' : 'Switch to light theme'
+    : language === 'vi' ? 'Chuyển sang giao diện tối' : 'Switch to dark theme'
+  const languageSelectorLabel = language === 'vi' ? 'Chọn ngôn ngữ' : 'Language selector'
+  const mainNavigationLabel = language === 'vi' ? 'Điều hướng chính' : 'Main navigation'
 
   return (
     <header className="site-header">
       <div className="topbar">
         <div className="topbar__inner">
           <div className="topbar__contact">
-            <a href="tel:02838386173">
+            <a href="tel:18006868">
               <Phone size={14} weight="fill" aria-hidden="true" />
-              Hotline: 028 3838 6173
+              {content.header.hotline} 1800 6868
             </a>
-            <a href="mailto:contact@example.test">
+            <a href="mailto:info@cmid.vn">
               <EnvelopeSimple size={14} weight="fill" aria-hidden="true" />
-              Email: contact@example.test
+              info@cmid.vn
             </a>
           </div>
-          <nav className="topbar__nav" aria-label="Điều hướng phụ">
-            <NavLink to="/ve-cmid">Về CMID</NavLink>
-            <NavLink to="/tin-tuc-su-kien">Tin tức & Sự kiện</NavLink>
-            <NavLink to="/he-thong-showroom">Hệ thống showroom</NavLink>
-            <span className="topbar__language">VI</span>
-            <span aria-hidden="true">|</span>
-            <span>EN</span>
-          </nav>
+          <div className="topbar__actions">
+            <div
+              className="topbar__language-switcher"
+              role="group"
+              aria-label={languageSelectorLabel}
+            >
+              <button
+                type="button"
+                className={language === 'vi' ? 'topbar__language topbar__language--active' : 'topbar__language'}
+                aria-pressed={language === 'vi'}
+                onClick={() => setLanguage('vi')}
+              >
+                VI
+              </button>
+              <span aria-hidden="true">/</span>
+              <button
+                type="button"
+                className={language === 'en' ? 'topbar__language topbar__language--active' : 'topbar__language'}
+                aria-pressed={language === 'en'}
+                onClick={() => setLanguage('en')}
+              >
+                EN
+              </button>
+            </div>
+
+            <span className="topbar__divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="color-theme-switch"
+              data-theme={colorTheme}
+              aria-label={nextThemeLabel}
+              title={nextThemeLabel}
+              onClick={toggleColorTheme}
+            >
+              <span className="color-theme-switch__thumb" aria-hidden="true" />
+              <Sun size={14} weight="bold" aria-hidden="true" />
+              <Moon size={14} weight="fill" aria-hidden="true" />
+            </button>
+
+            <span className="topbar__divider" aria-hidden="true" />
+            <NavLink
+              to={user ? '/tai-khoan' : '/dang-nhap'}
+              className="topbar__account-link"
+              aria-label={user ? content.auth.account : content.auth.signIn}
+            >
+              <UserCircle size={17} weight="regular" aria-hidden="true" />
+              <span>{user ? user.name : content.auth.signIn}</span>
+            </NavLink>
+
+            <span className="topbar__divider" aria-hidden="true" />
+            <NavLink
+              to="/gio-hang"
+              className="header-icon header-icon--cart"
+              aria-label={content.header.cartAria(itemCount)}
+            >
+              <ShoppingCartSimple size={21} weight="regular" />
+              {itemCount > 0 ? <span>{itemCount > 99 ? '99+' : itemCount}</span> : null}
+            </NavLink>
+          </div>
         </div>
       </div>
 
       <div className="site-header__main">
-        <NavLink to="/" className="brand" aria-label="CMID - Trang chủ">
-          <span className="brand__mark">C</span>
+        <NavLink to="/" className="brand" aria-label={`CMID - ${content.common.home}`}>
           <span className="brand__copy">
             <strong>CMID</strong>
-            <small>Vật liệu và Nội thất</small>
+            <small>Stone &amp; Interior</small>
           </span>
         </NavLink>
 
         <button
           className="menu-toggle"
           type="button"
-          aria-label={isMenuOpen ? 'Đóng menu' : 'Mở menu'}
+          aria-label={isMenuOpen ? content.header.menuClose : content.header.menuOpen}
           aria-expanded={isMenuOpen}
           onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
         >
@@ -73,7 +135,7 @@ export function SiteHeader() {
 
         <nav
           className={isMenuOpen ? 'site-nav site-nav--open' : 'site-nav'}
-          aria-label="Điều hướng chính"
+          aria-label={mainNavigationLabel}
         >
           {mainNavigation.map((item) => (
             <NavLink
@@ -84,24 +146,10 @@ export function SiteHeader() {
               onClick={() => setIsMenuOpen(false)}
             >
               {item.label}
-              {item.hasMenu ? <CaretDown size={12} weight="bold" aria-hidden="true" /> : null}
             </NavLink>
           ))}
         </nav>
 
-        <div className="site-header__tools">
-          <label className="site-search">
-            <span className="sr-only">Tìm kiếm sản phẩm</span>
-            <input type="search" placeholder="Tìm kiếm sản phẩm..." />
-            <MagnifyingGlass size={17} aria-hidden="true" />
-          </label>
-          <NavLink to="/lien-he" className="header-icon" aria-label="Tài khoản">
-            <UserCircle size={23} weight="regular" />
-          </NavLink>
-          <NavLink to="/lien-he" className="header-icon" aria-label="Giỏ hàng">
-            <Handbag size={23} weight="regular" />
-          </NavLink>
-        </div>
       </div>
     </header>
   )
