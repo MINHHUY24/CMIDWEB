@@ -1,0 +1,226 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  SALES
+  CONTENT_ADMIN
+  SUPER_ADMIN
+}
+
+enum SaleType {
+  DIRECT_ORDER
+  REQUEST_QUOTE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DRAFT
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_CONFIRMATION
+  PAYMENT_FAILED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  COD
+  MOMO_WALLET
+  MOMO_CARD
+}
+
+enum PaymentProvider {
+  MOMO
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model Brand {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  description String?
+  logoUrl     String?
+  isActive    Boolean @default(true)
+
+  products Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("brands")
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  sku         String        @unique
+  name        String
+  slug        String        @unique
+  description String?
+  price       Decimal?      @db.Decimal(15, 2)
+  unit        String?
+  saleType    SaleType      @default(DIRECT_ORDER)
+  status      ProductStatus @default(DRAFT)
+
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id])
+
+  brandId Int?
+  brand   Brand? @relation(fields: [brandId], references: [id])
+
+  images     ProductImage[]
+  models3D   Product3DModel[]
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  imageUrl  String
+  altText   String?
+  isPrimary Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model Product3DModel {
+  id          Int     @id @default(autoincrement())
+  productId   Int
+  modelUrl    String
+  posterUrl   String?
+  format      String?
+  version     String?
+  lodLevel    String?
+  mobileReady Boolean @default(false)
+  isActive    Boolean @default(true)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@map("product_3d_models")
+}
+
+model Order {
+  id            String        @id
+  customerName  String
+  customerEmail String
+  customerPhone String
+  address       String
+  note          String?
+  subtotal      Decimal       @db.Decimal(15, 0)
+  vat           Decimal       @db.Decimal(15, 0)
+  shippingFee   Decimal       @default(0) @db.Decimal(15, 0)
+  total         Decimal       @db.Decimal(15, 0)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+  status        OrderStatus   @default(PENDING_PAYMENT)
+
+  items               OrderItem[]
+  paymentTransactions PaymentTransaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerEmail])
+  @@index([paymentStatus])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     String
+  productId   Int
+  productName String
+  sku         String
+  unitPrice   Decimal @db.Decimal(15, 0)
+  quantity    Int
+  lineTotal   Decimal @db.Decimal(15, 0)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model PaymentTransaction {
+  id                    String          @id
+  orderId               String
+  provider              PaymentProvider
+  method                PaymentMethod
+  providerRequestId     String          @unique
+  providerTransactionId String?         @unique
+  amount                Decimal         @db.Decimal(15, 0)
+  status                PaymentStatus   @default(PENDING)
+  providerResponse      String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@map("payment_transactions")
+}
