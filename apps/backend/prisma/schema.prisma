@@ -144,10 +144,22 @@ model Product {
   id          Int           @id @default(autoincrement())
   sku         String        @unique
   name        String
+  nameEn      String?
   slug        String        @unique
   description String?
+  descriptionEn String?
+  descriptionHighlights Json?
+  technicalSpecifications Json?
+  usageGuide String?
+  usageGuidePoints Json?
+  salesPolicy String?
+  salesPolicyPoints Json?
   price       Decimal?      @db.Decimal(15, 2)
   unit        String?
+  stock       Int?
+  isFeatured  Boolean       @default(false)
+  materialIds Json?
+  supplierId  String?
   saleType    SaleType      @default(DIRECT_ORDER)
   status      ProductStatus @default(DRAFT)
 
@@ -176,6 +188,7 @@ model ProductImage {
   altText   String?
   isPrimary Boolean @default(false)
   sortOrder Int     @default(0)
+  view      String?
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
