@@ -19,6 +19,13 @@ export const UserRole = {
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
 
 
+export const AuthProvider = {
+  GOOGLE: 'GOOGLE'
+} as const
+
+export type AuthProvider = (typeof AuthProvider)[keyof typeof AuthProvider]
+
+
 export const SaleType = {
   DIRECT_ORDER: 'DIRECT_ORDER',
   REQUEST_QUOTE: 'REQUEST_QUOTE'

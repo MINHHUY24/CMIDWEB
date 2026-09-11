@@ -1,0 +1,262 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { createHash } from 'node:crypto';
+import type { Response } from 'express';
+import { UserRole } from '../generated/prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import { AuthService } from './auth.service';
+import { REFRESH_COOKIE_NAME } from './auth.config';
+import type { AuthenticatedUser } from './auth.types';
+
+const TEST_AUTH_ENV = {
+  GOOGLE_CLIENT_ID: 'cmid-test-google-client-id.apps.googleusercontent.com',
+  JWT_ACCESS_SECRET: 'access-secret-for-auth-unit-tests-1234567890',
+  JWT_REFRESH_SECRET: 'refresh-secret-for-auth-unit-tests-123456789',
+  JWT_ACCESS_EXPIRES_IN: '15m',
+  JWT_REFRESH_EXPIRES_IN: '7d',
+  AUTH_COOKIE_SECURE: 'false',
+  AUTH_COOKIE_SAME_SITE: 'lax',
+};
+
+const testUser: AuthenticatedUser = {
+  id: 17,
+  email: 'customer@example.test',
+  fullName: 'Customer Test',
+  avatarUrl: 'https://example.test/avatar.png',
+  role: UserRole.CUSTOMER,
+  emailVerified: true,
+};
+
+type PrismaMock = {
+  $transaction: jest.Mock;
+  user: {
+    findUnique: jest.Mock;
+  };
+  authSession: {
+    create: jest.Mock;
+    findUnique: jest.Mock;
+    updateMany: jest.Mock;
+  };
+  transaction: {
+    authIdentity: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+    };
+    user: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+      create: jest.Mock;
+    };
+  };
+};
+
+type ResponseMock = {
+  response: Response;
+  cookie: jest.Mock;
+  clearCookie: jest.Mock;
+};
+
+function createPrismaMock(): PrismaMock {
+  const transaction = {
+    authIdentity: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    user: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+      create: jest.fn(),
+    },
+  };
+
+  return {
+    transaction,
+    $transaction: jest.fn((callback: (value: typeof transaction) => unknown) =>
+      callback(transaction),
+    ),
+    user: {
+      findUnique: jest.fn(),
+    },
+    authSession: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      updateMany: jest.fn(),
+    },
+  };
+}
+
+function createResponseMock(): ResponseMock {
+  const cookie = jest.fn();
+  const clearCookie = jest.fn();
+
+  return {
+    response: { cookie, clearCookie } as unknown as Response,
+    cookie,
+    clearCookie,
+  };
+}
+
+function createService(prisma: PrismaMock) {
+  return new AuthService(prisma as unknown as PrismaService, new JwtService());
+}
+
+function googleClientFor(service: AuthService) {
+  return service as unknown as {
+    googleClient: {
+      verifyIdToken: (...args: unknown[]) => Promise<unknown>;
+    };
+  };
+}
+
+function mockGoogleVerifier(service: AuthService) {
+  return jest.spyOn(googleClientFor(service).googleClient, 'verifyIdToken');
+}
+
+function hash(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+describe('AuthService', () => {
+  beforeEach(() => {
+    Object.assign(process.env, TEST_AUTH_ENV);
+  });
+
+  afterAll(() => {
+    for (const key of Object.keys(TEST_AUTH_ENV)) {
+      delete process.env[key];
+    }
+  });
+
+  it('rejects an invalid Google credential with 401', async () => {
+    const prisma = createPrismaMock();
+    const service = createService(prisma);
+    mockGoogleVerifier(service).mockRejectedValue(
+      new Error('invalid Google token'),
+    );
+
+    await expect(
+      service.loginWithGoogle(
+        'invalid-credential',
+        createResponseMock().response,
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('creates a new verified Google user as CUSTOMER and sets only an HttpOnly refresh cookie', async () => {
+    const prisma = createPrismaMock();
+    prisma.transaction.authIdentity.findUnique.mockResolvedValue(null);
+    prisma.transaction.user.findUnique.mockResolvedValue(null);
+    let createdRole: UserRole | undefined;
+    prisma.transaction.user.create.mockImplementation((input: unknown) => {
+      createdRole = (input as { data: { role?: UserRole } }).data.role;
+      return Promise.resolve(testUser);
+    });
+    prisma.authSession.create.mockResolvedValue({});
+    const response = createResponseMock();
+    const service = createService(prisma);
+
+    mockGoogleVerifier(service).mockResolvedValue({
+      getPayload: () => ({
+        sub: 'google-subject-17',
+        email: testUser.email,
+        email_verified: true,
+        iss: 'https://accounts.google.com',
+        name: testUser.fullName,
+        picture: testUser.avatarUrl,
+      }),
+    });
+
+    const result = await service.loginWithGoogle(
+      'valid-google-id-token',
+      response.response,
+    );
+
+    expect(createdRole).toBe(UserRole.CUSTOMER);
+    expect(result.user.role).toBe(UserRole.CUSTOMER);
+    expect(result.accessToken).toEqual(expect.any(String));
+    expect(response.cookie).toHaveBeenCalledWith(
+      REFRESH_COOKIE_NAME,
+      expect.any(String),
+      expect.objectContaining({ httpOnly: true }),
+    );
+    expect(JSON.stringify(result)).not.toContain('tokenHash');
+  });
+
+  it('rejects a validly-shaped refresh token for a revoked session', async () => {
+    const prisma = createPrismaMock();
+    const jwt = new JwtService();
+    const refreshToken = await jwt.signAsync(
+      {
+        sub: testUser.id,
+        sid: 'revoked-session',
+        jti: 'token-id',
+        typ: 'refresh',
+      },
+      {
+        secret: TEST_AUTH_ENV.JWT_REFRESH_SECRET,
+        algorithm: 'HS256',
+        expiresIn: 60,
+      },
+    );
+    prisma.authSession.findUnique.mockResolvedValue({
+      id: 'revoked-session',
+      userId: testUser.id,
+      tokenHash: hash(refreshToken),
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: new Date(),
+      user: { isActive: true },
+    });
+    const service = createService(prisma);
+
+    await expect(
+      service.refreshSession(refreshToken, createResponseMock().response),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('revokes a session on logout so its refresh token cannot be used again', async () => {
+    const prisma = createPrismaMock();
+    const jwt = new JwtService();
+    const refreshToken = await jwt.signAsync(
+      {
+        sub: testUser.id,
+        sid: 'logout-session',
+        jti: 'token-id',
+        typ: 'refresh',
+      },
+      {
+        secret: TEST_AUTH_ENV.JWT_REFRESH_SECRET,
+        algorithm: 'HS256',
+        expiresIn: 60,
+      },
+    );
+    const session = {
+      id: 'logout-session',
+      userId: testUser.id,
+      tokenHash: hash(refreshToken),
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null as Date | null,
+      user: { isActive: true },
+    };
+    prisma.authSession.findUnique.mockResolvedValue(session);
+    prisma.authSession.updateMany.mockImplementation(
+      ({ data }: { data: { revokedAt?: Date } }) => {
+        session.revokedAt = data.revokedAt ?? session.revokedAt;
+        return { count: 1 };
+      },
+    );
+    const response = createResponseMock();
+    const service = createService(prisma);
+
+    await service.logout(refreshToken, response.response);
+
+    expect(prisma.authSession.updateMany).toHaveBeenCalled();
+    expect(response.clearCookie).toHaveBeenCalledWith(
+      REFRESH_COOKIE_NAME,
+      expect.any(Object),
+    );
+    await expect(
+      service.refreshSession(refreshToken, response.response),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});
