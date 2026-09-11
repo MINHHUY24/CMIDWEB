@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
@@ -7,6 +7,10 @@ import { UserRole } from '../src/generated/prisma/client';
 import { AuthService } from '../src/auth/auth.service';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  configureProductRequestBody,
+  PRODUCT_JSON_LIMIT,
+} from '../src/config/request-body.config';
 
 const TEST_ENV = {
   NODE_ENV: 'test',
@@ -18,6 +22,7 @@ const TEST_ENV = {
   JWT_REFRESH_EXPIRES_IN: '7d',
   AUTH_COOKIE_SECURE: 'false',
   AUTH_COOKIE_SAME_SITE: 'lax',
+  DEMO_PRODUCT_WRITE_ENABLED: 'true',
 };
 
 const prismaMock = {
@@ -35,6 +40,13 @@ const prismaMock = {
   },
   product: {
     findMany: jest.fn(),
+    create: jest.fn(),
+  },
+  category: {
+    findUnique: jest.fn(),
+  },
+  brand: {
+    findUnique: jest.fn(),
   },
   order: {
     create: jest.fn(),
@@ -70,7 +82,7 @@ function getHttpServer(app: INestApplication): App {
   return app.getHttpServer() as App;
 }
 
-describe('authentication endpoints (e2e, isolated)', () => {
+describe('API endpoints (e2e, isolated)', () => {
   let app: INestApplication;
   const originalEnvironment = new Map<string, string | undefined>();
 
@@ -88,7 +100,15 @@ describe('authentication endpoints (e2e, isolated)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    configureProductRequestBody(app);
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
   });
 
@@ -118,6 +138,112 @@ describe('authentication endpoints (e2e, isolated)', () => {
       },
     );
   }
+
+  function productWithImages() {
+    const imageUrl = 'data:image/webp;base64,' + 'A'.repeat(400_000);
+    return {
+      sku: 'SFA-2C-BE-WD01',
+      name: 'Ghế sofa văng 2 chỗ',
+      slug: 'ghe-sofa-vang-2-cho',
+      price: '6900000',
+      saleType: 'DIRECT_ORDER',
+      status: 'ACTIVE',
+      categoryId: 1,
+      brandId: 1,
+      images: ['front', 'left', 'right', 'back'].map((view, sortOrder) => ({
+        imageUrl,
+        view,
+        sortOrder,
+        isPrimary: sortOrder === 0,
+      })),
+      models3D: [
+        {
+          modelUrl: 'https://trellis.example/models/generated/model.glb',
+          posterUrl: imageUrl,
+          format: 'GLB',
+          mobileReady: false,
+          isActive: true,
+        },
+      ],
+    };
+  }
+
+  it.each(['/api/products', '/api/products/demo'])(
+    'saves a new product with four inline images and a model via %s',
+    async (path) => {
+      const payload = productWithImages();
+      expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
+        100 * 1024,
+      );
+      prismaMock.user.findUnique.mockResolvedValue(
+        activeUser(UserRole.SUPER_ADMIN),
+      );
+      prismaMock.category.findUnique.mockResolvedValue({ id: 1 });
+      prismaMock.brand.findUnique.mockResolvedValue({ id: 1 });
+      prismaMock.product.create.mockResolvedValue({ id: 101, ...payload });
+
+      const response = await request(getHttpServer(app))
+        .post(path)
+        .set('Authorization', `Bearer ${await createAccessToken()}`)
+        .set('Origin', 'http://localhost:5173')
+        .set('X-CMID-Demo-Admin', 'true')
+        .send(payload)
+        .expect(201);
+
+      expect(response.body).toMatchObject({ id: 101, ...payload });
+      expect(prismaMock.product.create).toHaveBeenCalledTimes(1);
+      const createCalls = prismaMock.product.create.mock.calls as unknown[][];
+      expect(createCalls[0][0]).toMatchObject({
+        data: {
+          images: {
+            create: payload.images.map((image) => ({
+              ...image,
+              altText: null,
+            })),
+          },
+          models3D: {
+            create: payload.models3D,
+          },
+        },
+      });
+    },
+  );
+
+  it('still requires authentication for a large product request', async () => {
+    await request(getHttpServer(app))
+      .post('/api/products')
+      .send(productWithImages())
+      .expect(401);
+    expect(prismaMock.product.create).not.toHaveBeenCalled();
+  });
+
+  it('still validates individual image sizes after parsing a large request', async () => {
+    const payload = productWithImages();
+    payload.images[0].imageUrl =
+      'data:image/webp;base64,' + 'A'.repeat(2_000_000);
+    await request(getHttpServer(app))
+      .post('/api/products/demo')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CMID-Demo-Admin', 'true')
+      .send(payload)
+      .expect(400);
+    expect(prismaMock.product.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects product bodies above the bounded product limit', async () => {
+    await request(getHttpServer(app))
+      .post('/api/products/demo')
+      .send({ image: 'A'.repeat(PRODUCT_JSON_LIMIT) })
+      .expect(413);
+    expect(prismaMock.product.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the default smaller JSON limit for authentication requests', async () => {
+    await request(getHttpServer(app))
+      .post('/api/auth/google')
+      .send({ credential: 'A'.repeat(150_000) })
+      .expect(413);
+  });
 
   it('returns 401 from a protected endpoint when no JWT is supplied', async () => {
     await request(getHttpServer(app)).get('/api/auth/me').expect(401);

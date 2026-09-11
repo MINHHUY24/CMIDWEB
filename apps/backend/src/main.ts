@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { configureProductRequestBody } from './config/request-body.config';
 import {
   getPort,
   isTrustedBrowserOrigin,
@@ -19,6 +20,7 @@ export async function createApiApp() {
 
   app.use(helmet());
   app.use(cookieParser());
+  configureProductRequestBody(app);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
