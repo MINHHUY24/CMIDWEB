@@ -155,10 +155,22 @@ export const ProductScalarFieldEnum = {
   id: 'id',
   sku: 'sku',
   name: 'name',
+  nameEn: 'nameEn',
   slug: 'slug',
   description: 'description',
+  descriptionEn: 'descriptionEn',
+  descriptionHighlights: 'descriptionHighlights',
+  technicalSpecifications: 'technicalSpecifications',
+  usageGuide: 'usageGuide',
+  usageGuidePoints: 'usageGuidePoints',
+  salesPolicy: 'salesPolicy',
+  salesPolicyPoints: 'salesPolicyPoints',
   price: 'price',
   unit: 'unit',
+  stock: 'stock',
+  isFeatured: 'isFeatured',
+  materialIds: 'materialIds',
+  supplierId: 'supplierId',
   saleType: 'saleType',
   status: 'status',
   categoryId: 'categoryId',
@@ -177,6 +189,7 @@ export const ProductImageScalarFieldEnum = {
   altText: 'altText',
   isPrimary: 'isPrimary',
   sortOrder: 'sortOrder',
+  view: 'view',
   createdAt: 'createdAt'
 } as const
 
@@ -260,6 +273,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -274,4 +295,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
