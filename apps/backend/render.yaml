@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: cmid-backend
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci && npm run prisma:generate && npm run build
+    preDeployCommand: npm run db:migrate:deploy
+    startCommand: npm run start:prod
+    healthCheckPath: /api
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAME_SITE
+        value: lax
+      - key: FRONTEND_URL
+        value: https://cmid-web.vercel.app
+      - key: DEMO_PRODUCT_WRITE_ENABLED
+        value: "true"
