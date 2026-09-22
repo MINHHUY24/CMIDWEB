@@ -1,11 +1,17 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { OrderStatus, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveProductDto } from './dto/save-product.dto';
+
+const productRemovalOrderStatuses = new Set<OrderStatus>([
+  OrderStatus.CANCELLED,
+  OrderStatus.RETURNED,
+]);
 
 @Injectable()
 export class ProductsService {
@@ -26,7 +32,8 @@ export class ProductsService {
   }
 
   async save(input: SaveProductDto) {
-    await this.assertReferences(input);
+    const references = await this.resolveReferences(input);
+    await this.assertModelOwnership(input);
 
     const data = {
       sku: input.sku.trim(),
@@ -49,8 +56,8 @@ export class ProductsService {
       isFeatured: input.isFeatured ?? false,
       materialIds: toJson(input.materialIds),
       supplierId: cleanText(input.supplierId),
-      categoryId: input.categoryId ?? null,
-      brandId: input.brandId ?? null,
+      categoryId: references.categoryId,
+      brandId: references.brandId,
     };
     const images = input.images.map((image) => ({
       imageUrl: image.imageUrl,
@@ -99,6 +106,10 @@ export class ProductsService {
   }
 
   async remove(id: number) {
+    if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) {
+      throw new BadRequestException('Mã sản phẩm không hợp lệ.');
+    }
+
     const existing = await this.prisma.product.findUnique({
       where: { id },
       select: { id: true },
@@ -106,32 +117,110 @@ export class ProductsService {
 
     if (!existing) throw new NotFoundException('Không tìm thấy sản phẩm.');
 
-    await this.prisma.product.delete({ where: { id: existing.id } });
+    const orderItems = await this.prisma.orderItem.findMany({
+      where: { productId: existing.id },
+      select: { order: { select: { status: true } } },
+    });
+
+    if (
+      orderItems.some(
+        (item) => !productRemovalOrderStatuses.has(item.order.status),
+      )
+    ) {
+      throw new ConflictException(
+        'Không thể xóa sản phẩm vì vẫn còn đơn hàng chưa kết thúc dùng sản phẩm này.',
+      );
+    }
+
+    try {
+      await this.prisma.$transaction([
+        // All related orders are cancelled or returned, so their item
+        // snapshots may be removed together with the discontinued product.
+        this.prisma.orderItem.deleteMany({
+          where: { productId: existing.id },
+        }),
+        this.prisma.product.delete({ where: { id: existing.id } }),
+      ]);
+    } catch (error) {
+      // An order can be created between the check above and the delete.
+      if (isProductOrderItemConstraintError(error)) {
+        throw new ConflictException(
+          'Không thể xóa sản phẩm vì vừa có đơn hàng mới dùng sản phẩm này.',
+        );
+      }
+
+      throw error;
+    }
   }
 
-  private async assertReferences(input: SaveProductDto) {
+  private async resolveReferences(input: SaveProductDto) {
+    const categorySlug = cleanText(input.categorySlug);
+    const brandSlug = cleanText(input.brandSlug);
+    const hasCategoryReference = Boolean(categorySlug || input.categoryId);
+    const hasBrandReference = Boolean(brandSlug || input.brandId);
+
     const [category, brand] = await Promise.all([
-      input.categoryId
+      categorySlug
         ? this.prisma.category.findUnique({
-            where: { id: input.categoryId },
+            where: { slug: categorySlug },
             select: { id: true },
           })
-        : null,
-      input.brandId
+        : input.categoryId
+          ? this.prisma.category.findUnique({
+              where: { id: input.categoryId },
+              select: { id: true },
+            })
+          : null,
+      brandSlug
         ? this.prisma.brand.findUnique({
-            where: { id: input.brandId },
+            where: { slug: brandSlug },
             select: { id: true },
           })
-        : null,
+        : input.brandId
+          ? this.prisma.brand.findUnique({
+              where: { id: input.brandId },
+              select: { id: true },
+            })
+          : null,
     ]);
 
-    if (input.categoryId && !category) {
+    if (hasCategoryReference && !category) {
       throw new BadRequestException('Danh mục sản phẩm không tồn tại.');
     }
-    if (input.brandId && !brand) {
+    if (hasBrandReference && !brand) {
       throw new BadRequestException('Thương hiệu sản phẩm không tồn tại.');
     }
+
+    return {
+      categoryId: category?.id ?? null,
+      brandId: brand?.id ?? null,
+    };
   }
+
+  private async assertModelOwnership(input: SaveProductDto) {
+    const modelUrl = cleanText(input.models3D[0]?.modelUrl);
+    if (!modelUrl) return;
+
+    const existingModel = await this.prisma.product3DModel.findFirst({
+      where: { modelUrl },
+      select: { productId: true },
+    });
+
+    if (existingModel && existingModel.productId !== input.id) {
+      throw new BadRequestException(
+        'Mô hình 3D này đã thuộc về một sản phẩm khác. Hãy tạo mô hình riêng cho sản phẩm hiện tại.',
+      );
+    }
+  }
+}
+
+function isProductOrderItemConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2003'
+  );
 }
 
 const productRelations = {

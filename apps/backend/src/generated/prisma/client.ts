@@ -80,6 +80,16 @@ export type ProductImage = Prisma.ProductImageModel
  */
 export type Product3DModel = Prisma.Product3DModelModel
 /**
+ * Model Project
+ * 
+ */
+export type Project = Prisma.ProjectModel
+/**
+ * Model NewsArticle
+ * 
+ */
+export type NewsArticle = Prisma.NewsArticleModel
+/**
  * Model Order
  * 
  */
@@ -94,3 +104,13 @@ export type OrderItem = Prisma.OrderItemModel
  * 
  */
 export type PaymentTransaction = Prisma.PaymentTransactionModel
+/**
+ * Model Refund
+ * 
+ */
+export type Refund = Prisma.RefundModel
+/**
+ * Model OrderStatusHistory
+ * 
+ */
+export type OrderStatusHistory = Prisma.OrderStatusHistoryModel

@@ -26,21 +26,40 @@ enum SaleType {
 
 enum ProductStatus {
   ACTIVE
+  OUT_OF_STOCK
   INACTIVE
   DRAFT
+}
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum NewsStatus {
+  DRAFT
+  PUBLISHED
 }
 
 enum OrderStatus {
   PENDING_PAYMENT
   PENDING_CONFIRMATION
+  PROCESSING
+  AWAITING_PICKUP
+  AWAITING_DELIVERY
+  SHIPPING
+  COMPLETED
   PAYMENT_FAILED
   CANCELLED
+  RETURNED
 }
 
 enum PaymentStatus {
   PENDING
   PAID
   FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
 }
 
 enum PaymentMethod {
@@ -52,19 +71,28 @@ enum PaymentMethod {
 
 enum PaymentProvider {
   MOMO
+  MANUAL
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  PROCESSING
+  COMPLETED
+  REJECTED
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  passwordHash String?
-  fullName     String
-  avatarUrl    String?
-  phone        String?
-  emailVerified Boolean  @default(false)
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  passwordHash  String?
+  fullName      String
+  avatarUrl     String?
+  phone         String?
+  emailVerified Boolean   @default(false)
   lastLoginAt   DateTime?
-  role         UserRole @default(CUSTOMER)
-  isActive     Boolean  @default(true)
+  role          UserRole  @default(CUSTOMER)
+  isActive      Boolean   @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -141,27 +169,27 @@ model Brand {
 }
 
 model Product {
-  id          Int           @id @default(autoincrement())
-  sku         String        @unique
-  name        String
-  nameEn      String?
-  slug        String        @unique
-  description String?
-  descriptionEn String?
-  descriptionHighlights Json?
+  id                      Int           @id @default(autoincrement())
+  sku                     String        @unique
+  name                    String
+  nameEn                  String?
+  slug                    String        @unique
+  description             String?
+  descriptionEn           String?
+  descriptionHighlights   Json?
   technicalSpecifications Json?
-  usageGuide String?
-  usageGuidePoints Json?
-  salesPolicy String?
-  salesPolicyPoints Json?
-  price       Decimal?      @db.Decimal(15, 2)
-  unit        String?
-  stock       Int?
-  isFeatured  Boolean       @default(false)
-  materialIds Json?
-  supplierId  String?
-  saleType    SaleType      @default(DIRECT_ORDER)
-  status      ProductStatus @default(DRAFT)
+  usageGuide              String?
+  usageGuidePoints        Json?
+  salesPolicy             String?
+  salesPolicyPoints       Json?
+  price                   Decimal?      @db.Decimal(15, 2)
+  unit                    String?
+  stock                   Int?
+  isFeatured              Boolean       @default(false)
+  materialIds             Json?
+  supplierId              String?
+  saleType                SaleType      @default(DIRECT_ORDER)
+  status                  ProductStatus @default(DRAFT)
 
   categoryId Int?
   category   Category? @relation(fields: [categoryId], references: [id])
@@ -200,8 +228,8 @@ model ProductImage {
 
 model Product3DModel {
   id          Int     @id @default(autoincrement())
-  productId   Int
-  modelUrl    String
+  productId   Int     @unique
+  modelUrl    String  @unique
   posterUrl   String?
   format      String?
   version     String?
@@ -214,27 +242,81 @@ model Product3DModel {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([productId])
   @@map("product_3d_models")
 }
 
+model Project {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  titleEn       String?
+  location      String
+  locationEn    String?
+  imageUrl      String
+  description   String
+  descriptionEn String?
+  content       String
+  contentEn     String?
+  status        ProjectStatus @default(DRAFT)
+  isFeatured    Boolean       @default(false)
+  sortOrder     Int           @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, isFeatured, sortOrder])
+  @@map("projects")
+}
+
+model NewsArticle {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  titleEn        String?
+  summary        String
+  summaryEn      String?
+  body           Json
+  bodyEn         Json?
+  highlights     Json
+  highlightsEn   Json?
+  tags           Json
+  tagsEn         Json?
+  category       String
+  imageUrl       String
+  readingMinutes Int        @default(4)
+  isFeatured     Boolean    @default(false)
+  status         NewsStatus @default(DRAFT)
+  publishedAt    DateTime
+  sortOrder      Int        @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, isFeatured, publishedAt])
+  @@index([category, status])
+  @@map("news_articles")
+}
+
 model Order {
-  id            String        @id
-  customerName  String
-  customerEmail String
-  customerPhone String
-  address       String
-  note          String?
-  subtotal      Decimal       @db.Decimal(15, 0)
-  vat           Decimal       @db.Decimal(15, 0)
-  shippingFee   Decimal       @default(0) @db.Decimal(15, 0)
-  total         Decimal       @db.Decimal(15, 0)
-  paymentMethod PaymentMethod
-  paymentStatus PaymentStatus @default(PENDING)
-  status        OrderStatus   @default(PENDING_PAYMENT)
+  id             String        @id
+  customerName   String
+  customerEmail  String
+  customerPhone  String
+  address        String
+  note           String?
+  subtotal       Decimal       @db.Decimal(15, 0)
+  vat            Decimal       @db.Decimal(15, 0)
+  shippingFee    Decimal       @default(0) @db.Decimal(15, 0)
+  total          Decimal       @db.Decimal(15, 0)
+  paymentMethod  PaymentMethod
+  paymentStatus  PaymentStatus @default(PENDING)
+  status         OrderStatus   @default(PENDING_PAYMENT)
+  refundedAmount Decimal       @default(0) @db.Decimal(15, 0)
 
   items               OrderItem[]
   paymentTransactions PaymentTransaction[]
+  refunds             Refund[]
+  statusHistory       OrderStatusHistory[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -280,4 +362,43 @@ model PaymentTransaction {
 
   @@index([orderId])
   @@map("payment_transactions")
+}
+
+model Refund {
+  id                String          @id
+  orderId           String
+  amount            Decimal         @db.Decimal(15, 0)
+  reason            String
+  status            RefundStatus    @default(PENDING)
+  provider          PaymentProvider
+  providerRequestId String          @unique
+  providerRefundId  String?         @unique
+  providerResponse  String?
+  requestedBy       String
+  processedBy       String?
+  processedAt       DateTime?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model OrderStatusHistory {
+  id         Int          @id @default(autoincrement())
+  orderId    String
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actor      String
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_status_history")
 }

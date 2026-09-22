@@ -185,9 +185,21 @@ export class SaveProductDto {
   categoryId?: number | null;
 
   @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(350)
+  categorySlug?: string | null;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   brandId?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(350)
+  brandSlug?: string | null;
 
   @IsArray()
   @ArrayMaxSize(12)
@@ -196,7 +208,7 @@ export class SaveProductDto {
   images!: ProductImageInputDto[];
 
   @IsArray()
-  @ArrayMaxSize(3)
+  @ArrayMaxSize(1)
   @ValidateNested({ each: true })
   @Type(() => ProductModelInputDto)
   models3D!: ProductModelInputDto[];

@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import { json, type RequestHandler } from 'express';
 
-// The product DTO permits 12 inline images plus 3 models with posters,
-// each URL up to 2 million characters. Leave room for the remaining fields.
+// Product and project forms can include inline cover imagery. The product DTO
+// permits 12 images plus model posters, so retain one shared large-body limit.
 export const PRODUCT_JSON_LIMIT = 40 * 1024 * 1024;
 
 export function configureProductRequestBody(app: INestApplication) {
@@ -10,7 +10,7 @@ export function configureProductRequestBody(app: INestApplication) {
   const middleware: RequestHandler = (request, response, next) => {
     if (
       request.method === 'POST' &&
-      /^\/api\/products(?:\/demo)?\/?$/i.test(request.path)
+      /^\/api\/(?:products|projects)(?:\/demo)?\/?$/i.test(request.path)
     ) {
       return parseProductJson(request, response, next);
     }

@@ -59,9 +59,13 @@ export const ModelName = {
   Product: 'Product',
   ProductImage: 'ProductImage',
   Product3DModel: 'Product3DModel',
+  Project: 'Project',
+  NewsArticle: 'NewsArticle',
   Order: 'Order',
   OrderItem: 'OrderItem',
-  PaymentTransaction: 'PaymentTransaction'
+  PaymentTransaction: 'PaymentTransaction',
+  Refund: 'Refund',
+  OrderStatusHistory: 'OrderStatusHistory'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -213,6 +217,55 @@ export const Product3DModelScalarFieldEnum = {
 export type Product3DModelScalarFieldEnum = (typeof Product3DModelScalarFieldEnum)[keyof typeof Product3DModelScalarFieldEnum]
 
 
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  title: 'title',
+  titleEn: 'titleEn',
+  location: 'location',
+  locationEn: 'locationEn',
+  imageUrl: 'imageUrl',
+  description: 'description',
+  descriptionEn: 'descriptionEn',
+  content: 'content',
+  contentEn: 'contentEn',
+  status: 'status',
+  isFeatured: 'isFeatured',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const NewsArticleScalarFieldEnum = {
+  id: 'id',
+  slug: 'slug',
+  title: 'title',
+  titleEn: 'titleEn',
+  summary: 'summary',
+  summaryEn: 'summaryEn',
+  body: 'body',
+  bodyEn: 'bodyEn',
+  highlights: 'highlights',
+  highlightsEn: 'highlightsEn',
+  tags: 'tags',
+  tagsEn: 'tagsEn',
+  category: 'category',
+  imageUrl: 'imageUrl',
+  readingMinutes: 'readingMinutes',
+  isFeatured: 'isFeatured',
+  status: 'status',
+  publishedAt: 'publishedAt',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NewsArticleScalarFieldEnum = (typeof NewsArticleScalarFieldEnum)[keyof typeof NewsArticleScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
   customerName: 'customerName',
@@ -227,6 +280,7 @@ export const OrderScalarFieldEnum = {
   paymentMethod: 'paymentMethod',
   paymentStatus: 'paymentStatus',
   status: 'status',
+  refundedAmount: 'refundedAmount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -265,6 +319,39 @@ export const PaymentTransactionScalarFieldEnum = {
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
 
 
+export const RefundScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  amount: 'amount',
+  reason: 'reason',
+  status: 'status',
+  provider: 'provider',
+  providerRequestId: 'providerRequestId',
+  providerRefundId: 'providerRefundId',
+  providerResponse: 'providerResponse',
+  requestedBy: 'requestedBy',
+  processedBy: 'processedBy',
+  processedAt: 'processedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RefundScalarFieldEnum = (typeof RefundScalarFieldEnum)[keyof typeof RefundScalarFieldEnum]
+
+
+export const OrderStatusHistoryScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  actor: 'actor',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderStatusHistoryScalarFieldEnum = (typeof OrderStatusHistoryScalarFieldEnum)[keyof typeof OrderStatusHistoryScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -279,6 +366,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

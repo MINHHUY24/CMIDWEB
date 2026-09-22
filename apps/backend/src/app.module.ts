@@ -5,8 +5,11 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { OrdersModule } from './orders/orders.module';
 import { ProductsModule } from './products/products.module';
 import { PaymentsModule } from './payments/payments.module';
+import { ProjectsModule } from './projects/projects.module';
+import { NewsModule } from './news/news.module';
 
 @Module({
   imports: [
@@ -19,7 +22,10 @@ import { PaymentsModule } from './payments/payments.module';
     PrismaModule,
     AuthModule,
     ProductsModule,
+    ProjectsModule,
+    NewsModule,
     PaymentsModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [

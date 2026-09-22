@@ -38,6 +38,17 @@ export class ProductsController {
     return this.productsService.save(body);
   }
 
+  @Delete('demo/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async removeForDemo(
+    @Req() request: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    this.assertDemoWriteRequest(request);
+    await this.productsService.remove(id);
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, RolesGuard)

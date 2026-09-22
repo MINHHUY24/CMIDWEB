@@ -288,11 +288,11 @@ export type Product3DModelOrderByWithRelationInput = {
 
 export type Product3DModelWhereUniqueInput = Prisma.AtLeast<{
   id?: number
+  productId?: number
+  modelUrl?: string
   AND?: Prisma.Product3DModelWhereInput | Prisma.Product3DModelWhereInput[]
   OR?: Prisma.Product3DModelWhereInput[]
   NOT?: Prisma.Product3DModelWhereInput | Prisma.Product3DModelWhereInput[]
-  productId?: Prisma.IntFilter<"Product3DModel"> | number
-  modelUrl?: Prisma.StringFilter<"Product3DModel"> | string
   posterUrl?: Prisma.StringNullableFilter<"Product3DModel"> | string | null
   format?: Prisma.StringNullableFilter<"Product3DModel"> | string | null
   version?: Prisma.StringNullableFilter<"Product3DModel"> | string | null
@@ -302,7 +302,7 @@ export type Product3DModelWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Product3DModel"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product3DModel"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
-}, "id">
+}, "id" | "productId" | "modelUrl">
 
 export type Product3DModelOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

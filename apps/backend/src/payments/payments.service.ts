@@ -35,6 +35,7 @@ type MomoConfig = {
   storeId: string;
   storeName: string;
   apiUrl: string;
+  refundApiUrl: string;
   redirectUrl: string;
   ipnUrl: string;
 };
@@ -46,6 +47,20 @@ type MomoCreateResponse = {
   deeplink?: unknown;
   qrCodeUrl?: unknown;
   transId?: unknown;
+};
+
+type MomoRefundResponse = {
+  resultCode?: unknown;
+  message?: unknown;
+  transId?: unknown;
+};
+
+export type MomoRefundInput = {
+  refundId: string;
+  requestId: string;
+  originalTransactionId: string;
+  amount: number;
+  description: string;
 };
 
 type MomoIpnPayload = {
@@ -149,6 +164,13 @@ export class PaymentsService {
         shippingFee: 0,
         total,
         paymentMethod: input.paymentMethod,
+        statusHistory: {
+          create: {
+            toStatus: 'PENDING_PAYMENT',
+            actor: input.customer.email,
+            note: 'Đơn hàng MoMo được tạo từ website.',
+          },
+        },
         items: {
           create: lineItems.map(
             ({ product, quantity, unitPrice, lineTotal }) => ({
@@ -230,7 +252,10 @@ export class PaymentsService {
     let momoResponse: MomoCreateResponse;
 
     try {
-      momoResponse = await postToMomo(config.apiUrl, requestBody);
+      momoResponse = await postToMomo<MomoCreateResponse>(
+        config.apiUrl,
+        requestBody,
+      );
     } catch {
       await this.markPaymentFailed(
         orderId,
@@ -308,6 +333,10 @@ export class PaymentsService {
       throw new NotFoundException('Không tìm thấy giao dịch MoMo tương ứng.');
     }
 
+    // MoMo can retry an IPN. A successful charge is final; ignoring later
+    // duplicates also protects a later partial/full refund state on the order.
+    if (payment.status === 'PAID') return;
+
     const expectedAmount = Math.round(Number(payment.amount));
     if (toInteger(ipn.amount) !== expectedAmount) {
       throw new BadRequestException(
@@ -316,9 +345,23 @@ export class PaymentsService {
     }
 
     const resultCode = toInteger(ipn.resultCode);
-    const isPaid = resultCode === 0 || resultCode === 9000;
+    // This flow uses autoCapture=true. Result 9000 is only an authorization,
+    // not collected money.
+    const isPaid = resultCode === 0;
     const transactionId = toTrimmedString(ipn.transId);
     const providerResponse = JSON.stringify(ipn);
+    const nextOrderStatus = isPaid ? 'PENDING_CONFIRMATION' : 'PAYMENT_FAILED';
+
+    if (
+      isPaid &&
+      (!transactionId ||
+        transactionId === '0' ||
+        !Number.isSafeInteger(toInteger(transactionId)))
+    ) {
+      throw new BadRequestException(
+        'IPN MoMo thành công nhưng không có mã giao dịch hợp lệ.',
+      );
+    }
 
     await this.prisma.$transaction([
       this.prisma.paymentTransaction.update({
@@ -334,7 +377,21 @@ export class PaymentsService {
         where: { id: ipn.orderId },
         data: {
           paymentStatus: isPaid ? 'PAID' : 'FAILED',
-          status: isPaid ? 'PENDING_CONFIRMATION' : 'PAYMENT_FAILED',
+          status: nextOrderStatus,
+          ...(payment.order.status !== nextOrderStatus
+            ? {
+                statusHistory: {
+                  create: {
+                    fromStatus: payment.order.status,
+                    toStatus: nextOrderStatus,
+                    actor: 'MoMo IPN',
+                    note: isPaid
+                      ? 'MoMo xác nhận thanh toán thành công.'
+                      : `MoMo báo thanh toán thất bại (mã ${resultCode}).`,
+                  },
+                },
+              }
+            : {}),
         },
       }),
     ]);
@@ -361,6 +418,59 @@ export class PaymentsService {
     };
   }
 
+  async refundMomoPayment(input: MomoRefundInput) {
+    const config = getMomoConfig();
+    const originalTransactionId = toInteger(input.originalTransactionId);
+    if (!Number.isSafeInteger(originalTransactionId)) {
+      throw new BadRequestException('Mã giao dịch MoMo gốc không hợp lệ.');
+    }
+    if (!Number.isSafeInteger(input.amount) || input.amount < 1_000) {
+      throw new BadRequestException('Số tiền hoàn MoMo không hợp lệ.');
+    }
+
+    const signatureData = [
+      `accessKey=${config.accessKey}`,
+      `amount=${input.amount}`,
+      `description=${input.description}`,
+      `orderId=${input.refundId}`,
+      `partnerCode=${config.partnerCode}`,
+      `requestId=${input.requestId}`,
+      `transId=${originalTransactionId}`,
+    ].join('&');
+    const requestBody = {
+      partnerCode: config.partnerCode,
+      orderId: input.refundId,
+      requestId: input.requestId,
+      amount: input.amount,
+      transId: originalTransactionId,
+      lang: 'vi',
+      description: input.description,
+      signature: createMomoSignature(config.secretKey, signatureData),
+    };
+    let response: MomoRefundResponse;
+    try {
+      response = await postToMomo<MomoRefundResponse>(
+        config.refundApiUrl,
+        requestBody,
+      );
+    } catch {
+      throw new BadGatewayException(
+        'Không thể kết nối đến API hoàn tiền MoMo.',
+      );
+    }
+
+    if (toInteger(response.resultCode) !== 0) {
+      throw new BadGatewayException(
+        toTrimmedString(response.message) || 'MoMo từ chối yêu cầu hoàn tiền.',
+      );
+    }
+
+    return {
+      providerRefundId: toTrimmedString(response.transId) || null,
+      providerResponse: JSON.stringify(response),
+    };
+  }
+
   private async markPaymentFailed(
     orderId: string,
     requestId: string,
@@ -373,7 +483,18 @@ export class PaymentsService {
       }),
       this.prisma.order.update({
         where: { id: orderId },
-        data: { paymentStatus: 'FAILED', status: 'PAYMENT_FAILED' },
+        data: {
+          paymentStatus: 'FAILED',
+          status: 'PAYMENT_FAILED',
+          statusHistory: {
+            create: {
+              fromStatus: 'PENDING_PAYMENT',
+              toStatus: 'PAYMENT_FAILED',
+              actor: 'MoMo API',
+              note: 'Không thể khởi tạo phiên thanh toán MoMo.',
+            },
+          },
+        },
       }),
     ]);
   }
@@ -510,11 +631,17 @@ function getMomoConfig(): MomoConfig {
     (isProduction
       ? 'https://payment.momo.vn/v2/gateway/api/create'
       : 'https://test-payment.momo.vn/v2/gateway/api/create');
+  const refundApiUrl =
+    process.env.MOMO_REFUND_API_URL ??
+    (isProduction
+      ? 'https://payment.momo.vn/v2/gateway/api/refund'
+      : 'https://test-payment.momo.vn/v2/gateway/api/refund');
   const redirectUrl = required.redirectUrl!.trim();
   const ipnUrl = required.ipnUrl!.trim();
 
   try {
     new URL(apiUrl);
+    new URL(refundApiUrl);
     new URL(redirectUrl);
     new URL(ipnUrl);
   } catch {
@@ -528,6 +655,7 @@ function getMomoConfig(): MomoConfig {
     storeId: process.env.MOMO_STORE_ID?.trim() || required.partnerCode!.trim(),
     storeName: process.env.MOMO_STORE_NAME?.trim() || 'CMID Stone & Interior',
     apiUrl,
+    refundApiUrl,
     redirectUrl,
     ipnUrl,
   };
@@ -578,10 +706,7 @@ function signaturesMatch(expected: string, received: string) {
   );
 }
 
-async function postToMomo(
-  url: string,
-  body: object,
-): Promise<MomoCreateResponse> {
+async function postToMomo<T>(url: string, body: object): Promise<T> {
   const timeoutController = new AbortController();
   const timeout = setTimeout(() => timeoutController.abort(), 30_000);
 
@@ -597,7 +722,7 @@ async function postToMomo(
       throw new Error(`MoMo returned HTTP ${response.status}`);
     }
 
-    return (await response.json()) as MomoCreateResponse;
+    return (await response.json()) as T;
   } finally {
     clearTimeout(timeout);
   }

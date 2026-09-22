@@ -48,6 +48,14 @@ const prismaMock = {
   brand: {
     findUnique: jest.fn(),
   },
+  project: {
+    findMany: jest.fn(),
+    findFirst: jest.fn(),
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  },
   order: {
     create: jest.fn(),
   },
@@ -168,6 +176,19 @@ describe('API endpoints (e2e, isolated)', () => {
     };
   }
 
+  function projectWithCoverImage() {
+    return {
+      slug: 'du-an-e2e',
+      title: 'Dự án E2E',
+      location: 'TP. Hồ Chí Minh',
+      imageUrl: 'data:image/webp;base64,' + 'A'.repeat(150_000),
+      description: 'Mô tả ngắn cho dự án kiểm thử.',
+      content: 'Nội dung chi tiết cho trang dự án.',
+      status: 'PUBLISHED',
+      isFeatured: true,
+    };
+  }
+
   it.each(['/api/products', '/api/products/demo'])(
     'saves a new product with four inline images and a model via %s',
     async (path) => {
@@ -215,6 +236,27 @@ describe('API endpoints (e2e, isolated)', () => {
       .send(productWithImages())
       .expect(401);
     expect(prismaMock.product.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts an inline project cover image through the demo project API', async () => {
+    const payload = projectWithCoverImage();
+    expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
+      100 * 1024,
+    );
+    prismaMock.project.create.mockResolvedValue({
+      id: 'project-e2e',
+      ...payload,
+    });
+
+    const response = await request(getHttpServer(app))
+      .post('/api/projects/demo')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CMID-Demo-Admin', 'true')
+      .send(payload)
+      .expect(201);
+
+    expect(response.body).toMatchObject({ id: 'project-e2e', ...payload });
+    expect(prismaMock.project.create).toHaveBeenCalledTimes(1);
   });
 
   it('still validates individual image sizes after parsing a large request', async () => {

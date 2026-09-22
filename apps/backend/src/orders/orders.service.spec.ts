@@ -1,0 +1,357 @@
+import { BadRequestException } from '@nestjs/common';
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  RefundStatus,
+} from '../generated/prisma/client';
+import type { PaymentsService } from '../payments/payments.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import { OrdersService } from './orders.service';
+
+type PrismaMock = {
+  product: { findMany: jest.Mock };
+  order: {
+    findMany: jest.Mock;
+    findUnique: jest.Mock;
+    create: jest.Mock;
+    update: jest.Mock;
+  };
+  paymentTransaction: { findFirst: jest.Mock };
+  refund: {
+    create: jest.Mock;
+    findUnique: jest.Mock;
+    update: jest.Mock;
+  };
+  $transaction: jest.Mock;
+};
+
+function createPrismaMock() {
+  const transaction = {
+    refund: { findUnique: jest.fn(), update: jest.fn() },
+    order: { update: jest.fn() },
+  };
+  const prisma: PrismaMock = {
+    product: { findMany: jest.fn() },
+    order: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    paymentTransaction: { findFirst: jest.fn() },
+    refund: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    $transaction: jest.fn((operation: unknown) => {
+      if (typeof operation === 'function') {
+        return (operation as (value: typeof transaction) => unknown)(
+          transaction,
+        );
+      }
+      return operation;
+    }),
+  };
+
+  return { prisma, transaction };
+}
+
+function createPaymentsMock() {
+  return {
+    refundMomoPayment: jest.fn(),
+  };
+}
+
+function orderRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'CMID-TEST',
+    total: 11_000,
+    refundedAmount: 0,
+    paymentMethod: PaymentMethod.BANK_TRANSFER,
+    paymentStatus: PaymentStatus.PENDING,
+    status: OrderStatus.PENDING_PAYMENT,
+    refunds: [],
+    items: [],
+    statusHistory: [],
+    ...overrides,
+  };
+}
+
+function createService(prisma: PrismaMock, payments = createPaymentsMock()) {
+  return {
+    payments,
+    service: new OrdersService(
+      prisma as unknown as PrismaService,
+      payments as unknown as PaymentsService,
+    ),
+  };
+}
+
+describe('OrdersService workflow', () => {
+  it('creates a COD order in confirmation state with server-calculated totals', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.product.findMany.mockResolvedValue([
+      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+    ]);
+    prisma.order.create.mockImplementation((input: unknown) => input);
+
+    await service.createCheckoutOrder({
+      customerName: 'Khách hàng',
+      customerEmail: 'KHACH@example.com',
+      customerPhone: '0909000000',
+      address: 'TP. Hồ Chí Minh',
+      paymentMethod: 'COD',
+      items: [{ productId: 7, quantity: 2 }],
+    });
+
+    const createCalls = prisma.order.create.mock.calls as unknown[][];
+    const input = createCalls[0][0] as {
+      data: {
+        subtotal: number;
+        vat: number;
+        total: number;
+        status: OrderStatus;
+        paymentMethod: PaymentMethod;
+        customerEmail: string;
+        statusHistory: { create: { toStatus: OrderStatus } };
+      };
+    };
+    expect(input.data).toMatchObject({
+      subtotal: 200_000,
+      vat: 20_000,
+      total: 220_000,
+      status: OrderStatus.PENDING_CONFIRMATION,
+      paymentMethod: PaymentMethod.COD,
+      customerEmail: 'khach@example.com',
+    });
+    expect(input.data.statusHistory.create.toStatus).toBe(
+      OrderStatus.PENDING_CONFIRMATION,
+    );
+  });
+
+  it('rejects direct public creation of an unverified MoMo order', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+
+    await expect(
+      service.createCheckoutOrder({
+        customerName: 'Khách hàng',
+        customerEmail: 'khach@example.com',
+        customerPhone: '0909000000',
+        address: 'TP. Hồ Chí Minh',
+        paymentMethod: 'MOMO_WALLET',
+        items: [{ productId: 7, quantity: 1 }],
+      }),
+    ).rejects.toThrow('Đơn MoMo phải được khởi tạo qua API thanh toán MoMo.');
+    expect(prisma.product.findMany).not.toHaveBeenCalled();
+  });
+
+  it('blocks processing for an unpaid non-COD order', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(
+      orderRecord({ status: OrderStatus.PENDING_CONFIRMATION }),
+    );
+
+    await expect(
+      service.updateStatus(
+        'CMID-TEST',
+        { status: OrderStatus.PROCESSING },
+        'admin@example.com',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it('moves a paid processed order into the pickup queue', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(
+      orderRecord({
+        paymentStatus: PaymentStatus.PAID,
+        status: OrderStatus.PROCESSING,
+      }),
+    );
+    prisma.order.update.mockResolvedValue(orderRecord());
+
+    await service.updateStatus(
+      'CMID-TEST',
+      { status: OrderStatus.AWAITING_PICKUP },
+      'admin@example.com',
+    );
+
+    const updateCalls = prisma.order.update.mock.calls as unknown[][];
+    const input = updateCalls[0][0] as {
+      data: {
+        status: OrderStatus;
+        statusHistory: {
+          create: { fromStatus: OrderStatus; toStatus: OrderStatus };
+        };
+      };
+    };
+    expect(input.data.status).toBe(OrderStatus.AWAITING_PICKUP);
+    expect(input.data.statusHistory.create).toMatchObject({
+      fromStatus: OrderStatus.PROCESSING,
+      toStatus: OrderStatus.AWAITING_PICKUP,
+    });
+  });
+
+  it('marks a bank-transfer order paid and advances it to confirmation', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(orderRecord());
+    prisma.order.update.mockResolvedValue(orderRecord());
+
+    await service.updatePaymentStatus('CMID-TEST', 'PAID', 'admin@example.com');
+
+    const updateCalls = prisma.order.update.mock.calls as unknown[][];
+    const input = updateCalls[0][0] as {
+      data: {
+        paymentStatus: PaymentStatus;
+        status: OrderStatus;
+        statusHistory: {
+          create: { fromStatus: OrderStatus; toStatus: OrderStatus };
+        };
+      };
+    };
+    expect(input.data.paymentStatus).toBe(PaymentStatus.PAID);
+    expect(input.data.status).toBe(OrderStatus.PENDING_CONFIRMATION);
+    expect(input.data.statusHistory.create).toEqual({
+      fromStatus: OrderStatus.PENDING_PAYMENT,
+      toStatus: OrderStatus.PENDING_CONFIRMATION,
+      actor: 'admin@example.com',
+      note: 'Thanh toán được cập nhật thành PAID.',
+    });
+  });
+
+  it('does not mark a cancelled order as paid', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(
+      orderRecord({ status: OrderStatus.CANCELLED }),
+    );
+
+    await expect(
+      service.updatePaymentStatus('CMID-TEST', 'PAID', 'admin@example.com'),
+    ).rejects.toThrow('đơn đã hủy hoặc đã trả hàng');
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it('creates a pending manual refund without changing payment totals early', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    const paidOrder = orderRecord({
+      paymentStatus: PaymentStatus.PAID,
+      status: OrderStatus.COMPLETED,
+    });
+    prisma.order.findUnique.mockResolvedValue(paidOrder);
+    prisma.refund.create.mockResolvedValue({ id: 'REF-TEST' });
+
+    await service.createRefund(
+      'CMID-TEST',
+      { amount: 5_000, reason: 'Khách trả lại một phần hàng' },
+      'admin@example.com',
+    );
+
+    const refundCreateCalls = prisma.refund.create.mock.calls as unknown[][];
+    const input = refundCreateCalls[0][0] as { data: Record<string, unknown> };
+    expect(input.data).toMatchObject({
+      orderId: 'CMID-TEST',
+      amount: 5_000,
+      provider: 'MANUAL',
+      status: RefundStatus.PENDING,
+      requestedBy: 'admin@example.com',
+    });
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it('completes a full manual refund atomically and marks a delivered order returned', async () => {
+    const { prisma, transaction } = createPrismaMock();
+    const { service } = createService(prisma);
+    const completedOrder = orderRecord({
+      paymentStatus: PaymentStatus.PAID,
+      status: OrderStatus.COMPLETED,
+    });
+    prisma.refund.findUnique.mockResolvedValue({
+      id: 'REF-TEST',
+      orderId: 'CMID-TEST',
+      provider: 'MANUAL',
+      status: RefundStatus.PROCESSING,
+      order: completedOrder,
+    });
+    transaction.refund.findUnique.mockResolvedValue({
+      id: 'REF-TEST',
+      orderId: 'CMID-TEST',
+      amount: 11_000,
+      status: RefundStatus.PROCESSING,
+      order: completedOrder,
+    });
+    prisma.order.findUnique.mockResolvedValue(completedOrder);
+
+    await service.updateRefundStatus(
+      'REF-TEST',
+      RefundStatus.COMPLETED,
+      'admin@example.com',
+    );
+
+    const refundUpdateCalls = transaction.refund.update.mock
+      .calls as unknown[][];
+    const refundInput = refundUpdateCalls[0][0] as {
+      where: { id: string };
+      data: Record<string, unknown>;
+    };
+    expect(refundInput.where).toEqual({ id: 'REF-TEST' });
+    expect(refundInput.data).toMatchObject({
+      status: RefundStatus.COMPLETED,
+      processedBy: 'admin@example.com',
+    });
+
+    const orderUpdateCalls = transaction.order.update.mock.calls as unknown[][];
+    const orderInput = orderUpdateCalls[0][0] as {
+      where: { id: string };
+      data: {
+        refundedAmount: number;
+        paymentStatus: PaymentStatus;
+        status: OrderStatus;
+        statusHistory: {
+          create: { fromStatus: OrderStatus; toStatus: OrderStatus };
+        };
+      };
+    };
+    expect(orderInput.where).toEqual({ id: 'CMID-TEST' });
+    expect(orderInput.data).toMatchObject({
+      refundedAmount: 11_000,
+      paymentStatus: PaymentStatus.REFUNDED,
+      status: OrderStatus.RETURNED,
+    });
+    expect(orderInput.data.statusHistory.create).toMatchObject({
+      fromStatus: OrderStatus.COMPLETED,
+      toStatus: OrderStatus.RETURNED,
+    });
+  });
+
+  it('does not allow manual completion of an unconfirmed MoMo refund', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.refund.findUnique.mockResolvedValue({
+      id: 'REF-MOMO',
+      orderId: 'CMID-TEST',
+      provider: 'MOMO',
+      providerResponse: JSON.stringify({ resultCode: 42 }),
+      status: RefundStatus.PROCESSING,
+      order: orderRecord(),
+    });
+
+    await expect(
+      service.updateRefundStatus(
+        'REF-MOMO',
+        RefundStatus.COMPLETED,
+        'admin@example.com',
+      ),
+    ).rejects.toThrow('phản hồi thành công từ cổng thanh toán');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});

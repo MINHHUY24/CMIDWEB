@@ -36,6 +36,7 @@ export type SaleType = (typeof SaleType)[keyof typeof SaleType]
 
 export const ProductStatus = {
   ACTIVE: 'ACTIVE',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
   INACTIVE: 'INACTIVE',
   DRAFT: 'DRAFT'
 } as const
@@ -43,11 +44,33 @@ export const ProductStatus = {
 export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus]
 
 
+export const ProjectStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED'
+} as const
+
+export type ProjectStatus = (typeof ProjectStatus)[keyof typeof ProjectStatus]
+
+
+export const NewsStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED'
+} as const
+
+export type NewsStatus = (typeof NewsStatus)[keyof typeof NewsStatus]
+
+
 export const OrderStatus = {
   PENDING_PAYMENT: 'PENDING_PAYMENT',
   PENDING_CONFIRMATION: 'PENDING_CONFIRMATION',
+  PROCESSING: 'PROCESSING',
+  AWAITING_PICKUP: 'AWAITING_PICKUP',
+  AWAITING_DELIVERY: 'AWAITING_DELIVERY',
+  SHIPPING: 'SHIPPING',
+  COMPLETED: 'COMPLETED',
   PAYMENT_FAILED: 'PAYMENT_FAILED',
-  CANCELLED: 'CANCELLED'
+  CANCELLED: 'CANCELLED',
+  RETURNED: 'RETURNED'
 } as const
 
 export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
@@ -56,7 +79,9 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
 export const PaymentStatus = {
   PENDING: 'PENDING',
   PAID: 'PAID',
-  FAILED: 'FAILED'
+  FAILED: 'FAILED',
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
+  REFUNDED: 'REFUNDED'
 } as const
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
@@ -73,7 +98,19 @@ export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 
 export const PaymentProvider = {
-  MOMO: 'MOMO'
+  MOMO: 'MOMO',
+  MANUAL: 'MANUAL'
 } as const
 
 export type PaymentProvider = (typeof PaymentProvider)[keyof typeof PaymentProvider]
+
+
+export const RefundStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
