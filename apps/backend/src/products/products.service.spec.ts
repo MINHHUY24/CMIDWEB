@@ -113,6 +113,29 @@ describe('ProductsService relation references', () => {
     expect(createInput.data.brandId).toBeNull();
   });
 
+  it('stores stock quantities for each selected store and derives the total', async () => {
+    const prisma = createPrismaMock();
+    prisma.category.findUnique.mockResolvedValue(null);
+    prisma.brand.findUnique.mockResolvedValue(null);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    await service.save(productInput({
+      stockByStore: [
+        { storeId: 'showroom-quan-1', quantity: 10 },
+        { storeId: 'showroom-quan-2', quantity: 5 },
+      ],
+    }));
+
+    const createInput = prisma.createdProductInputs[0] as {
+      data: { stock: number | null; stockByStore: unknown };
+    };
+    expect(createInput.data.stock).toBe(15);
+    expect(createInput.data.stockByStore).toEqual([
+      { storeId: 'showroom-quan-1', quantity: 10 },
+      { storeId: 'showroom-quan-2', quantity: 5 },
+    ]);
+  });
+
   it('rejects a slug that is not present in the server catalogue', async () => {
     const prisma = createPrismaMock();
     prisma.category.findUnique.mockResolvedValue(null);

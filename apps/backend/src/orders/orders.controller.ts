@@ -13,11 +13,11 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { AuditService } from '../audit/audit.service';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import { UserRole } from '../generated/prisma/client';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -25,11 +25,9 @@ import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
 import { UpdateRefundStatusDto } from './dto/update-refund-status.dto';
 import { OrdersService } from './orders.service';
 
-const ADMIN_ROLES = [UserRole.SALES, UserRole.SUPER_ADMIN];
-
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(private readonly ordersService: OrdersService, private readonly audit: AuditService) {}
 
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -38,54 +36,62 @@ export class OrdersController {
   }
 
   @Get('admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.view')
   findAll() {
     return this.ordersService.findAll();
   }
 
   @Patch('admin/:id/status')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  updateStatus(
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.update')
+  async updateStatus(
     @Param('id') id: string,
     @Body() body: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ordersService.updateStatus(id, body, user.email);
+    const order = await this.ordersService.updateStatus(id, body, user.email);
+    await this.audit.record(user, { action: 'order.status.update', module: 'orders', entityType: 'order', entityId: id, afterData: { status: body.status } });
+    return order;
   }
 
   @Patch('admin/:id/payment-status')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  updatePaymentStatus(
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('payment.update')
+  async updatePaymentStatus(
     @Param('id') id: string,
     @Body() body: UpdatePaymentStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ordersService.updatePaymentStatus(id, body.status, user.email);
+    const order = await this.ordersService.updatePaymentStatus(id, body.status, user.email);
+    await this.audit.record(user, { action: 'payment.status.update', module: 'payments', entityType: 'order', entityId: id, afterData: { status: body.status } });
+    return order;
   }
 
   @Post('admin/:id/refunds')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  createRefund(
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.update')
+  async createRefund(
     @Param('id') id: string,
     @Body() body: CreateRefundDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ordersService.createRefund(id, body, user.email);
+    const order = await this.ordersService.createRefund(id, body, user.email);
+    await this.audit.record(user, { action: 'refund.create', module: 'orders', entityType: 'order', entityId: id, afterData: { amount: body.amount, reason: body.reason } });
+    return order;
   }
 
   @Patch('admin/refunds/:id/status')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  updateRefundStatus(
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.update')
+  async updateRefundStatus(
     @Param('id') id: string,
     @Body() body: UpdateRefundStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ordersService.updateRefundStatus(id, body.status, user.email);
+    const order = await this.ordersService.updateRefundStatus(id, body.status, user.email);
+    await this.audit.record(user, { action: 'refund.status.update', module: 'orders', entityType: 'refund', entityId: id, afterData: { status: body.status } });
+    return order;
   }
 
   @Get('demo')

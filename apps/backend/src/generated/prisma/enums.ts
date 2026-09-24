@@ -9,16 +9,6 @@
 * 🟢 You can import this file directly.
 */
 
-export const UserRole = {
-  CUSTOMER: 'CUSTOMER',
-  SALES: 'SALES',
-  CONTENT_ADMIN: 'CONTENT_ADMIN',
-  SUPER_ADMIN: 'SUPER_ADMIN'
-} as const
-
-export type UserRole = (typeof UserRole)[keyof typeof UserRole]
-
-
 export const AuthProvider = {
   GOOGLE: 'GOOGLE'
 } as const

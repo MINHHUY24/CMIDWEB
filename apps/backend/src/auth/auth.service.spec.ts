@@ -2,7 +2,6 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash } from 'node:crypto';
 import type { Response } from 'express';
-import { UserRole } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { REFRESH_COOKIE_NAME } from './auth.config';
@@ -23,7 +22,8 @@ const testUser: AuthenticatedUser = {
   email: 'customer@example.test',
   fullName: 'Customer Test',
   avatarUrl: 'https://example.test/avatar.png',
-  role: UserRole.CUSTOMER,
+  role: 'CUSTOMER',
+  permissions: [],
   emailVerified: true,
 };
 
@@ -36,6 +36,9 @@ type PrismaMock = {
     create: jest.Mock;
     findUnique: jest.Mock;
     updateMany: jest.Mock;
+  };
+  rolePermission: {
+    findMany: jest.Mock;
   };
   transaction: {
     authIdentity: {
@@ -82,6 +85,7 @@ function createPrismaMock(): PrismaMock {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
     },
+    rolePermission: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 
@@ -147,9 +151,9 @@ describe('AuthService', () => {
     const prisma = createPrismaMock();
     prisma.transaction.authIdentity.findUnique.mockResolvedValue(null);
     prisma.transaction.user.findUnique.mockResolvedValue(null);
-    let createdRole: UserRole | undefined;
+    let createdRole: string | undefined;
     prisma.transaction.user.create.mockImplementation((input: unknown) => {
-      createdRole = (input as { data: { role?: UserRole } }).data.role;
+      createdRole = (input as { data: { role?: string } }).data.role;
       return Promise.resolve(testUser);
     });
     prisma.authSession.create.mockResolvedValue({});
@@ -172,8 +176,8 @@ describe('AuthService', () => {
       response.response,
     );
 
-    expect(createdRole).toBe(UserRole.CUSTOMER);
-    expect(result.user.role).toBe(UserRole.CUSTOMER);
+    expect(createdRole).toBe('CUSTOMER');
+    expect(result.user.role).toBe('CUSTOMER');
     expect(result.accessToken).toEqual(expect.any(String));
     expect(response.cookie).toHaveBeenCalledWith(
       REFRESH_COOKIE_NAME,

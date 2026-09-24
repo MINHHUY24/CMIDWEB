@@ -13,19 +13,19 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditService } from '../audit/audit.service';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import { UserRole } from '../generated/prisma/client';
 import { SaveProjectDto } from './dto/save-project.dto';
 import { ProjectsService } from './projects.service';
 
-const ADMIN_ROLES = [UserRole.CONTENT_ADMIN, UserRole.SUPER_ADMIN];
-
 @Controller('projects')
 export class ProjectsController {
-  constructor(private readonly projectsService: ProjectsService) {}
+  constructor(private readonly projectsService: ProjectsService, private readonly audit: AuditService) {}
 
   @Get()
   findPublished() {
@@ -39,8 +39,8 @@ export class ProjectsController {
   }
 
   @Get('admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
   findAllForAdmin() {
     return this.projectsService.findAllForAdmin();
   }
@@ -51,10 +51,12 @@ export class ProjectsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  save(@Body() body: SaveProjectDto) {
-    return this.projectsService.save(body);
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
+  async save(@Body() body: SaveProjectDto, @CurrentUser() actor: AuthenticatedUser) {
+    const project = await this.projectsService.save(body);
+    await this.audit.record(actor, { action: body.id ? 'content.project.update' : 'content.project.create', module: 'projects', entityType: 'project', entityId: project.id, afterData: { status: project.status, slug: project.slug } });
+    return project;
   }
 
   @Post('demo')
@@ -74,10 +76,11 @@ export class ProjectsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  async remove(@Param('id') id: string) {
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
+  async remove(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
     await this.projectsService.remove(id);
+    await this.audit.record(actor, { action: 'content.project.delete', module: 'projects', entityType: 'project', entityId: id });
   }
 
   private assertDemoWriteRequest(request: Request) {

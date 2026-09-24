@@ -1,5 +1,4 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { UserRole } from '../../generated/prisma/client';
 import type { AuthService } from '../auth.service';
 import { JwtStrategy } from './jwt.strategy';
 
@@ -43,7 +42,8 @@ describe('JwtStrategy', () => {
       email: 'jwt-test@example.test',
       fullName: 'JWT Test',
       avatarUrl: null,
-      role: UserRole.CUSTOMER,
+      role: 'CUSTOMER',
+      permissions: [],
       emailVerified: true,
     };
     const getAuthenticatedUser = jest.fn().mockResolvedValue(user);

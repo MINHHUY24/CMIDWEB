@@ -10,6 +10,7 @@ import { ProductsModule } from './products/products.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ProjectsModule } from './projects/projects.module';
 import { NewsModule } from './news/news.module';
+import { AuditModule } from './audit/audit.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { NewsModule } from './news/news.module';
       },
     ]),
     PrismaModule,
+    AuditModule,
     AuthModule,
     ProductsModule,
     ProjectsModule,

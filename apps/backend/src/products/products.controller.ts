@@ -14,17 +14,26 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditService } from '../audit/audit.service';
+import { AuthService } from '../auth/auth.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import { UserRole } from '../generated/prisma/client';
 import { SaveProductDto } from './dto/save-product.dto';
 import { ProductsService } from './products.service';
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly audit: AuditService,
+    private readonly auth: AuthService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   findAll() {
@@ -32,10 +41,20 @@ export class ProductsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.SALES, UserRole.CONTENT_ADMIN, UserRole.SUPER_ADMIN)
-  save(@Body() body: SaveProductDto) {
-    return this.productsService.save(body);
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('product.update')
+  async save(@Body() body: SaveProductDto, @CurrentUser() actor: AuthenticatedUser) {
+    await this.assertInventoryWriteAllowed(body, actor);
+    await this.assertPublicationAllowed(body, actor);
+    const product = await this.productsService.save(body);
+    await this.audit.record(actor, {
+      action: body.id ? 'product.update' : 'product.create',
+      module: 'products',
+      entityType: 'product',
+      entityId: String(product.id),
+      afterData: { sku: product.sku, price: String(product.price ?? ''), status: product.status },
+    });
+    return product;
   }
 
   @Delete('demo/:id')
@@ -51,10 +70,11 @@ export class ProductsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.CONTENT_ADMIN, UserRole.SUPER_ADMIN)
-  async remove(@Param('id', ParseIntPipe) id: number) {
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('product.delete')
+  async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
     await this.productsService.remove(id);
+    await this.audit.record(actor, { action: 'product.delete', module: 'products', entityType: 'product', entityId: String(id) });
   }
 
   @Post('demo')
@@ -66,6 +86,7 @@ export class ProductsController {
 
   private assertDemoWriteRequest(request: Request) {
     if (
+      process.env.NODE_ENV === 'production' ||
       process.env.DEMO_PRODUCT_WRITE_ENABLED?.trim().toLowerCase() === 'false'
     ) {
       throw new ForbiddenException(
@@ -82,4 +103,52 @@ export class ProductsController {
       );
     }
   }
+
+  private async assertInventoryWriteAllowed(body: SaveProductDto, actor: AuthenticatedUser) {
+    if (await this.auth.hasPermission(actor.role, 'inventory.update')) return;
+
+    const requestedStocks = normalizeStockByStore(body.stockByStore);
+    const requestedTotal = requestedStocks.reduce((total, item) => total + item.quantity, 0);
+    if (!body.id) {
+      if (requestedStocks.length || (body.stock ?? 0) !== 0) {
+        throw new ForbiddenException('Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.');
+      }
+      return;
+    }
+
+    const existing = await this.prisma.product.findUnique({
+      where: { id: body.id },
+      select: { stock: true, stockByStore: true },
+    });
+    if (!existing) return;
+    const existingStocks = normalizeStockByStore(existing.stockByStore);
+    const existingTotal = existingStocks.reduce((total, item) => total + item.quantity, 0);
+    const stockChanged = JSON.stringify(requestedStocks) !== JSON.stringify(existingStocks)
+      || (requestedStocks.length === 0 && (body.stock ?? null) !== (existing.stock ?? null))
+      || (requestedStocks.length > 0 && requestedTotal !== (existing.stock ?? null));
+    if (stockChanged) {
+      throw new ForbiddenException('Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.');
+    }
+  }
+
+  private async assertPublicationAllowed(body: SaveProductDto, actor: AuthenticatedUser) {
+    if (await this.auth.hasPermission(actor.role, 'product.publish')) return;
+    if (!body.id) {
+      if (body.status !== 'DRAFT') throw new ForbiddenException('Tài khoản này không có quyền xuất bản sản phẩm.');
+      return;
+    }
+    const existing = await this.prisma.product.findUnique({ where: { id: body.id }, select: { status: true } });
+    if (existing && existing.status !== body.status) {
+      throw new ForbiddenException('Tài khoản này không có quyền thay đổi trạng thái xuất bản sản phẩm.');
+    }
+  }
+}
+
+function normalizeStockByStore(value: unknown) {
+  if (!Array.isArray(value)) return [] as Array<{ storeId: string; quantity: number }>;
+  return value
+    .filter((item): item is { storeId: unknown; quantity: unknown } => Boolean(item && typeof item === 'object'))
+    .map((item) => ({ storeId: String(item.storeId ?? '').trim(), quantity: Number(item.quantity ?? 0) }))
+    .filter((item) => item.storeId)
+    .sort((left, right) => left.storeId.localeCompare(right.storeId));
 }

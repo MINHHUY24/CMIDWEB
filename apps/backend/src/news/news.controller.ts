@@ -13,19 +13,19 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditService } from '../audit/audit.service';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import { UserRole } from '../generated/prisma/client';
 import { SaveNewsArticleDto } from './dto/save-news-article.dto';
 import { NewsService } from './news.service';
 
-const ADMIN_ROLES = [UserRole.CONTENT_ADMIN, UserRole.SUPER_ADMIN];
-
 @Controller('news')
 export class NewsController {
-  constructor(private readonly newsService: NewsService) {}
+  constructor(private readonly newsService: NewsService, private readonly audit: AuditService) {}
 
   @Get()
   findPublished() {
@@ -39,8 +39,8 @@ export class NewsController {
   }
 
   @Get('admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
   findAllForAdmin() {
     return this.newsService.findAllForAdmin();
   }
@@ -51,10 +51,12 @@ export class NewsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  save(@Body() body: SaveNewsArticleDto) {
-    return this.newsService.save(body);
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
+  async save(@Body() body: SaveNewsArticleDto, @CurrentUser() actor: AuthenticatedUser) {
+    const article = await this.newsService.save(body);
+    await this.audit.record(actor, { action: body.id ? 'content.news.update' : 'content.news.create', module: 'news', entityType: 'news', entityId: article.id, afterData: { status: article.status, slug: article.slug } });
+    return article;
   }
 
   @Post('demo')
@@ -74,10 +76,11 @@ export class NewsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...ADMIN_ROLES)
-  async remove(@Param('id') id: string) {
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('content.manage')
+  async remove(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
     await this.newsService.remove(id);
+    await this.audit.record(actor, { action: 'content.news.delete', module: 'news', entityType: 'news', entityId: id });
   }
 
   private assertDemoRequest(request: Request) {

@@ -72,6 +72,18 @@ class ProductModelInputDto {
   isActive!: boolean;
 }
 
+class ProductStoreStockInputDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  storeId!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(2_147_483_647)
+  quantity!: number;
+}
+
 export class SaveProductDto {
   @IsOptional()
   @IsInt()
@@ -163,6 +175,13 @@ export class SaveProductDto {
   @IsInt()
   @Min(0)
   stock?: number | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ProductStoreStockInputDto)
+  stockByStore?: ProductStoreStockInputDto[];
 
   @IsOptional()
   @IsBoolean()

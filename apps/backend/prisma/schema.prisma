@@ -8,13 +8,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum UserRole {
-  CUSTOMER
-  SALES
-  CONTENT_ADMIN
-  SUPER_ADMIN
-}
-
 enum AuthProvider {
   GOOGLE
 }
@@ -91,7 +84,8 @@ model User {
   phone         String?
   emailVerified Boolean   @default(false)
   lastLoginAt   DateTime?
-  role          UserRole  @default(CUSTOMER)
+  role          String    @default("CUSTOMER")
+  roleId        String?   @map("role_id")
   isActive      Boolean   @default(true)
 
   createdAt DateTime @default(now())
@@ -99,8 +93,68 @@ model User {
 
   authIdentities AuthIdentity[]
   authSessions   AuthSession[]
+  roleDefinition Role? @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
   @@map("users")
+}
+
+model Role {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  name        String
+  description String?
+  isSystem    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  groupName   String   @map("group_name")
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    Int?     @map("actor_id")
+  actorEmail String?  @map("actor_email")
+  action     String
+  module     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([actorId])
+  @@index([module, createdAt])
+  @@map("audit_logs")
 }
 
 model AuthIdentity {
@@ -185,6 +239,7 @@ model Product {
   price                   Decimal?      @db.Decimal(15, 2)
   unit                    String?
   stock                   Int?
+  stockByStore            Json?
   isFeatured              Boolean       @default(false)
   materialIds             Json?
   supplierId              String?

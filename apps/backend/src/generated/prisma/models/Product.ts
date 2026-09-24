@@ -105,6 +105,7 @@ export type ProductCountAggregateOutputType = {
   price: number
   unit: number
   stock: number
+  stockByStore: number
   isFeatured: number
   materialIds: number
   supplierId: number
@@ -197,6 +198,7 @@ export type ProductCountAggregateInputType = {
   price?: true
   unit?: true
   stock?: true
+  stockByStore?: true
   isFeatured?: true
   materialIds?: true
   supplierId?: true
@@ -312,6 +314,7 @@ export type ProductGroupByOutputType = {
   price: runtime.Decimal | null
   unit: string | null
   stock: number | null
+  stockByStore: runtime.JsonValue | null
   isFeatured: boolean
   materialIds: runtime.JsonValue | null
   supplierId: string | null
@@ -363,6 +366,7 @@ export type ProductWhereInput = {
   price?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.StringNullableFilter<"Product"> | string | null
   stock?: Prisma.IntNullableFilter<"Product"> | number | null
+  stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
@@ -396,6 +400,7 @@ export type ProductOrderByWithRelationInput = {
   price?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrderInput | Prisma.SortOrder
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
+  stockByStore?: Prisma.SortOrderInput | Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
   materialIds?: Prisma.SortOrderInput | Prisma.SortOrder
   supplierId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -432,6 +437,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   price?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.StringNullableFilter<"Product"> | string | null
   stock?: Prisma.IntNullableFilter<"Product"> | number | null
+  stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
@@ -465,6 +471,7 @@ export type ProductOrderByWithAggregationInput = {
   price?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrderInput | Prisma.SortOrder
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
+  stockByStore?: Prisma.SortOrderInput | Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
   materialIds?: Prisma.SortOrderInput | Prisma.SortOrder
   supplierId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -501,6 +508,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   price?: Prisma.DecimalNullableWithAggregatesFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   stock?: Prisma.IntNullableWithAggregatesFilter<"Product"> | number | null
+  stockByStore?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   isFeatured?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
   materialIds?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   supplierId?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
@@ -528,6 +536,7 @@ export type ProductCreateInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -559,6 +568,7 @@ export type ProductUncheckedCreateInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -589,6 +599,7 @@ export type ProductUpdateInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -620,6 +631,7 @@ export type ProductUncheckedUpdateInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -651,6 +663,7 @@ export type ProductCreateManyInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -678,6 +691,7 @@ export type ProductUpdateManyMutationInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -704,6 +718,7 @@ export type ProductUncheckedUpdateManyInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -742,6 +757,7 @@ export type ProductCountOrderByAggregateInput = {
   price?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
+  stockByStore?: Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
   materialIds?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
@@ -912,14 +928,6 @@ export type NullableDecimalFieldUpdateOperationsInput = {
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumSaleTypeFieldUpdateOperationsInput = {
   set?: $Enums.SaleType
 }
@@ -986,6 +994,7 @@ export type ProductCreateWithoutCategoryInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1016,6 +1025,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1075,6 +1085,7 @@ export type ProductScalarWhereInput = {
   price?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.StringNullableFilter<"Product"> | string | null
   stock?: Prisma.IntNullableFilter<"Product"> | number | null
+  stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
@@ -1102,6 +1113,7 @@ export type ProductCreateWithoutBrandInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1132,6 +1144,7 @@ export type ProductUncheckedCreateWithoutBrandInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1187,6 +1200,7 @@ export type ProductCreateWithoutImagesInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1217,6 +1231,7 @@ export type ProductUncheckedCreateWithoutImagesInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1262,6 +1277,7 @@ export type ProductUpdateWithoutImagesInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1292,6 +1308,7 @@ export type ProductUncheckedUpdateWithoutImagesInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1321,6 +1338,7 @@ export type ProductCreateWithoutModels3DInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1351,6 +1369,7 @@ export type ProductUncheckedCreateWithoutModels3DInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1396,6 +1415,7 @@ export type ProductUpdateWithoutModels3DInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1426,6 +1446,7 @@ export type ProductUncheckedUpdateWithoutModels3DInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1455,6 +1476,7 @@ export type ProductCreateWithoutOrderItemsInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1485,6 +1507,7 @@ export type ProductUncheckedCreateWithoutOrderItemsInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1530,6 +1553,7 @@ export type ProductUpdateWithoutOrderItemsInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1560,6 +1584,7 @@ export type ProductUncheckedUpdateWithoutOrderItemsInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1590,6 +1615,7 @@ export type ProductCreateManyCategoryInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1616,6 +1642,7 @@ export type ProductUpdateWithoutCategoryInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1646,6 +1673,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1676,6 +1704,7 @@ export type ProductUncheckedUpdateManyWithoutCategoryInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1703,6 +1732,7 @@ export type ProductCreateManyBrandInput = {
   price?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: string | null
   stock?: number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
@@ -1729,6 +1759,7 @@ export type ProductUpdateWithoutBrandInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1759,6 +1790,7 @@ export type ProductUncheckedUpdateWithoutBrandInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1789,6 +1821,7 @@ export type ProductUncheckedUpdateManyWithoutBrandInput = {
   price?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1865,6 +1898,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   price?: boolean
   unit?: boolean
   stock?: boolean
+  stockByStore?: boolean
   isFeatured?: boolean
   materialIds?: boolean
   supplierId?: boolean
@@ -1899,6 +1933,7 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   price?: boolean
   unit?: boolean
   stock?: boolean
+  stockByStore?: boolean
   isFeatured?: boolean
   materialIds?: boolean
   supplierId?: boolean
@@ -1929,6 +1964,7 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   price?: boolean
   unit?: boolean
   stock?: boolean
+  stockByStore?: boolean
   isFeatured?: boolean
   materialIds?: boolean
   supplierId?: boolean
@@ -1959,6 +1995,7 @@ export type ProductSelectScalar = {
   price?: boolean
   unit?: boolean
   stock?: boolean
+  stockByStore?: boolean
   isFeatured?: boolean
   materialIds?: boolean
   supplierId?: boolean
@@ -1970,7 +2007,7 @@ export type ProductSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "nameEn" | "slug" | "description" | "descriptionEn" | "descriptionHighlights" | "technicalSpecifications" | "usageGuide" | "usageGuidePoints" | "salesPolicy" | "salesPolicyPoints" | "price" | "unit" | "stock" | "isFeatured" | "materialIds" | "supplierId" | "saleType" | "status" | "categoryId" | "brandId" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "nameEn" | "slug" | "description" | "descriptionEn" | "descriptionHighlights" | "technicalSpecifications" | "usageGuide" | "usageGuidePoints" | "salesPolicy" | "salesPolicyPoints" | "price" | "unit" | "stock" | "stockByStore" | "isFeatured" | "materialIds" | "supplierId" | "saleType" | "status" | "categoryId" | "brandId" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.Product$categoryArgs<ExtArgs>
   brand?: boolean | Prisma.Product$brandArgs<ExtArgs>
@@ -2014,6 +2051,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     price: runtime.Decimal | null
     unit: string | null
     stock: number | null
+    stockByStore: runtime.JsonValue | null
     isFeatured: boolean
     materialIds: runtime.JsonValue | null
     supplierId: string | null
@@ -2467,6 +2505,7 @@ export interface ProductFieldRefs {
   readonly price: Prisma.FieldRef<"Product", 'Decimal'>
   readonly unit: Prisma.FieldRef<"Product", 'String'>
   readonly stock: Prisma.FieldRef<"Product", 'Int'>
+  readonly stockByStore: Prisma.FieldRef<"Product", 'Json'>
   readonly isFeatured: Prisma.FieldRef<"Product", 'Boolean'>
   readonly materialIds: Prisma.FieldRef<"Product", 'Json'>
   readonly supplierId: Prisma.FieldRef<"Product", 'String'>

@@ -13,14 +13,14 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import { UserRole } from '../generated/prisma/client';
 import { AuthService } from './auth.service';
 import { REFRESH_COOKIE_NAME } from './auth.config';
 import { CurrentUser } from './decorators/current-user.decorator';
-import { Roles } from './decorators/roles.decorator';
+import { Permissions } from './decorators/permissions.decorator';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { PasswordLoginDto } from './dto/password-login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { RolesGuard } from './guards/roles.guard';
+import { PermissionsGuard } from './guards/permissions.guard';
 import type { AuthenticatedUser } from './auth.types';
 import { toPublicAuthenticatedUser } from './auth.types';
 
@@ -43,6 +43,14 @@ export class AuthController {
     return this.authService.loginWithGoogle(body.credential, response);
   }
 
+  @Post('admin/login')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(AUTH_THROTTLE)
+  loginWithPassword(@Body() body: PasswordLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.assertTrustedCookieRequest(request);
+    return this.authService.loginWithPassword(body.username, body.password, response);
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   getCurrentUser(@CurrentUser() user: AuthenticatedUser) {
@@ -50,8 +58,8 @@ export class AuthController {
   }
 
   @Get('admin/me')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.SALES, UserRole.CONTENT_ADMIN, UserRole.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('admin.access')
   getCurrentAdmin(@CurrentUser() user: AuthenticatedUser) {
     return { user: toPublicAuthenticatedUser(user) };
   }

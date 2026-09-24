@@ -1,12 +1,12 @@
 import type { Request } from 'express';
-import type { UserRole } from '../generated/prisma/client';
 
 export type AuthenticatedUser = {
   id: number;
   email: string;
   fullName: string;
   avatarUrl: string | null;
-  role: UserRole;
+  role: string;
+  permissions: string[];
   emailVerified: boolean;
 };
 
@@ -19,7 +19,8 @@ export type PublicAuthenticatedUser = {
   name: string;
   email: string;
   picture?: string;
-  role: UserRole;
+  role: string;
+  permissions: string[];
   emailVerified: boolean;
 };
 
@@ -38,6 +39,7 @@ export function toPublicAuthenticatedUser(
     email: user.email,
     ...(user.avatarUrl ? { picture: user.avatarUrl } : {}),
     role: user.role,
+    permissions: user.permissions,
     emailVerified: user.emailVerified,
   };
 }

@@ -34,6 +34,20 @@ export class ProductsService {
   async save(input: SaveProductDto) {
     const references = await this.resolveReferences(input);
     await this.assertModelOwnership(input);
+    const stockByStore = input.stockByStore?.map((storeStock) => ({
+      storeId: storeStock.storeId.trim(),
+      quantity: storeStock.quantity,
+    }));
+    if (stockByStore?.some((storeStock) => !storeStock.storeId)) {
+      throw new BadRequestException('Cửa hàng có tồn kho không hợp lệ.');
+    }
+    if (stockByStore && new Set(stockByStore.map((storeStock) => storeStock.storeId)).size !== stockByStore.length) {
+      throw new BadRequestException('Mỗi cửa hàng chỉ được khai báo tồn kho một lần.');
+    }
+    const totalStock = stockByStore?.reduce((total, storeStock) => total + storeStock.quantity, 0);
+    if (totalStock != null && totalStock > 2_147_483_647) {
+      throw new BadRequestException('Tổng tồn kho vượt quá giới hạn cho phép.');
+    }
 
     const data = {
       sku: input.sku.trim(),
@@ -52,7 +66,8 @@ export class ProductsService {
       unit: cleanText(input.unit),
       saleType: input.saleType,
       status: input.status,
-      stock: input.stock ?? null,
+      stock: totalStock ?? input.stock ?? null,
+      stockByStore: toJson(stockByStore),
       isFeatured: input.isFeatured ?? false,
       materialIds: toJson(input.materialIds),
       supplierId: cleanText(input.supplierId),
