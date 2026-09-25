@@ -270,6 +270,40 @@ export type EnumAuthProviderWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumAuthProviderFilter<$PrismaModel>
 }
 
+export type EnumInquirySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquirySource | Prisma.EnumInquirySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel> | $Enums.InquirySource
+}
+
+export type EnumInquiryStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquiryStatus | Prisma.EnumInquiryStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel> | $Enums.InquiryStatus
+}
+
+export type EnumInquirySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquirySource | Prisma.EnumInquirySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquirySourceWithAggregatesFilter<$PrismaModel> | $Enums.InquirySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel>
+}
+
+export type EnumInquiryStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquiryStatus | Prisma.EnumInquiryStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquiryStatusWithAggregatesFilter<$PrismaModel> | $Enums.InquiryStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel>
+}
+
 export type DecimalNullableFilter<$PrismaModel = never> = {
   equals?: runtime.Decimal | runtime.DecimalJsLike | number | string | Prisma.DecimalFieldRefInput<$PrismaModel> | null
   in?: runtime.Decimal[] | runtime.DecimalJsLike[] | number[] | string[] | Prisma.ListDecimalFieldRefInput<$PrismaModel> | null
@@ -785,6 +819,40 @@ export type NestedEnumAuthProviderWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAuthProviderFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAuthProviderFilter<$PrismaModel>
+}
+
+export type NestedEnumInquirySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquirySource | Prisma.EnumInquirySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel> | $Enums.InquirySource
+}
+
+export type NestedEnumInquiryStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquiryStatus | Prisma.EnumInquiryStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel> | $Enums.InquiryStatus
+}
+
+export type NestedEnumInquirySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquirySource | Prisma.EnumInquirySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquirySource[] | Prisma.ListEnumInquirySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquirySourceWithAggregatesFilter<$PrismaModel> | $Enums.InquirySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInquirySourceFilter<$PrismaModel>
+}
+
+export type NestedEnumInquiryStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InquiryStatus | Prisma.EnumInquiryStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InquiryStatus[] | Prisma.ListEnumInquiryStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInquiryStatusWithAggregatesFilter<$PrismaModel> | $Enums.InquiryStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInquiryStatusFilter<$PrismaModel>
 }
 
 export type NestedDecimalNullableFilter<$PrismaModel = never> = {

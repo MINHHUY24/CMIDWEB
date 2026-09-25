@@ -75,6 +75,19 @@ enum RefundStatus {
   REJECTED
 }
 
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
+enum InquirySource {
+  CONTACT
+  SHOWROOM
+  QUOTE
+}
+
 model User {
   id            Int       @id @default(autoincrement())
   email         String    @unique
@@ -189,6 +202,24 @@ model AuthSession {
   @@index([userId])
   @@index([expiresAt])
   @@map("auth_sessions")
+}
+
+model ContactInquiry {
+  id      String        @id @default(cuid())
+  name    String
+  email   String
+  phone   String
+  subject String
+  message String
+  source  InquirySource @default(CONTACT)
+  status  InquiryStatus @default(NEW)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@map("contact_inquiries")
 }
 
 model Category {

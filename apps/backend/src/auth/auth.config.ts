@@ -1,6 +1,9 @@
 import type { CookieOptions } from 'express';
 
-export const REFRESH_COOKIE_NAME = 'cmid_refresh';
+export const CUSTOMER_REFRESH_COOKIE_NAME = 'cmid_customer_refresh';
+export const ADMIN_REFRESH_COOKIE_NAME = 'cmid_admin_refresh';
+// Kept as an alias for integrations that refer to the customer session.
+export const REFRESH_COOKIE_NAME = CUSTOMER_REFRESH_COOKIE_NAME;
 
 type SameSitePolicy = 'lax' | 'strict' | 'none';
 

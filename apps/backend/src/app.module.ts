@@ -11,6 +11,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { ProjectsModule } from './projects/projects.module';
 import { NewsModule } from './news/news.module';
 import { AuditModule } from './audit/audit.module';
+import { InquiriesModule } from './inquiries/inquiries.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { AuditModule } from './audit/audit.module';
     ]),
     PrismaModule,
     AuditModule,
+    InquiriesModule,
     AuthModule,
     ProductsModule,
     ProjectsModule,

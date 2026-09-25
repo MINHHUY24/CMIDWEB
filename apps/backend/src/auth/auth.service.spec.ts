@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash } from 'node:crypto';
 import type { Response } from 'express';
@@ -185,6 +185,35 @@ describe('AuthService', () => {
       expect.objectContaining({ httpOnly: true }),
     );
     expect(JSON.stringify(result)).not.toContain('tokenHash');
+  });
+
+  it('does not link a Google identity to an internal admin account', async () => {
+    const prisma = createPrismaMock();
+    prisma.transaction.authIdentity.findUnique.mockResolvedValue(null);
+    prisma.transaction.user.findUnique.mockResolvedValue({
+      ...testUser,
+      role: 'ADMIN',
+      isActive: true,
+    });
+    const service = createService(prisma);
+
+    mockGoogleVerifier(service).mockResolvedValue({
+      getPayload: () => ({
+        sub: 'google-subject-for-admin',
+        email: 'admin@cmid.com.vn',
+        email_verified: true,
+        iss: 'https://accounts.google.com',
+      }),
+    });
+
+    await expect(
+      service.loginWithGoogle(
+        'admin-google-id-token',
+        createResponseMock().response,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.transaction.user.update).not.toHaveBeenCalled();
+    expect(prisma.authSession.create).not.toHaveBeenCalled();
   });
 
   it('rejects a validly-shaped refresh token for a revoked session', async () => {

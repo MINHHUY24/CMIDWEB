@@ -58,6 +58,7 @@ export const ModelName = {
   AuditLog: 'AuditLog',
   AuthIdentity: 'AuthIdentity',
   AuthSession: 'AuthSession',
+  ContactInquiry: 'ContactInquiry',
   Category: 'Category',
   Brand: 'Brand',
   Product: 'Product',
@@ -182,6 +183,22 @@ export const AuthSessionScalarFieldEnum = {
 } as const
 
 export type AuthSessionScalarFieldEnum = (typeof AuthSessionScalarFieldEnum)[keyof typeof AuthSessionScalarFieldEnum]
+
+
+export const ContactInquiryScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  email: 'email',
+  phone: 'phone',
+  subject: 'subject',
+  message: 'message',
+  source: 'source',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContactInquiryScalarFieldEnum = (typeof ContactInquiryScalarFieldEnum)[keyof typeof ContactInquiryScalarFieldEnum]
 
 
 export const CategoryScalarFieldEnum = {

@@ -1,7 +1,17 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client } from 'google-auth-library';
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+  scrypt,
+  timingSafeEqual,
+} from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Response } from 'express';
 import { AuthProvider } from '../generated/prisma/client';
@@ -10,7 +20,8 @@ import {
   getAuthConfig,
   getClearRefreshCookieOptions,
   getRefreshCookieOptions,
-  REFRESH_COOKIE_NAME,
+  ADMIN_REFRESH_COOKIE_NAME,
+  CUSTOMER_REFRESH_COOKIE_NAME,
 } from './auth.config';
 import type { AuthenticatedUser, AuthLoginResponse } from './auth.types';
 import { toPublicAuthenticatedUser } from './auth.types';
@@ -35,13 +46,29 @@ type RefreshTokenPayload = {
 };
 
 type SessionUser = Omit<AuthenticatedUser, 'permissions'>;
+type AuthSessionScope = 'customer' | 'admin';
 
 const scryptAsync = promisify(scrypt);
 const INTERNAL_EMAIL_DOMAIN = '@cmid.com.vn';
 
+function isUserInSessionScope(
+  user: Pick<SessionUser, 'role'>,
+  scope: AuthSessionScope,
+) {
+  return scope === 'customer'
+    ? user.role === 'CUSTOMER'
+    : user.role !== 'CUSTOMER';
+}
+
+function getRefreshCookieName(scope: AuthSessionScope) {
+  return scope === 'customer'
+    ? CUSTOMER_REFRESH_COOKIE_NAME
+    : ADMIN_REFRESH_COOKIE_NAME;
+}
+
 export async function hashInternalPassword(password: string) {
   const salt = randomBytes(16);
-  const key = await scryptAsync(password, salt, 64) as Buffer;
+  const key = (await scryptAsync(password, salt, 64)) as Buffer;
   return `scrypt$${salt.toString('base64url')}$${key.toString('base64url')}`;
 }
 
@@ -49,7 +76,11 @@ async function matchesInternalPassword(password: string, storedHash: string) {
   const [algorithm, encodedSalt, encodedKey] = storedHash.split('$');
   if (algorithm !== 'scrypt' || !encodedSalt || !encodedKey) return false;
   const expected = Buffer.from(encodedKey, 'base64url');
-  const actual = await scryptAsync(password, Buffer.from(encodedSalt, 'base64url'), expected.length) as Buffer;
+  const actual = (await scryptAsync(
+    password,
+    Buffer.from(encodedSalt, 'base64url'),
+    expected.length,
+  )) as Buffer;
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -86,26 +117,66 @@ export class AuthService {
     const identity = await this.verifyGoogleCredential(credential);
     const user = await this.findOrCreateGoogleUser(identity);
 
-    return this.createNewSession(user, response);
+    if (!isUserInSessionScope(user, 'customer')) {
+      throw new ForbiddenException(
+        'Tài khoản quản trị không thể đăng nhập vào website khách hàng.',
+      );
+    }
+
+    return this.createNewSession(user, response, 'customer');
   }
 
-  async loginWithPassword(username: string, password: string, response: Response): Promise<AuthLoginResponse> {
+  async loginWithPassword(
+    username: string,
+    password: string,
+    response: Response,
+  ): Promise<AuthLoginResponse> {
     const email = `${username.trim().toLocaleLowerCase('en-US')}${INTERNAL_EMAIL_DOMAIN}`;
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user || !user.isActive || user.role === 'CUSTOMER' || !user.passwordHash || !(await matchesInternalPassword(password, user.passwordHash))) {
-      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không đúng.');
+    if (
+      !user ||
+      !user.isActive ||
+      user.role === 'CUSTOMER' ||
+      !user.passwordHash ||
+      !(await matchesInternalPassword(password, user.passwordHash))
+    ) {
+      throw new UnauthorizedException(
+        'Tên đăng nhập hoặc mật khẩu không đúng.',
+      );
     }
     const authenticatedUser = await this.prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
-      select: { id: true, email: true, fullName: true, avatarUrl: true, role: true, emailVerified: true },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        avatarUrl: true,
+        role: true,
+        emailVerified: true,
+      },
     });
-    return this.createNewSession(authenticatedUser, response);
+    return this.createNewSession(authenticatedUser, response, 'admin');
   }
 
   async refreshSession(
     refreshToken: string | undefined,
     response: Response,
+  ): Promise<AuthLoginResponse> {
+    return this.refreshSessionForScope(refreshToken, response, 'customer');
+  }
+
+  async refreshAdminSession(
+    refreshToken: string | undefined,
+    response: Response,
+  ): Promise<AuthLoginResponse> {
+    return this.refreshSessionForScope(refreshToken, response, 'admin');
+  }
+
+  private async refreshSessionForScope(
+    refreshToken: string | undefined,
+    response: Response,
+    scope: AuthSessionScope,
   ): Promise<AuthLoginResponse> {
     const payload = await this.verifyRefreshToken(refreshToken);
     const currentHash = tokenHash(refreshToken as string);
@@ -131,6 +202,12 @@ export class AuthService {
       }
 
       throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
+    }
+
+    if (!isUserInSessionScope(session.user, scope)) {
+      throw new UnauthorizedException(
+        'Phiên đăng nhập không thuộc khu vực này.',
+      );
     }
 
     const config = getAuthConfig();
@@ -159,11 +236,23 @@ export class AuthService {
       throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
     }
 
-    this.setRefreshCookie(response, nextRefreshToken, config);
+    this.setRefreshCookie(response, nextRefreshToken, scope, config);
     return this.createAccessResponse(session.user);
   }
 
   async logout(refreshToken: string | undefined, response: Response) {
+    return this.logoutForScope(refreshToken, response, 'customer');
+  }
+
+  async logoutAdmin(refreshToken: string | undefined, response: Response) {
+    return this.logoutForScope(refreshToken, response, 'admin');
+  }
+
+  private async logoutForScope(
+    refreshToken: string | undefined,
+    response: Response,
+    scope: AuthSessionScope,
+  ) {
     if (refreshToken) {
       try {
         const payload = await this.verifyRefreshToken(refreshToken);
@@ -181,7 +270,10 @@ export class AuthService {
       }
     }
 
-    response.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshCookieOptions());
+    response.clearCookie(
+      getRefreshCookieName(scope),
+      getClearRefreshCookieOptions(),
+    );
   }
 
   async getAuthenticatedUser(userId: number): Promise<AuthenticatedUser> {
@@ -282,6 +374,12 @@ export class AuthService {
           throw new UnauthorizedException('Tài khoản đã bị vô hiệu hóa.');
         }
 
+        if (!isUserInSessionScope(existingIdentity.user, 'customer')) {
+          throw new ForbiddenException(
+            'Tài khoản quản trị không thể đăng nhập vào website khách hàng.',
+          );
+        }
+
         await transaction.authIdentity.update({
           where: { id: existingIdentity.id },
           data: { email: identity.email },
@@ -313,6 +411,12 @@ export class AuthService {
       if (existingUser) {
         if (!existingUser.isActive) {
           throw new UnauthorizedException('Tài khoản đã bị vô hiệu hóa.');
+        }
+
+        if (!isUserInSessionScope(existingUser, 'customer')) {
+          throw new ForbiddenException(
+            'Tài khoản quản trị không thể đăng nhập vào website khách hàng.',
+          );
         }
 
         return transaction.user.update({
@@ -375,6 +479,7 @@ export class AuthService {
   private async createNewSession(
     user: SessionUser,
     response: Response,
+    scope: AuthSessionScope,
   ): Promise<AuthLoginResponse> {
     const config = getAuthConfig();
     const sessionId = randomUUID();
@@ -390,7 +495,7 @@ export class AuthService {
       },
     });
 
-    this.setRefreshCookie(response, refreshToken, config);
+    this.setRefreshCookie(response, refreshToken, scope, config);
     return this.createAccessResponse(user);
   }
 
@@ -443,10 +548,12 @@ export class AuthService {
   }
 
   async hasPermission(role: string, requiredPermission: string) {
-    return (await this.getPermissionCodes(role)).some((permission) =>
-      permission === '*' || permission === requiredPermission || (
-        permission.endsWith('.*') && requiredPermission.startsWith(permission.slice(0, -1))
-      ),
+    return (await this.getPermissionCodes(role)).some(
+      (permission) =>
+        permission === '*' ||
+        permission === requiredPermission ||
+        (permission.endsWith('.*') &&
+          requiredPermission.startsWith(permission.slice(0, -1))),
     );
   }
 
@@ -493,10 +600,11 @@ export class AuthService {
   private setRefreshCookie(
     response: Response,
     refreshToken: string,
+    scope: AuthSessionScope,
     config = getAuthConfig(),
   ) {
     response.cookie(
-      REFRESH_COOKIE_NAME,
+      getRefreshCookieName(scope),
       refreshToken,
       getRefreshCookieOptions(config),
     );

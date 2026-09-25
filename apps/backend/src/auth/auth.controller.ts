@@ -14,7 +14,10 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { isTrustedBrowserOrigin } from '../config/runtime.config';
 import { AuthService } from './auth.service';
-import { REFRESH_COOKIE_NAME } from './auth.config';
+import {
+  ADMIN_REFRESH_COOKIE_NAME,
+  CUSTOMER_REFRESH_COOKIE_NAME,
+} from './auth.config';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Permissions } from './decorators/permissions.decorator';
 import { GoogleLoginDto } from './dto/google-login.dto';
@@ -46,14 +49,27 @@ export class AuthController {
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   @Throttle(AUTH_THROTTLE)
-  loginWithPassword(@Body() body: PasswordLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+  loginWithPassword(
+    @Body() body: PasswordLoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     this.assertTrustedCookieRequest(request);
-    return this.authService.loginWithPassword(body.username, body.password, response);
+    return this.authService.loginWithPassword(
+      body.username,
+      body.password,
+      response,
+    );
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   getCurrentUser(@CurrentUser() user: AuthenticatedUser) {
+    if (user.role !== 'CUSTOMER') {
+      throw new ForbiddenException(
+        'Tài khoản quản trị chỉ được dùng trong khu vực quản trị.',
+      );
+    }
     return { user: toPublicAuthenticatedUser(user) };
   }
 
@@ -73,7 +89,21 @@ export class AuthController {
   ) {
     this.assertTrustedCookieRequest(request);
     return this.authService.refreshSession(
-      this.getRefreshCookie(request),
+      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME),
+      response,
+    );
+  }
+
+  @Post('admin/refresh')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(REFRESH_THROTTLE)
+  refreshAdmin(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.assertTrustedCookieRequest(request);
+    return this.authService.refreshAdminSession(
+      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME),
       response,
     );
   }
@@ -86,12 +116,29 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.assertTrustedCookieRequest(request);
-    await this.authService.logout(this.getRefreshCookie(request), response);
+    await this.authService.logout(
+      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME),
+      response,
+    );
   }
 
-  private getRefreshCookie(request: Request) {
+  @Post('admin/logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(REFRESH_THROTTLE)
+  async logoutAdmin(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    this.assertTrustedCookieRequest(request);
+    await this.authService.logoutAdmin(
+      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME),
+      response,
+    );
+  }
+
+  private getRefreshCookie(request: Request, cookieName: string) {
     const cookies = request.cookies as Record<string, unknown> | undefined;
-    const refreshToken = cookies?.[REFRESH_COOKIE_NAME];
+    const refreshToken = cookies?.[cookieName];
 
     return typeof refreshToken === 'string' ? refreshToken : undefined;
   }

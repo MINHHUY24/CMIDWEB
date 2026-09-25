@@ -104,3 +104,22 @@ export const RefundStatus = {
 } as const
 
 export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
+
+
+export const InquiryStatus = {
+  NEW: 'NEW',
+  IN_PROGRESS: 'IN_PROGRESS',
+  RESPONDED: 'RESPONDED',
+  CLOSED: 'CLOSED'
+} as const
+
+export type InquiryStatus = (typeof InquiryStatus)[keyof typeof InquiryStatus]
+
+
+export const InquirySource = {
+  CONTACT: 'CONTACT',
+  SHOWROOM: 'SHOWROOM',
+  QUOTE: 'QUOTE'
+} as const
+
+export type InquirySource = (typeof InquirySource)[keyof typeof InquirySource]
