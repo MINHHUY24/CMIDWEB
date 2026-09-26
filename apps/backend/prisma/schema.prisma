@@ -170,6 +170,15 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model SiteSetting {
+  id              Int      @id @default(1)
+  maintenanceMode Boolean  @default(false) @map("maintenance_mode")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
 model AuthIdentity {
   id              String       @id @default(cuid())
   userId          Int
