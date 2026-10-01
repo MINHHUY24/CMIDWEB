@@ -17,18 +17,59 @@ const productRemovalOrderStatuses = new Set<OrderStatus>([
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
-    return this.prisma.product.findMany({
+  async findAll(includeModels = false) {
+    if (includeModels) {
+      return this.prisma.product.findMany({
+        include: productRelations,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+    }
+
+    const products = await this.prisma.product.findMany({
       include: {
         category: true,
         brand: true,
-        images: true,
-        models3D: true,
+        // Product cards render a single cover image. The rest of the gallery
+        // belongs to the detail response, where it is requested on demand.
+        images: {
+          orderBy: [
+            { isPrimary: 'desc' },
+            { sortOrder: 'asc' },
+          ],
+          take: 1,
+        },
+        _count: {
+          select: {
+            models3D: true,
+          },
+        },
       },
       orderBy: {
         createdAt: 'desc',
       },
     });
+
+    return products.map(({ _count, ...product }) => ({
+      ...product,
+      // Keep the existing response shape stable for shared cart and card
+      // components. `has3DModel` tells the catalogue whether to show a 3D
+      // badge without serializing the model records themselves.
+      models3D: [],
+      has3DModel: _count.models3D > 0,
+    }));
+  }
+
+  async findOne(id: number) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: productRelations,
+    });
+
+    if (!product) throw new NotFoundException('Không tìm thấy sản phẩm.');
+
+    return product;
   }
 
   async save(input: SaveProductDto) {

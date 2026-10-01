@@ -16,6 +16,7 @@ type PrismaMock = {
   orderItem: { findMany: jest.Mock; deleteMany: jest.Mock };
   $transaction: jest.Mock;
   product: {
+    findMany: jest.Mock;
     findUnique: jest.Mock;
     create: jest.Mock;
     update: jest.Mock;
@@ -39,6 +40,7 @@ function createPrismaMock(): PrismaMock {
       .fn()
       .mockImplementation((operations: unknown[]) => Promise.all(operations)),
     product: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn((input: unknown) => {
         createdProductInputs.push(input);
@@ -64,6 +66,38 @@ function productInput(overrides: Partial<SaveProductDto> = {}): SaveProductDto {
 }
 
 describe('ProductsService relation references', () => {
+  it('keeps model records out of the public catalogue response while preserving the 3D flag', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findMany.mockResolvedValue([
+      { id: 5, name: 'Sofa thử nghiệm', _count: { models3D: 1 } },
+      { id: 6, name: 'Bàn thử nghiệm', _count: { models3D: 0 } },
+    ]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    await expect(service.findAll()).resolves.toEqual([
+      { id: 5, name: 'Sofa thử nghiệm', models3D: [], has3DModel: true },
+      { id: 6, name: 'Bàn thử nghiệm', models3D: [], has3DModel: false },
+    ]);
+    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      include: expect.objectContaining({
+        _count: { select: { models3D: true } },
+        images: expect.objectContaining({ take: 1 }),
+      }),
+    }));
+  });
+
+  it('loads a product with its model only when its detail is requested', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findUnique.mockResolvedValue({ id: 5, models3D: [{ modelUrl: '/models/sofa.glb' }] });
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    await expect(service.findOne(5)).resolves.toEqual({ id: 5, models3D: [{ modelUrl: '/models/sofa.glb' }] });
+    expect(prisma.product.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 5 },
+      include: expect.objectContaining({ models3D: true }),
+    }));
+  });
+
   it('resolves category and brand slugs to their real database IDs', async () => {
     const prisma = createPrismaMock();
     prisma.category.findUnique.mockResolvedValue({ id: 5 });

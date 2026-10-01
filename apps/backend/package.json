@@ -17,6 +17,8 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "db:migrate:deploy": "prisma migrate deploy",
+    "news:replace-2026": "tsx scripts/replace-news-2026.ts",
+    "projects:replace-2026": "tsx scripts/replace-projects-2026.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

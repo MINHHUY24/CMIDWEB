@@ -9,6 +9,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -36,8 +37,17 @@ export class ProductsController {
   ) {}
 
   @Get()
-  findAll() {
-    return this.productsService.findAll();
+  findAll(@Query('include') include?: string) {
+    // The public catalogue only needs an availability flag for 3D. Keeping
+    // the model metadata out of its response prevents every catalogue visit
+    // from receiving every model URL and its supporting metadata. The admin
+    // catalogue opts in because its editor needs that metadata.
+    return this.productsService.findAll(include === 'models');
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.findOne(id);
   }
 
   @Post()
