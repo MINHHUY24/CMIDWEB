@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -25,6 +26,7 @@ import {
 } from './auth.config';
 import type { AuthenticatedUser, AuthLoginResponse } from './auth.types';
 import { toPublicAuthenticatedUser } from './auth.types';
+import type { UpdateCustomerProfileDto } from './dto/update-customer-profile.dto';
 
 type GoogleIdentity = {
   subject: string;
@@ -47,6 +49,48 @@ type RefreshTokenPayload = {
 
 type SessionUser = Omit<AuthenticatedUser, 'permissions'>;
 type AuthSessionScope = 'customer' | 'admin';
+
+type CustomerProfileUser = {
+  email: string;
+  fullName: string;
+  avatarUrl: string | null;
+  phone: string | null;
+  birthDate: Date | null;
+  gender: string | null;
+  city: string | null;
+  district: string | null;
+  ward: string | null;
+  address: string | null;
+  role: string;
+  isActive: boolean;
+};
+
+export type CustomerProfile = {
+  fullName: string;
+  avatar: string;
+  phone: string;
+  birthDate: string;
+  gender: '' | 'male' | 'female' | 'other';
+  city: string;
+  district: string;
+  ward: string;
+  address: string;
+};
+
+const customerProfileSelect = {
+  email: true,
+  fullName: true,
+  avatarUrl: true,
+  phone: true,
+  birthDate: true,
+  gender: true,
+  city: true,
+  district: true,
+  ward: true,
+  address: true,
+  role: true,
+  isActive: true,
+} as const;
 
 const scryptAsync = promisify(scrypt);
 const INTERNAL_EMAIL_DOMAIN = '@cmid.com.vn';
@@ -305,6 +349,81 @@ export class AuthService {
     };
   }
 
+  async getCustomerProfile(
+    userId: number,
+  ): Promise<{ profile: CustomerProfile }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: customerProfileSelect,
+    });
+    this.assertCustomerProfileUser(user);
+
+    return { profile: toCustomerProfile(user) };
+  }
+
+  async updateCustomerProfile(
+    userId: number,
+    input: UpdateCustomerProfileDto,
+  ): Promise<{ profile: CustomerProfile }> {
+    const current = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: customerProfileSelect,
+    });
+    this.assertCustomerProfileUser(current);
+
+    const fullName =
+      typeof input.fullName === 'string'
+        ? normalizeRequiredProfileValue(input.fullName, 'Họ và tên')
+        : undefined;
+    const birthDate =
+      typeof input.birthDate === 'string'
+        ? parseBirthDate(input.birthDate)
+        : input.birthDate === null
+          ? null
+          : undefined;
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(fullName !== undefined ? { fullName } : {}),
+        ...(typeof input.phone !== 'undefined'
+          ? { phone: normalizeOptionalProfileValue(input.phone) }
+          : {}),
+        ...(birthDate !== undefined ? { birthDate } : {}),
+        ...(typeof input.gender !== 'undefined'
+          ? { gender: input.gender }
+          : {}),
+        ...(typeof input.city !== 'undefined'
+          ? { city: normalizeOptionalProfileValue(input.city) }
+          : {}),
+        ...(typeof input.district !== 'undefined'
+          ? { district: normalizeOptionalProfileValue(input.district) }
+          : {}),
+        ...(typeof input.ward !== 'undefined'
+          ? { ward: normalizeOptionalProfileValue(input.ward) }
+          : {}),
+        ...(typeof input.address !== 'undefined'
+          ? { address: normalizeOptionalProfileValue(input.address) }
+          : {}),
+      },
+      select: customerProfileSelect,
+    });
+
+    return { profile: toCustomerProfile(user) };
+  }
+
+  private assertCustomerProfileUser(
+    user: CustomerProfileUser | null,
+  ): asserts user is CustomerProfileUser {
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Tài khoản không còn hoạt động.');
+    }
+    if (user.role !== 'CUSTOMER') {
+      throw new ForbiddenException(
+        'Tài khoản quản trị không thể dùng hồ sơ khách hàng.',
+      );
+    }
+  }
+
   private async verifyGoogleCredential(
     credential: string,
   ): Promise<GoogleIdentity> {
@@ -388,8 +507,12 @@ export class AuthService {
         return transaction.user.update({
           where: { id: existingIdentity.userId },
           data: {
-            fullName: identity.fullName,
-            avatarUrl: identity.picture ?? existingIdentity.user.avatarUrl,
+            // A customer may have changed these fields in their CMID profile.
+            // Google identity verification should prove ownership, not overwrite
+            // those choices on every sign-in.
+            ...(!existingIdentity.user.avatarUrl && identity.picture
+              ? { avatarUrl: identity.picture }
+              : {}),
             emailVerified: true,
             lastLoginAt: now,
           },
@@ -422,8 +545,9 @@ export class AuthService {
         return transaction.user.update({
           where: { id: existingUser.id },
           data: {
-            fullName: identity.fullName,
-            avatarUrl: identity.picture ?? existingUser.avatarUrl,
+            ...(!existingUser.avatarUrl && identity.picture
+              ? { avatarUrl: identity.picture }
+              : {}),
             emailVerified: true,
             lastLoginAt: now,
             authIdentities: {
@@ -609,4 +733,53 @@ export class AuthService {
       getRefreshCookieOptions(config),
     );
   }
+}
+
+function toCustomerProfile(user: CustomerProfileUser): CustomerProfile {
+  const gender =
+    user.gender === 'male' ||
+    user.gender === 'female' ||
+    user.gender === 'other'
+      ? user.gender
+      : '';
+
+  return {
+    fullName: user.fullName,
+    avatar: user.avatarUrl ?? '',
+    phone: user.phone ?? '',
+    birthDate: user.birthDate ? formatDateOnly(user.birthDate) : '',
+    gender,
+    city: user.city ?? '',
+    district: user.district ?? '',
+    ward: user.ward ?? '',
+    address: user.address ?? '',
+  };
+}
+
+function normalizeRequiredProfileValue(value: string, label: string) {
+  const normalized = value.trim();
+  if (normalized.length < 2) {
+    throw new BadRequestException(`${label} phải có ít nhất 2 ký tự.`);
+  }
+  return normalized;
+}
+
+function normalizeOptionalProfileValue(value: string | null | undefined) {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function parseBirthDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new BadRequestException('Ngày sinh phải có định dạng YYYY-MM-DD.');
+  }
+
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || formatDateOnly(parsed) !== value) {
+    throw new BadRequestException('Ngày sinh không hợp lệ.');
+  }
+  return parsed;
+}
+
+function formatDateOnly(value: Date) {
+  return value.toISOString().slice(0, 10);
 }

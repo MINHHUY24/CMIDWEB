@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { UserRole } from '../src/generated/prisma/client';
 import { AuthService } from '../src/auth/auth.service';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -42,6 +41,9 @@ const prismaMock = {
     findMany: jest.fn(),
     create: jest.fn(),
   },
+  product3DModel: {
+    findFirst: jest.fn().mockResolvedValue(null),
+  },
   category: {
     findUnique: jest.fn(),
   },
@@ -63,10 +65,22 @@ const prismaMock = {
     findUnique: jest.fn(),
     update: jest.fn(),
   },
+  rolePermission: {
+    findMany: jest.fn(({ where }: { where: { role: { code: string } } }) =>
+      Promise.resolve(
+        where.role.code === 'SUPER_ADMIN'
+          ? [{ permission: { code: '*' } }]
+          : [],
+      ),
+    ),
+  },
+  auditLog: {
+    create: jest.fn(),
+  },
   $transaction: jest.fn(),
 };
 
-function activeUser(role: UserRole) {
+function activeUser(role: 'CUSTOMER' | 'SUPER_ADMIN') {
   return {
     id: 17,
     email: 'e2e-user@example.test',
@@ -196,9 +210,7 @@ describe('API endpoints (e2e, isolated)', () => {
       expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
         100 * 1024,
       );
-      prismaMock.user.findUnique.mockResolvedValue(
-        activeUser(UserRole.SUPER_ADMIN),
-      );
+      prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
       prismaMock.category.findUnique.mockResolvedValue({ id: 1 });
       prismaMock.brand.findUnique.mockResolvedValue({ id: 1 });
       prismaMock.product.create.mockResolvedValue({ id: 101, ...payload });
@@ -292,7 +304,7 @@ describe('API endpoints (e2e, isolated)', () => {
   });
 
   it('returns 403 when a CUSTOMER calls the protected admin endpoint', async () => {
-    prismaMock.user.findUnique.mockResolvedValue(activeUser(UserRole.CUSTOMER));
+    prismaMock.user.findUnique.mockResolvedValue(activeUser('CUSTOMER'));
     const token = await createAccessToken();
 
     await request(getHttpServer(app))
@@ -302,9 +314,7 @@ describe('API endpoints (e2e, isolated)', () => {
   });
 
   it('allows an authorized admin role at the protected admin endpoint', async () => {
-    prismaMock.user.findUnique.mockResolvedValue(
-      activeUser(UserRole.SUPER_ADMIN),
-    );
+    prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
     const token = await createAccessToken();
 
     const response = await request(getHttpServer(app))
@@ -312,11 +322,11 @@ describe('API endpoints (e2e, isolated)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
-    const body = response.body as { user: { id: string; role: UserRole } };
+    const body = response.body as { user: { id: string; role: string } };
 
     expect(body.user).toMatchObject({
       id: '17',
-      role: UserRole.SUPER_ADMIN,
+      role: 'SUPER_ADMIN',
     });
   });
 

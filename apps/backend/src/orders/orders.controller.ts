@@ -27,12 +27,27 @@ import { OrdersService } from './orders.service';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly audit: AuditService,
+  ) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  createCheckoutOrder(@Body() body: CreateCheckoutOrderDto) {
-    return this.ordersService.createCheckoutOrder(body);
+  createCheckoutOrder(
+    @Body() body: CreateCheckoutOrderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    this.assertCustomerUser(user);
+    return this.ordersService.createCheckoutOrder(body, false, user);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  findOrdersForCurrentCustomer(@CurrentUser() user: AuthenticatedUser) {
+    this.assertCustomerUser(user);
+    return this.ordersService.findOrdersForCustomer(user);
   }
 
   @Get('admin')
@@ -51,7 +66,13 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     const order = await this.ordersService.updateStatus(id, body, user.email);
-    await this.audit.record(user, { action: 'order.status.update', module: 'orders', entityType: 'order', entityId: id, afterData: { status: body.status } });
+    await this.audit.record(user, {
+      action: 'order.status.update',
+      module: 'orders',
+      entityType: 'order',
+      entityId: id,
+      afterData: { status: body.status },
+    });
     return order;
   }
 
@@ -63,8 +84,18 @@ export class OrdersController {
     @Body() body: UpdatePaymentStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const order = await this.ordersService.updatePaymentStatus(id, body.status, user.email);
-    await this.audit.record(user, { action: 'payment.status.update', module: 'payments', entityType: 'order', entityId: id, afterData: { status: body.status } });
+    const order = await this.ordersService.updatePaymentStatus(
+      id,
+      body.status,
+      user.email,
+    );
+    await this.audit.record(user, {
+      action: 'payment.status.update',
+      module: 'payments',
+      entityType: 'order',
+      entityId: id,
+      afterData: { status: body.status },
+    });
     return order;
   }
 
@@ -77,7 +108,13 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     const order = await this.ordersService.createRefund(id, body, user.email);
-    await this.audit.record(user, { action: 'refund.create', module: 'orders', entityType: 'order', entityId: id, afterData: { amount: body.amount, reason: body.reason } });
+    await this.audit.record(user, {
+      action: 'refund.create',
+      module: 'orders',
+      entityType: 'order',
+      entityId: id,
+      afterData: { amount: body.amount, reason: body.reason },
+    });
     return order;
   }
 
@@ -89,8 +126,18 @@ export class OrdersController {
     @Body() body: UpdateRefundStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const order = await this.ordersService.updateRefundStatus(id, body.status, user.email);
-    await this.audit.record(user, { action: 'refund.status.update', module: 'orders', entityType: 'refund', entityId: id, afterData: { status: body.status } });
+    const order = await this.ordersService.updateRefundStatus(
+      id,
+      body.status,
+      user.email,
+    );
+    await this.audit.record(user, {
+      action: 'refund.status.update',
+      module: 'orders',
+      entityType: 'refund',
+      entityId: id,
+      afterData: { status: body.status },
+    });
     return order;
   }
 
@@ -167,6 +214,14 @@ export class OrdersController {
     ) {
       throw new ForbiddenException(
         'Yêu cầu quản lý đơn hàng thử nghiệm không hợp lệ.',
+      );
+    }
+  }
+
+  private assertCustomerUser(user: AuthenticatedUser) {
+    if (user.role !== 'CUSTOMER') {
+      throw new ForbiddenException(
+        'Tài khoản quản trị không thể tạo hoặc xem đơn hàng khách hàng.',
       );
     }
   }

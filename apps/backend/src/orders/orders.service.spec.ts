@@ -132,6 +132,64 @@ describe('OrdersService workflow', () => {
     );
   });
 
+  it('links an authenticated checkout to the customer account and uses its verified email', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.product.findMany.mockResolvedValue([
+      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+    ]);
+    prisma.order.create.mockImplementation((input: unknown) => input);
+
+    await service.createCheckoutOrder(
+      {
+        customerName: 'Khách hàng',
+        customerEmail: 'untrusted@example.com',
+        customerPhone: '0909000000',
+        address: 'TP. Hồ Chí Minh',
+        paymentMethod: 'COD',
+        items: [{ productId: 7, quantity: 1 }],
+      },
+      false,
+      { id: 17, email: 'Owner@Example.com' },
+    );
+
+    const createCalls = prisma.order.create.mock.calls as unknown[][];
+    const input = createCalls[0][0] as {
+      data: { customerId: number; customerEmail: string };
+    };
+    expect(input.data).toMatchObject({
+      customerId: 17,
+      customerEmail: 'owner@example.com',
+    });
+  });
+
+  it('finds orders linked to the customer and legacy orders with the same email', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findMany.mockResolvedValue([]);
+
+    await service.findOrdersForCustomer({
+      id: 17,
+      email: 'Owner@Example.com',
+    });
+
+    expect(prisma.order.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { customerId: 17 },
+            {
+              customerEmail: {
+                equals: 'owner@example.com',
+                mode: 'insensitive',
+              },
+            },
+          ],
+        },
+      }),
+    );
+  });
+
   it('rejects direct public creation of an unverified MoMo order', async () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);

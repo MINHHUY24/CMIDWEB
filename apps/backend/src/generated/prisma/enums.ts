@@ -123,3 +123,36 @@ export const InquirySource = {
 } as const
 
 export type InquirySource = (typeof InquirySource)[keyof typeof InquirySource]
+
+
+export const HelpdeskTicketStatus = {
+  OPEN: 'OPEN',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_FOR_EMPLOYEE: 'WAITING_FOR_EMPLOYEE',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED'
+} as const
+
+export type HelpdeskTicketStatus = (typeof HelpdeskTicketStatus)[keyof typeof HelpdeskTicketStatus]
+
+
+export const HelpdeskTicketPriority = {
+  LOW: 'LOW',
+  NORMAL: 'NORMAL',
+  HIGH: 'HIGH',
+  URGENT: 'URGENT'
+} as const
+
+export type HelpdeskTicketPriority = (typeof HelpdeskTicketPriority)[keyof typeof HelpdeskTicketPriority]
+
+
+export const HelpdeskTicketCategory = {
+  ACCOUNT: 'ACCOUNT',
+  ACCESS: 'ACCESS',
+  DEVICE: 'DEVICE',
+  SOFTWARE: 'SOFTWARE',
+  NETWORK: 'NETWORK',
+  OTHER: 'OTHER'
+} as const
+
+export type HelpdeskTicketCategory = (typeof HelpdeskTicketCategory)[keyof typeof HelpdeskTicketCategory]

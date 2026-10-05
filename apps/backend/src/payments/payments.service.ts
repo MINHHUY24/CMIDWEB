@@ -63,6 +63,11 @@ export type MomoRefundInput = {
   description: string;
 };
 
+export type AuthenticatedCheckoutCustomer = {
+  id: number;
+  email: string;
+};
+
 type MomoIpnPayload = {
   partnerCode: string;
   orderId: string;
@@ -86,8 +91,12 @@ const MAXIMUM_MOMO_AMOUNT = 50_000_000;
 export class PaymentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createMomoPayment(payload: unknown) {
+  async createMomoPayment(
+    payload: unknown,
+    customer: AuthenticatedCheckoutCustomer,
+  ) {
     const input = validateCheckoutInput(payload);
+    const customerEmail = customer.email.trim().toLocaleLowerCase('en-US');
     const config = getMomoConfig();
     const requestedItems = combineItems(input.items);
     const productIds = [...requestedItems.keys()];
@@ -154,8 +163,9 @@ export class PaymentsService {
     await this.prisma.order.create({
       data: {
         id: orderId,
+        customerId: customer.id,
         customerName: input.customer.name,
-        customerEmail: input.customer.email,
+        customerEmail,
         customerPhone: input.customer.phone,
         address: input.address,
         note: input.note,
@@ -167,7 +177,7 @@ export class PaymentsService {
         statusHistory: {
           create: {
             toStatus: 'PENDING_PAYMENT',
-            actor: input.customer.email,
+            actor: customerEmail,
             note: 'Đơn hàng MoMo được tạo từ website.',
           },
         },
@@ -228,7 +238,7 @@ export class PaymentsService {
       userInfo: {
         name: input.customer.name,
         phoneNumber: input.customer.phone,
-        email: input.customer.email,
+        email: customerEmail,
       },
       deliveryInfo: {
         deliveryAddress: input.address,
@@ -397,7 +407,10 @@ export class PaymentsService {
     ]);
   }
 
-  async getMomoPaymentStatus(orderId: string) {
+  async getMomoPaymentStatus(
+    orderId: string,
+    customer: AuthenticatedCheckoutCustomer,
+  ) {
     const normalizedOrderId = toTrimmedString(orderId);
     if (!normalizedOrderId) {
       throw new BadRequestException('Mã đơn hàng không hợp lệ.');
@@ -406,7 +419,12 @@ export class PaymentsService {
     const order = await this.prisma.order.findUnique({
       where: { id: normalizedOrderId },
     });
-    if (!order) {
+    const customerEmail = customer.email.trim().toLocaleLowerCase('en-US');
+    if (
+      !order ||
+      (order.customerId !== customer.id &&
+        order.customerEmail.trim().toLocaleLowerCase('en-US') !== customerEmail)
+    ) {
       throw new NotFoundException('Không tìm thấy đơn hàng.');
     }
 

@@ -13,6 +13,7 @@ import { NewsModule } from './news/news.module';
 import { AuditModule } from './audit/audit.module';
 import { InquiriesModule } from './inquiries/inquiries.module';
 import { SiteSettingsModule } from './site-settings/site-settings.module';
+import { HelpdeskModule } from './helpdesk/helpdesk.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SiteSettingsModule } from './site-settings/site-settings.module';
     PaymentsModule,
     OrdersModule,
     SiteSettingsModule,
+    HelpdeskModule,
   ],
   controllers: [AppController],
   providers: [

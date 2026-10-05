@@ -56,6 +56,11 @@ const allowedRefundTransitions: Record<RefundStatus, readonly RefundStatus[]> =
     REJECTED: [],
   };
 
+type CheckoutCustomer = {
+  id: number;
+  email: string;
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -70,9 +75,27 @@ export class OrdersService {
     });
   }
 
+  findOrdersForCustomer(customer: CheckoutCustomer) {
+    const email = customer.email.trim().toLocaleLowerCase('en-US');
+
+    return this.prisma.order.findMany({
+      where: {
+        OR: [
+          { customerId: customer.id },
+          // The migration links prior orders by email. Keep this fallback for
+          // orders created before the migration has been applied everywhere.
+          { customerEmail: { equals: email, mode: 'insensitive' } },
+        ],
+      },
+      include: orderInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async createCheckoutOrder(
     input: CreateCheckoutOrderDto,
     allowUnverifiedMomo = false,
+    customer?: CheckoutCustomer,
   ) {
     const isMomo =
       input.paymentMethod === PaymentMethod.MOMO_WALLET ||
@@ -131,12 +154,16 @@ export class OrdersService {
         ? OrderStatus.PENDING_CONFIRMATION
         : OrderStatus.PENDING_PAYMENT;
     const orderId = createId('CMID');
+    const customerEmail = customer
+      ? customer.email.trim().toLocaleLowerCase('en-US')
+      : input.customerEmail.trim().toLocaleLowerCase('en-US');
 
     return this.prisma.order.create({
       data: {
         id: orderId,
+        ...(customer ? { customerId: customer.id } : {}),
         customerName: input.customerName.trim(),
-        customerEmail: input.customerEmail.trim().toLowerCase(),
+        customerEmail,
         customerPhone: input.customerPhone.trim(),
         address: input.address.trim(),
         note: input.note?.trim() || null,
@@ -149,7 +176,7 @@ export class OrdersService {
         statusHistory: {
           create: {
             toStatus: status,
-            actor: input.customerEmail.trim().toLowerCase(),
+            actor: customerEmail,
             note: 'Đơn hàng được tạo từ website.',
           },
         },

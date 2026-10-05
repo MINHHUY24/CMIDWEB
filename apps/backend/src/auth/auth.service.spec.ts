@@ -31,6 +31,7 @@ type PrismaMock = {
   $transaction: jest.Mock;
   user: {
     findUnique: jest.Mock;
+    update: jest.Mock;
   };
   authSession: {
     create: jest.Mock;
@@ -79,6 +80,7 @@ function createPrismaMock(): PrismaMock {
     ),
     user: {
       findUnique: jest.fn(),
+      update: jest.fn(),
     },
     authSession: {
       create: jest.fn(),
@@ -214,6 +216,115 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.transaction.user.update).not.toHaveBeenCalled();
     expect(prisma.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it('does not overwrite a saved customer name or avatar on a later Google sign-in', async () => {
+    const prisma = createPrismaMock();
+    prisma.transaction.authIdentity.findUnique.mockResolvedValue({
+      id: 'google-identity-17',
+      userId: testUser.id,
+      user: {
+        ...testUser,
+        fullName: 'Tên CMID đã lưu',
+        avatarUrl: 'https://example.test/custom-avatar.png',
+        isActive: true,
+      },
+    });
+    prisma.transaction.user.update.mockResolvedValue({
+      ...testUser,
+      fullName: 'Tên CMID đã lưu',
+      avatarUrl: 'https://example.test/custom-avatar.png',
+    });
+    prisma.authSession.create.mockResolvedValue({});
+    const service = createService(prisma);
+    mockGoogleVerifier(service).mockResolvedValue({
+      getPayload: () => ({
+        sub: 'google-subject-17',
+        email: testUser.email,
+        email_verified: true,
+        iss: 'https://accounts.google.com',
+        name: 'Tên Google mới',
+        picture: 'https://example.test/new-google-avatar.png',
+      }),
+    });
+
+    await service.loginWithGoogle(
+      'valid-google-id-token',
+      createResponseMock().response,
+    );
+
+    const updateCalls = prisma.transaction.user.update.mock
+      .calls as unknown[][];
+    const updateInput = updateCalls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect(updateInput.data).not.toHaveProperty('fullName');
+    expect(updateInput.data).not.toHaveProperty('avatarUrl');
+  });
+
+  it('persists the signed-in customer profile without leaking nulls to the website client', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findUnique.mockResolvedValue({
+      ...testUser,
+      isActive: true,
+      phone: null,
+      birthDate: null,
+      gender: null,
+      city: null,
+      district: null,
+      ward: null,
+      address: null,
+    });
+    prisma.user.update.mockResolvedValue({
+      ...testUser,
+      fullName: 'Customer Updated',
+      isActive: true,
+      phone: '0909000000',
+      birthDate: new Date('1994-03-20T00:00:00.000Z'),
+      gender: 'male',
+      city: 'TP. Hồ Chí Minh',
+      district: 'Quận 1',
+      ward: 'Phường Bến Nghé',
+      address: '12 Nguyễn Huệ',
+    });
+    const service = createService(prisma);
+
+    const result = await service.updateCustomerProfile(testUser.id, {
+      fullName: '  Customer Updated  ',
+      phone: ' 0909000000 ',
+      birthDate: '1994-03-20',
+      gender: 'male',
+      city: ' TP. Hồ Chí Minh ',
+      district: ' Quận 1 ',
+      ward: ' Phường Bến Nghé ',
+      address: ' 12 Nguyễn Huệ ',
+    });
+
+    const updateCalls = prisma.user.update.mock.calls as unknown[][];
+    const updateInput = updateCalls[0][0] as {
+      where: { id: number };
+      data: Record<string, unknown>;
+    };
+    expect(updateInput).toMatchObject({
+      where: { id: testUser.id },
+      data: {
+        fullName: 'Customer Updated',
+        phone: '0909000000',
+        city: 'TP. Hồ Chí Minh',
+        address: '12 Nguyễn Huệ',
+      },
+    });
+    expect(result.profile).toEqual({
+      fullName: 'Customer Updated',
+      avatar: testUser.avatarUrl,
+      phone: '0909000000',
+      birthDate: '1994-03-20',
+      gender: 'male',
+      city: 'TP. Hồ Chí Minh',
+      district: 'Quận 1',
+      ward: 'Phường Bến Nghé',
+      address: '12 Nguyễn Huệ',
+    });
   });
 
   it('rejects a validly-shaped refresh token for a revoked session', async () => {

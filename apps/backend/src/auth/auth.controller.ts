@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -22,6 +23,7 @@ import { CurrentUser } from './decorators/current-user.decorator';
 import { Permissions } from './decorators/permissions.decorator';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { PasswordLoginDto } from './dto/password-login.dto';
+import { UpdateCustomerProfileDto } from './dto/update-customer-profile.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import type { AuthenticatedUser } from './auth.types';
@@ -65,12 +67,25 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   getCurrentUser(@CurrentUser() user: AuthenticatedUser) {
-    if (user.role !== 'CUSTOMER') {
-      throw new ForbiddenException(
-        'Tài khoản quản trị chỉ được dùng trong khu vực quản trị.',
-      );
-    }
+    this.assertCustomerUser(user);
     return { user: toPublicAuthenticatedUser(user) };
+  }
+
+  @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  getCustomerProfile(@CurrentUser() user: AuthenticatedUser) {
+    this.assertCustomerUser(user);
+    return this.authService.getCustomerProfile(user.id);
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  updateCustomerProfile(
+    @Body() body: UpdateCustomerProfileDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    this.assertCustomerUser(user);
+    return this.authService.updateCustomerProfile(user.id, body);
   }
 
   @Get('admin/me')
@@ -141,6 +156,14 @@ export class AuthController {
     const refreshToken = cookies?.[cookieName];
 
     return typeof refreshToken === 'string' ? refreshToken : undefined;
+  }
+
+  private assertCustomerUser(user: AuthenticatedUser) {
+    if (user.role !== 'CUSTOMER') {
+      throw new ForbiddenException(
+        'Tài khoản quản trị chỉ được dùng trong khu vực quản trị.',
+      );
+    }
   }
 
   private assertTrustedCookieRequest(request: Request) {
