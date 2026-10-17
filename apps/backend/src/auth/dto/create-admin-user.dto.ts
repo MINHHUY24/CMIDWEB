@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { INTERNAL_PASSWORD_COMPLEXITY } from '../password-policy';
 
 export class CreateAdminUserDto {
   @IsString()
@@ -25,7 +26,9 @@ export class CreateAdminUserDto {
   username!: string;
 
   @IsString()
-  @MinLength(10, { message: 'admin.validation.password.minLength' })
+  @Matches(INTERNAL_PASSWORD_COMPLEXITY, {
+    message: 'admin.validation.password.complexity',
+  })
   @MaxLength(128, { message: 'admin.validation.password.maxLength' })
   password!: string;
 

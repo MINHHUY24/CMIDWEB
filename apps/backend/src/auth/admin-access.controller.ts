@@ -23,9 +23,11 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import { hashInternalPassword } from './auth.service';
+import { hasRequiredInternalPasswordComplexity } from './password-policy';
 import { PrismaService } from '../prisma/prisma.service';
 
 const INTERNAL_EMAIL_DOMAIN = '@cmid.com.vn';
+const ADMIN_ACCESS_PERMISSION = 'admin.access';
 
 @Controller('admin/access')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -128,12 +130,14 @@ export class AdminAccessController {
     @Body('password') password: string,
     @CurrentUser() actor: AuthenticatedUser,
   ) {
-    if (
-      typeof password !== 'string' ||
-      password.length < 10 ||
-      password.length > 128
-    ) {
-      throw new ConflictException('Mật khẩu phải có từ 10 đến 128 ký tự.');
+    if (typeof password !== 'string') {
+      throw new ConflictException('admin.validation.password.complexity');
+    }
+    if (password.length > 128) {
+      throw new ConflictException('admin.validation.password.maxLength');
+    }
+    if (!hasRequiredInternalPasswordComplexity(password)) {
+      throw new ConflictException('admin.validation.password.complexity');
     }
     const current = await this.prisma.user.findUnique({
       where: { id },
@@ -332,7 +336,7 @@ export class AdminAccessController {
     const role = await this.saveRole(undefined, body);
     await this.writeAudit(actor, 'role.create', 'roles', role.id, {
       code: role.code,
-      permissions: body.permissionCodes,
+      permissions: role.permissions,
     });
     return { role };
   }
@@ -397,8 +401,22 @@ export class AdminAccessController {
     id: string | undefined,
     body: CreateRoleDto | UpdateRoleDto,
   ) {
+    const existing = id
+      ? await this.prisma.role.findUnique({ where: { id } })
+      : null;
+    if (id && !existing) throw new NotFoundException('Vai trò không tồn tại.');
+
+    // Every internal role can enter the admin console.  The remaining
+    // permissions still control which views and actions it may use there.
     const permissionCodes = body.permissionCodes
-      ? [...new Set(body.permissionCodes)]
+      ? [
+          ...new Set([
+            ...body.permissionCodes,
+            ...(!existing || existing.code !== 'CUSTOMER'
+              ? [ADMIN_ACCESS_PERMISSION]
+              : []),
+          ]),
+        ]
       : undefined;
     const permissions = permissionCodes
       ? await this.prisma.permission.findMany({
@@ -408,8 +426,6 @@ export class AdminAccessController {
     if (permissionCodes && permissions.length !== permissionCodes.length)
       throw new NotFoundException('Có quyền không tồn tại.');
     if (id) {
-      const existing = await this.prisma.role.findUnique({ where: { id } });
-      if (!existing) throw new NotFoundException('Vai trò không tồn tại.');
       const updated = await this.prisma.role.update({
         where: { id },
         data: {

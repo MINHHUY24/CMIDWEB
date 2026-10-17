@@ -29,7 +29,8 @@ type PrismaMock = {
 function createPrismaMock() {
   const transaction = {
     refund: { findUnique: jest.fn(), update: jest.fn() },
-    order: { update: jest.fn() },
+    order: { update: jest.fn(), create: jest.fn() },
+    quotation: { findUnique: jest.fn(), update: jest.fn() },
   };
   const prisma: PrismaMock = {
     product: { findMany: jest.fn() },
@@ -205,6 +206,115 @@ describe('OrdersService workflow', () => {
       }),
     ).rejects.toThrow('Đơn MoMo phải được khởi tạo qua API thanh toán MoMo.');
     expect(prisma.product.findMany).not.toHaveBeenCalled();
+  });
+
+  it('converts one sent quotation into an immutable linked COD order', async () => {
+    const { prisma, transaction } = createPrismaMock();
+    const { service } = createService(prisma);
+    transaction.quotation.findUnique.mockResolvedValue({
+      id: 'QUOTE-01',
+      status: 'SENT',
+      validUntil: new Date(Date.now() + 60_000),
+      order: null,
+    });
+    transaction.order.create.mockResolvedValue({ id: 'CMID-FROM-QUOTE' });
+
+    await service.createOrderFromQuotation(
+      {
+        quotationId: 'QUOTE-01',
+        customerId: 17,
+        customerName: 'Khách hàng',
+        customerEmail: 'khach@example.com',
+        customerPhone: '0909000000',
+        address: 'TP. Hồ Chí Minh',
+        subtotal: 190_000,
+        vat: 19_000,
+        shippingFee: 5_000,
+        total: 214_000,
+        items: [
+          {
+            productId: 7,
+            productName: 'Đá ốp',
+            sku: 'DA-01',
+            unit: 'm²',
+            quantity: 2.5,
+            unitPrice: 80_000,
+            lineTotal: 190_000,
+          },
+        ],
+      },
+      'khach@example.com',
+    );
+
+    const createCalls = transaction.order.create.mock.calls as unknown[][];
+    const createInput = createCalls[0][0] as {
+      data: {
+        quotationId: string;
+        customerId: number;
+        paymentMethod: PaymentMethod;
+        total: number;
+        items: { create: Array<{ quantity: number; unit?: string }> };
+      };
+    };
+    expect(createInput.data).toMatchObject({
+      quotationId: 'QUOTE-01',
+      customerId: 17,
+      paymentMethod: PaymentMethod.COD,
+      total: 214_000,
+    });
+    expect(createInput.data.items.create).toEqual([
+      expect.objectContaining({ quantity: 2.5, unit: 'm²' }),
+    ]);
+    const quotationUpdates = transaction.quotation.update.mock
+      .calls as unknown[][];
+    const quotationUpdate = quotationUpdates[0][0] as {
+      where: { id: string };
+      data: { status: string; request: { update: { status: string } } };
+    };
+    expect(quotationUpdate).toMatchObject({
+      where: { id: 'QUOTE-01' },
+      data: { status: 'CONVERTED', request: { update: { status: 'CLOSED' } } },
+    });
+  });
+
+  it('rejects a second conversion for a quotation that already has an order', async () => {
+    const { prisma, transaction } = createPrismaMock();
+    const { service } = createService(prisma);
+    transaction.quotation.findUnique.mockResolvedValue({
+      id: 'QUOTE-01',
+      status: 'SENT',
+      validUntil: new Date(Date.now() + 60_000),
+      order: { id: 'CMID-EXISTS' },
+    });
+
+    await expect(
+      service.createOrderFromQuotation(
+        {
+          quotationId: 'QUOTE-01',
+          customerId: 17,
+          customerName: 'Khách hàng',
+          customerEmail: 'khach@example.com',
+          customerPhone: '0909000000',
+          address: 'TP. Hồ Chí Minh',
+          subtotal: 1,
+          vat: 0,
+          shippingFee: 0,
+          total: 1,
+          items: [
+            {
+              productId: 7,
+              productName: 'Đá ốp',
+              sku: 'DA-01',
+              quantity: 1,
+              unitPrice: 1,
+              lineTotal: 1,
+            },
+          ],
+        },
+        'khach@example.com',
+      ),
+    ).rejects.toThrow('đã được chuyển thành đơn hàng');
+    expect(transaction.order.create).not.toHaveBeenCalled();
   });
 
   it('blocks processing for an unpaid non-COD order', async () => {

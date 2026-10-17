@@ -630,6 +630,45 @@ async function main() {
     });
   }
 
+  await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
+  for (const showroom of [
+    {
+      id: 'showroom-hcm',
+      name: 'CMID Showroom TP. Hồ Chí Minh',
+      address: '123 Lê Duẩn, Quận 1, TP. Hồ Chí Minh',
+      phone: '1800 6868',
+      email: 'info@cmid.vn',
+      hours: '08:00 đến 17:30, Thứ 2 đến Thứ 7',
+      mapUrl: 'https://maps.google.com',
+      image: '',
+      status: 'ACTIVE',
+      sortOrder: 0,
+    },
+    {
+      id: 'showroom-danang',
+      name: 'CMID Showroom Đà Nẵng',
+      address: '456 Nguyễn Văn Linh, Hải Châu, Đà Nẵng',
+      phone: '0236 388 6868',
+      email: 'danang@cmid.vn',
+      hours: '08:00 đến 17:30, Thứ 2 đến Thứ 7',
+      mapUrl: 'https://maps.google.com',
+      image: '',
+      status: 'ACTIVE',
+      sortOrder: 1,
+    },
+  ]) {
+    await prisma.showroom.upsert({
+      where: { id: showroom.id },
+      update: {},
+      create: showroom,
+    });
+  }
+
   for (const demoOrder of demoOrders) {
     const existingOrder = await prisma.order.findUnique({
       where: { id: demoOrder.id },

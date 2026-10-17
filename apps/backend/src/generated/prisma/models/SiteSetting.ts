@@ -28,14 +28,30 @@ export type AggregateSiteSetting = {
 
 export type SiteSettingAvgAggregateOutputType = {
   id: number | null
+  freeShippingThreshold: number | null
+  defaultVatPercent: number | null
+  paymentQrTimeoutSeconds: number | null
 }
 
 export type SiteSettingSumAggregateOutputType = {
   id: number | null
+  freeShippingThreshold: number | null
+  defaultVatPercent: number | null
+  paymentQrTimeoutSeconds: number | null
 }
 
 export type SiteSettingMinAggregateOutputType = {
   id: number | null
+  businessName: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  weekdayHours: string | null
+  weekendHours: string | null
+  freeShippingThreshold: number | null
+  defaultVatPercent: number | null
+  paymentQrTimeoutSeconds: number | null
+  orderNotificationEmail: string | null
   maintenanceMode: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -43,6 +59,16 @@ export type SiteSettingMinAggregateOutputType = {
 
 export type SiteSettingMaxAggregateOutputType = {
   id: number | null
+  businessName: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  weekdayHours: string | null
+  weekendHours: string | null
+  freeShippingThreshold: number | null
+  defaultVatPercent: number | null
+  paymentQrTimeoutSeconds: number | null
+  orderNotificationEmail: string | null
   maintenanceMode: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -50,6 +76,16 @@ export type SiteSettingMaxAggregateOutputType = {
 
 export type SiteSettingCountAggregateOutputType = {
   id: number
+  businessName: number
+  email: number
+  phone: number
+  address: number
+  weekdayHours: number
+  weekendHours: number
+  freeShippingThreshold: number
+  defaultVatPercent: number
+  paymentQrTimeoutSeconds: number
+  orderNotificationEmail: number
   maintenanceMode: number
   createdAt: number
   updatedAt: number
@@ -59,14 +95,30 @@ export type SiteSettingCountAggregateOutputType = {
 
 export type SiteSettingAvgAggregateInputType = {
   id?: true
+  freeShippingThreshold?: true
+  defaultVatPercent?: true
+  paymentQrTimeoutSeconds?: true
 }
 
 export type SiteSettingSumAggregateInputType = {
   id?: true
+  freeShippingThreshold?: true
+  defaultVatPercent?: true
+  paymentQrTimeoutSeconds?: true
 }
 
 export type SiteSettingMinAggregateInputType = {
   id?: true
+  businessName?: true
+  email?: true
+  phone?: true
+  address?: true
+  weekdayHours?: true
+  weekendHours?: true
+  freeShippingThreshold?: true
+  defaultVatPercent?: true
+  paymentQrTimeoutSeconds?: true
+  orderNotificationEmail?: true
   maintenanceMode?: true
   createdAt?: true
   updatedAt?: true
@@ -74,6 +126,16 @@ export type SiteSettingMinAggregateInputType = {
 
 export type SiteSettingMaxAggregateInputType = {
   id?: true
+  businessName?: true
+  email?: true
+  phone?: true
+  address?: true
+  weekdayHours?: true
+  weekendHours?: true
+  freeShippingThreshold?: true
+  defaultVatPercent?: true
+  paymentQrTimeoutSeconds?: true
+  orderNotificationEmail?: true
   maintenanceMode?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +143,16 @@ export type SiteSettingMaxAggregateInputType = {
 
 export type SiteSettingCountAggregateInputType = {
   id?: true
+  businessName?: true
+  email?: true
+  phone?: true
+  address?: true
+  weekdayHours?: true
+  weekendHours?: true
+  freeShippingThreshold?: true
+  defaultVatPercent?: true
+  paymentQrTimeoutSeconds?: true
+  orderNotificationEmail?: true
   maintenanceMode?: true
   createdAt?: true
   updatedAt?: true
@@ -175,6 +247,16 @@ export type SiteSettingGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 
 export type SiteSettingGroupByOutputType = {
   id: number
+  businessName: string
+  email: string
+  phone: string
+  address: string
+  weekdayHours: string
+  weekendHours: string
+  freeShippingThreshold: number
+  defaultVatPercent: number
+  paymentQrTimeoutSeconds: number
+  orderNotificationEmail: string
   maintenanceMode: boolean
   createdAt: Date
   updatedAt: Date
@@ -205,6 +287,16 @@ export type SiteSettingWhereInput = {
   OR?: Prisma.SiteSettingWhereInput[]
   NOT?: Prisma.SiteSettingWhereInput | Prisma.SiteSettingWhereInput[]
   id?: Prisma.IntFilter<"SiteSetting"> | number
+  businessName?: Prisma.StringFilter<"SiteSetting"> | string
+  email?: Prisma.StringFilter<"SiteSetting"> | string
+  phone?: Prisma.StringFilter<"SiteSetting"> | string
+  address?: Prisma.StringFilter<"SiteSetting"> | string
+  weekdayHours?: Prisma.StringFilter<"SiteSetting"> | string
+  weekendHours?: Prisma.StringFilter<"SiteSetting"> | string
+  freeShippingThreshold?: Prisma.IntFilter<"SiteSetting"> | number
+  defaultVatPercent?: Prisma.IntFilter<"SiteSetting"> | number
+  paymentQrTimeoutSeconds?: Prisma.IntFilter<"SiteSetting"> | number
+  orderNotificationEmail?: Prisma.StringFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolFilter<"SiteSetting"> | boolean
   createdAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
@@ -212,6 +304,16 @@ export type SiteSettingWhereInput = {
 
 export type SiteSettingOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  businessName?: Prisma.SortOrder
+  email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  address?: Prisma.SortOrder
+  weekdayHours?: Prisma.SortOrder
+  weekendHours?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
+  orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -222,6 +324,16 @@ export type SiteSettingWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.SiteSettingWhereInput | Prisma.SiteSettingWhereInput[]
   OR?: Prisma.SiteSettingWhereInput[]
   NOT?: Prisma.SiteSettingWhereInput | Prisma.SiteSettingWhereInput[]
+  businessName?: Prisma.StringFilter<"SiteSetting"> | string
+  email?: Prisma.StringFilter<"SiteSetting"> | string
+  phone?: Prisma.StringFilter<"SiteSetting"> | string
+  address?: Prisma.StringFilter<"SiteSetting"> | string
+  weekdayHours?: Prisma.StringFilter<"SiteSetting"> | string
+  weekendHours?: Prisma.StringFilter<"SiteSetting"> | string
+  freeShippingThreshold?: Prisma.IntFilter<"SiteSetting"> | number
+  defaultVatPercent?: Prisma.IntFilter<"SiteSetting"> | number
+  paymentQrTimeoutSeconds?: Prisma.IntFilter<"SiteSetting"> | number
+  orderNotificationEmail?: Prisma.StringFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolFilter<"SiteSetting"> | boolean
   createdAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
@@ -229,6 +341,16 @@ export type SiteSettingWhereUniqueInput = Prisma.AtLeast<{
 
 export type SiteSettingOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  businessName?: Prisma.SortOrder
+  email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  address?: Prisma.SortOrder
+  weekdayHours?: Prisma.SortOrder
+  weekendHours?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
+  orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -244,6 +366,16 @@ export type SiteSettingScalarWhereWithAggregatesInput = {
   OR?: Prisma.SiteSettingScalarWhereWithAggregatesInput[]
   NOT?: Prisma.SiteSettingScalarWhereWithAggregatesInput | Prisma.SiteSettingScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"SiteSetting"> | number
+  businessName?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  email?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  phone?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  address?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  weekdayHours?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  weekendHours?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
+  freeShippingThreshold?: Prisma.IntWithAggregatesFilter<"SiteSetting"> | number
+  defaultVatPercent?: Prisma.IntWithAggregatesFilter<"SiteSetting"> | number
+  paymentQrTimeoutSeconds?: Prisma.IntWithAggregatesFilter<"SiteSetting"> | number
+  orderNotificationEmail?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolWithAggregatesFilter<"SiteSetting"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"SiteSetting"> | Date | string
@@ -251,6 +383,16 @@ export type SiteSettingScalarWhereWithAggregatesInput = {
 
 export type SiteSettingCreateInput = {
   id?: number
+  businessName?: string
+  email?: string
+  phone?: string
+  address?: string
+  weekdayHours?: string
+  weekendHours?: string
+  freeShippingThreshold?: number
+  defaultVatPercent?: number
+  paymentQrTimeoutSeconds?: number
+  orderNotificationEmail?: string
   maintenanceMode?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -258,6 +400,16 @@ export type SiteSettingCreateInput = {
 
 export type SiteSettingUncheckedCreateInput = {
   id?: number
+  businessName?: string
+  email?: string
+  phone?: string
+  address?: string
+  weekdayHours?: string
+  weekendHours?: string
+  freeShippingThreshold?: number
+  defaultVatPercent?: number
+  paymentQrTimeoutSeconds?: number
+  orderNotificationEmail?: string
   maintenanceMode?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -265,6 +417,16 @@ export type SiteSettingUncheckedCreateInput = {
 
 export type SiteSettingUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
+  businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  weekdayHours?: Prisma.StringFieldUpdateOperationsInput | string
+  weekendHours?: Prisma.StringFieldUpdateOperationsInput | string
+  freeShippingThreshold?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultVatPercent?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -272,6 +434,16 @@ export type SiteSettingUpdateInput = {
 
 export type SiteSettingUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
+  businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  weekdayHours?: Prisma.StringFieldUpdateOperationsInput | string
+  weekendHours?: Prisma.StringFieldUpdateOperationsInput | string
+  freeShippingThreshold?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultVatPercent?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -279,6 +451,16 @@ export type SiteSettingUncheckedUpdateInput = {
 
 export type SiteSettingCreateManyInput = {
   id?: number
+  businessName?: string
+  email?: string
+  phone?: string
+  address?: string
+  weekdayHours?: string
+  weekendHours?: string
+  freeShippingThreshold?: number
+  defaultVatPercent?: number
+  paymentQrTimeoutSeconds?: number
+  orderNotificationEmail?: string
   maintenanceMode?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -286,6 +468,16 @@ export type SiteSettingCreateManyInput = {
 
 export type SiteSettingUpdateManyMutationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
+  businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  weekdayHours?: Prisma.StringFieldUpdateOperationsInput | string
+  weekendHours?: Prisma.StringFieldUpdateOperationsInput | string
+  freeShippingThreshold?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultVatPercent?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -293,6 +485,16 @@ export type SiteSettingUpdateManyMutationInput = {
 
 export type SiteSettingUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
+  businessName?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  weekdayHours?: Prisma.StringFieldUpdateOperationsInput | string
+  weekendHours?: Prisma.StringFieldUpdateOperationsInput | string
+  freeShippingThreshold?: Prisma.IntFieldUpdateOperationsInput | number
+  defaultVatPercent?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
+  orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -300,6 +502,16 @@ export type SiteSettingUncheckedUpdateManyInput = {
 
 export type SiteSettingCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  businessName?: Prisma.SortOrder
+  email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  address?: Prisma.SortOrder
+  weekdayHours?: Prisma.SortOrder
+  weekendHours?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
+  orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -307,10 +519,23 @@ export type SiteSettingCountOrderByAggregateInput = {
 
 export type SiteSettingAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
 }
 
 export type SiteSettingMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  businessName?: Prisma.SortOrder
+  email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  address?: Prisma.SortOrder
+  weekdayHours?: Prisma.SortOrder
+  weekendHours?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
+  orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -318,6 +543,16 @@ export type SiteSettingMaxOrderByAggregateInput = {
 
 export type SiteSettingMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  businessName?: Prisma.SortOrder
+  email?: Prisma.SortOrder
+  phone?: Prisma.SortOrder
+  address?: Prisma.SortOrder
+  weekdayHours?: Prisma.SortOrder
+  weekendHours?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
+  orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -325,12 +560,25 @@ export type SiteSettingMinOrderByAggregateInput = {
 
 export type SiteSettingSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  freeShippingThreshold?: Prisma.SortOrder
+  defaultVatPercent?: Prisma.SortOrder
+  paymentQrTimeoutSeconds?: Prisma.SortOrder
 }
 
 
 
 export type SiteSettingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  businessName?: boolean
+  email?: boolean
+  phone?: boolean
+  address?: boolean
+  weekdayHours?: boolean
+  weekendHours?: boolean
+  freeShippingThreshold?: boolean
+  defaultVatPercent?: boolean
+  paymentQrTimeoutSeconds?: boolean
+  orderNotificationEmail?: boolean
   maintenanceMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -338,6 +586,16 @@ export type SiteSettingSelect<ExtArgs extends runtime.Types.Extensions.InternalA
 
 export type SiteSettingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  businessName?: boolean
+  email?: boolean
+  phone?: boolean
+  address?: boolean
+  weekdayHours?: boolean
+  weekendHours?: boolean
+  freeShippingThreshold?: boolean
+  defaultVatPercent?: boolean
+  paymentQrTimeoutSeconds?: boolean
+  orderNotificationEmail?: boolean
   maintenanceMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -345,6 +603,16 @@ export type SiteSettingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
 
 export type SiteSettingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  businessName?: boolean
+  email?: boolean
+  phone?: boolean
+  address?: boolean
+  weekdayHours?: boolean
+  weekendHours?: boolean
+  freeShippingThreshold?: boolean
+  defaultVatPercent?: boolean
+  paymentQrTimeoutSeconds?: boolean
+  orderNotificationEmail?: boolean
   maintenanceMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -352,18 +620,38 @@ export type SiteSettingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
 
 export type SiteSettingSelectScalar = {
   id?: boolean
+  businessName?: boolean
+  email?: boolean
+  phone?: boolean
+  address?: boolean
+  weekdayHours?: boolean
+  weekendHours?: boolean
+  freeShippingThreshold?: boolean
+  defaultVatPercent?: boolean
+  paymentQrTimeoutSeconds?: boolean
+  orderNotificationEmail?: boolean
   maintenanceMode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SiteSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "maintenanceMode" | "createdAt" | "updatedAt", ExtArgs["result"]["siteSetting"]>
+export type SiteSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "businessName" | "email" | "phone" | "address" | "weekdayHours" | "weekendHours" | "freeShippingThreshold" | "defaultVatPercent" | "paymentQrTimeoutSeconds" | "orderNotificationEmail" | "maintenanceMode" | "createdAt" | "updatedAt", ExtArgs["result"]["siteSetting"]>
 
 export type $SiteSettingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SiteSetting"
   objects: {}
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
+    businessName: string
+    email: string
+    phone: string
+    address: string
+    weekdayHours: string
+    weekendHours: string
+    freeShippingThreshold: number
+    defaultVatPercent: number
+    paymentQrTimeoutSeconds: number
+    orderNotificationEmail: string
     maintenanceMode: boolean
     createdAt: Date
     updatedAt: Date
@@ -791,6 +1079,16 @@ export interface Prisma__SiteSettingClient<T, Null = never, ExtArgs extends runt
  */
 export interface SiteSettingFieldRefs {
   readonly id: Prisma.FieldRef<"SiteSetting", 'Int'>
+  readonly businessName: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly email: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly phone: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly address: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly weekdayHours: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly weekendHours: Prisma.FieldRef<"SiteSetting", 'String'>
+  readonly freeShippingThreshold: Prisma.FieldRef<"SiteSetting", 'Int'>
+  readonly defaultVatPercent: Prisma.FieldRef<"SiteSetting", 'Int'>
+  readonly paymentQrTimeoutSeconds: Prisma.FieldRef<"SiteSetting", 'Int'>
+  readonly orderNotificationEmail: Prisma.FieldRef<"SiteSetting", 'String'>
   readonly maintenanceMode: Prisma.FieldRef<"SiteSetting", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"SiteSetting", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"SiteSetting", 'DateTime'>

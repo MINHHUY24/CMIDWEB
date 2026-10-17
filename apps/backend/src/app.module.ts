@@ -14,6 +14,10 @@ import { AuditModule } from './audit/audit.module';
 import { InquiriesModule } from './inquiries/inquiries.module';
 import { SiteSettingsModule } from './site-settings/site-settings.module';
 import { HelpdeskModule } from './helpdesk/helpdesk.module';
+import { ShowroomsModule } from './showrooms/showrooms.module';
+import { AdminWorkspaceModule } from './admin-workspace/admin-workspace.module';
+import { WarehouseModule } from './warehouse/warehouse.module';
+import { QuotationsModule } from './quotations/quotations.module';
 
 @Module({
   imports: [
@@ -33,6 +37,10 @@ import { HelpdeskModule } from './helpdesk/helpdesk.module';
     PaymentsModule,
     OrdersModule,
     SiteSettingsModule,
+    ShowroomsModule,
+    AdminWorkspaceModule,
+    WarehouseModule,
+    QuotationsModule,
     HelpdeskModule,
   ],
   controllers: [AppController],

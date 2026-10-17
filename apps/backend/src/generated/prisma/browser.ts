@@ -48,6 +48,16 @@ export type AuditLog = Prisma.AuditLogModel
  */
 export type SiteSetting = Prisma.SiteSettingModel
 /**
+ * Model Showroom
+ * 
+ */
+export type Showroom = Prisma.ShowroomModel
+/**
+ * Model AdminWorkspaceState
+ * 
+ */
+export type AdminWorkspaceState = Prisma.AdminWorkspaceStateModel
+/**
  * Model AuthIdentity
  * 
  */
@@ -63,15 +73,70 @@ export type AuthSession = Prisma.AuthSessionModel
  */
 export type ContactInquiry = Prisma.ContactInquiryModel
 /**
+ * Model QuotationRequest
+ * 
+ */
+export type QuotationRequest = Prisma.QuotationRequestModel
+/**
+ * Model QuotationRequestItem
+ * 
+ */
+export type QuotationRequestItem = Prisma.QuotationRequestItemModel
+/**
+ * Model Quotation
+ * 
+ */
+export type Quotation = Prisma.QuotationModel
+/**
+ * Model QuotationItem
+ * 
+ */
+export type QuotationItem = Prisma.QuotationItemModel
+/**
+ * Model QuotationStatusHistory
+ * 
+ */
+export type QuotationStatusHistory = Prisma.QuotationStatusHistoryModel
+/**
  * Model HelpdeskTicket
  * 
  */
 export type HelpdeskTicket = Prisma.HelpdeskTicketModel
 /**
+ * Model HelpdeskTicketCodeCounter
+ * 
+ */
+export type HelpdeskTicketCodeCounter = Prisma.HelpdeskTicketCodeCounterModel
+/**
  * Model HelpdeskMessage
  * 
  */
 export type HelpdeskMessage = Prisma.HelpdeskMessageModel
+/**
+ * Model HelpdeskNotification
+ * 
+ */
+export type HelpdeskNotification = Prisma.HelpdeskNotificationModel
+/**
+ * Model HelpdeskTeam
+ * 
+ */
+export type HelpdeskTeam = Prisma.HelpdeskTeamModel
+/**
+ * Model HelpdeskTag
+ * 
+ */
+export type HelpdeskTag = Prisma.HelpdeskTagModel
+/**
+ * Model HelpdeskTicketTag
+ * 
+ */
+export type HelpdeskTicketTag = Prisma.HelpdeskTicketTagModel
+/**
+ * Model HelpdeskAttachment
+ * 
+ */
+export type HelpdeskAttachment = Prisma.HelpdeskAttachmentModel
 /**
  * Model Category
  * 
@@ -132,3 +197,23 @@ export type Refund = Prisma.RefundModel
  * 
  */
 export type OrderStatusHistory = Prisma.OrderStatusHistoryModel
+/**
+ * Model InventorySnapshot
+ * 
+ */
+export type InventorySnapshot = Prisma.InventorySnapshotModel
+/**
+ * Model WarehouseReservation
+ * 
+ */
+export type WarehouseReservation = Prisma.WarehouseReservationModel
+/**
+ * Model WarehouseOutboundRequest
+ * 
+ */
+export type WarehouseOutboundRequest = Prisma.WarehouseOutboundRequestModel
+/**
+ * Model WarehouseIntegrationLog
+ * 
+ */
+export type WarehouseIntegrationLog = Prisma.WarehouseIntegrationLogModel

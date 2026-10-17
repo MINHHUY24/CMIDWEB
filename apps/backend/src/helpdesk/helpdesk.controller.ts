@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -29,6 +30,24 @@ export class HelpdeskController {
     return this.helpdesk.listTickets(actor);
   }
 
+  @Get('notifications')
+  listNotifications(@CurrentUser() actor: AuthenticatedUser) {
+    return this.helpdesk.listNotifications(actor);
+  }
+
+  @Patch('notifications/read')
+  markNotificationsRead(@CurrentUser() actor: AuthenticatedUser) {
+    return this.helpdesk.markNotificationsRead(actor);
+  }
+
+  @Patch('notifications/read/:ticketId')
+  markTicketNotificationsRead(
+    @Param('ticketId') ticketId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.helpdesk.markNotificationsRead(actor, ticketId);
+  }
+
   @Post('tickets')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   createTicket(
@@ -53,6 +72,16 @@ export class HelpdeskController {
     return this.helpdesk.sendMessage(id, body, actor);
   }
 
+  @Post('tickets/:id/internal-notes')
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  sendInternalNote(
+    @Param('id') id: string,
+    @Body() body: SendHelpdeskMessageDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.helpdesk.sendInternalNote(id, body, actor);
+  }
+
   @Patch('tickets/:id')
   updateTicket(
     @Param('id') id: string,
@@ -62,8 +91,21 @@ export class HelpdeskController {
     return this.helpdesk.updateTicket(id, body, actor);
   }
 
+  @Delete('tickets/:id')
+  deleteTicket(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.helpdesk.deleteTicket(id, actor);
+  }
+
   @Get('agents')
   listAgents(@CurrentUser() actor: AuthenticatedUser) {
     return this.helpdesk.listAgents(actor);
+  }
+
+  @Get('options')
+  listOptions(@CurrentUser() actor: AuthenticatedUser) {
+    return this.helpdesk.listOptions(actor);
   }
 }

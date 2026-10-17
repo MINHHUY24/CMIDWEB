@@ -33,5 +33,5 @@ export class CreateHelpdeskTicketDto {
   @IsNotEmpty()
   @MinLength(4, { message: 'helpdesk.validation.message.minLength' })
   @MaxLength(8_000, { message: 'helpdesk.validation.message.maxLength' })
-  message!: string;
+  description!: string;
 }

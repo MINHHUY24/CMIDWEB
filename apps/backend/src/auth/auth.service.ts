@@ -23,10 +23,13 @@ import {
   getRefreshCookieOptions,
   ADMIN_REFRESH_COOKIE_NAME,
   CUSTOMER_REFRESH_COOKIE_NAME,
+  getTabScopedRefreshCookieName,
 } from './auth.config';
 import type { AuthenticatedUser, AuthLoginResponse } from './auth.types';
 import { toPublicAuthenticatedUser } from './auth.types';
+import type { ChangeAdminPasswordDto } from './dto/change-admin-password.dto';
 import type { UpdateCustomerProfileDto } from './dto/update-customer-profile.dto';
+import type { UpdateAdminProfileDto } from './dto/update-admin-profile.dto';
 
 type GoogleIdentity = {
   subject: string;
@@ -65,6 +68,28 @@ type CustomerProfileUser = {
   isActive: boolean;
 };
 
+type AdminProfileUser = {
+  email: string;
+  fullName: string;
+  avatarUrl: string | null;
+  phone: string | null;
+  workEmail: string | null;
+  employeeCode: string | null;
+  department: string | null;
+  directManager: string | null;
+  joinedAt: Date | null;
+  workBranch: string | null;
+  bankName: string | null;
+  bankAccountNumber: string | null;
+  bankAccountHolder: string | null;
+  bankBranch: string | null;
+  passwordHash: string | null;
+  lastLoginAt: Date | null;
+  role: string;
+  isActive: boolean;
+  roleDefinition: { name: string } | null;
+};
+
 export type CustomerProfile = {
   fullName: string;
   avatar: string;
@@ -75,6 +100,28 @@ export type CustomerProfile = {
   district: string;
   ward: string;
   address: string;
+};
+
+export type AdminProfile = {
+  fullName: string;
+  email: string;
+  avatarUrl: string;
+  phone: string;
+  workEmail: string;
+  employeeCode: string;
+  department: string;
+  directManager: string;
+  joinedAt: string;
+  workBranch: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  bankBranch: string;
+  roleName: string;
+  isActive: boolean;
+  lastLoginAt: string;
+  passwordConfigured: boolean;
+  permissions: string[];
 };
 
 const customerProfileSelect = {
@@ -157,6 +204,7 @@ export class AuthService {
   async loginWithGoogle(
     credential: string,
     response: Response,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
     const identity = await this.verifyGoogleCredential(credential);
     const user = await this.findOrCreateGoogleUser(identity);
@@ -167,13 +215,14 @@ export class AuthService {
       );
     }
 
-    return this.createNewSession(user, response, 'customer');
+    return this.createNewSession(user, response, 'customer', tabId);
   }
 
   async loginWithPassword(
     username: string,
     password: string,
     response: Response,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
     const email = `${username.trim().toLocaleLowerCase('en-US')}${INTERNAL_EMAIL_DOMAIN}`;
     const user = await this.prisma.user.findUnique({ where: { email } });
@@ -197,37 +246,89 @@ export class AuthService {
         fullName: true,
         avatarUrl: true,
         role: true,
+        roleDefinition: { select: { name: true } },
         emailVerified: true,
       },
     });
-    return this.createNewSession(authenticatedUser, response, 'admin');
+    return this.createNewSession(
+      {
+        ...authenticatedUser,
+        roleName: authenticatedUser.roleDefinition?.name,
+      },
+      response,
+      'admin',
+      tabId,
+    );
   }
 
   async refreshSession(
     refreshToken: string | undefined,
     response: Response,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
-    return this.refreshSessionForScope(refreshToken, response, 'customer');
+    return this.refreshSessionForScope(
+      refreshToken,
+      response,
+      'customer',
+      tabId,
+    );
   }
 
   async refreshAdminSession(
     refreshToken: string | undefined,
     response: Response,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
-    return this.refreshSessionForScope(refreshToken, response, 'admin');
+    return this.refreshSessionForScope(refreshToken, response, 'admin', tabId);
+  }
+
+  /**
+   * Validates an existing admin refresh session without rotating it. SSE uses
+   * this because EventSource cannot attach an Authorization header, and cookie
+   * rotation on every reconnect would invalidate an already opening stream.
+   */
+  async authenticateAdminRefreshSession(
+    refreshToken: string | undefined,
+  ): Promise<AuthenticatedUser> {
+    const payload = await this.verifyRefreshToken(refreshToken);
+    const currentHash = tokenHash(refreshToken as string);
+    const now = new Date();
+    const session = await this.prisma.authSession.findUnique({
+      where: { id: payload.sid },
+      include: {
+        user: { include: { roleDefinition: { select: { name: true } } } },
+      },
+    });
+
+    if (
+      !session ||
+      session.userId !== payload.sub ||
+      session.revokedAt ||
+      session.expiresAt <= now ||
+      !session.user.isActive ||
+      !tokenHashesMatch(session.tokenHash, currentHash) ||
+      !isUserInSessionScope(session.user, 'admin')
+    ) {
+      throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
+    }
+
+    return this.getAuthenticatedUser(session.userId);
   }
 
   private async refreshSessionForScope(
     refreshToken: string | undefined,
     response: Response,
     scope: AuthSessionScope,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
     const payload = await this.verifyRefreshToken(refreshToken);
     const currentHash = tokenHash(refreshToken as string);
     const now = new Date();
     const session = await this.prisma.authSession.findUnique({
       where: { id: payload.sid },
-      include: { user: true },
+      include: {
+        user: { include: { roleDefinition: { select: { name: true } } } },
+      },
     });
 
     if (
@@ -280,22 +381,34 @@ export class AuthService {
       throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
     }
 
-    this.setRefreshCookie(response, nextRefreshToken, scope, config);
-    return this.createAccessResponse(session.user);
+    this.setRefreshCookie(response, nextRefreshToken, scope, config, tabId);
+    return this.createAccessResponse({
+      ...session.user,
+      roleName: session.user.roleDefinition?.name,
+    });
   }
 
-  async logout(refreshToken: string | undefined, response: Response) {
-    return this.logoutForScope(refreshToken, response, 'customer');
+  async logout(
+    refreshToken: string | undefined,
+    response: Response,
+    tabId?: string | null,
+  ) {
+    return this.logoutForScope(refreshToken, response, 'customer', tabId);
   }
 
-  async logoutAdmin(refreshToken: string | undefined, response: Response) {
-    return this.logoutForScope(refreshToken, response, 'admin');
+  async logoutAdmin(
+    refreshToken: string | undefined,
+    response: Response,
+    tabId?: string | null,
+  ) {
+    return this.logoutForScope(refreshToken, response, 'admin', tabId);
   }
 
   private async logoutForScope(
     refreshToken: string | undefined,
     response: Response,
     scope: AuthSessionScope,
+    tabId?: string | null,
   ) {
     if (refreshToken) {
       try {
@@ -314,10 +427,12 @@ export class AuthService {
       }
     }
 
-    response.clearCookie(
+    const cookieName = getTabScopedRefreshCookieName(
       getRefreshCookieName(scope),
-      getClearRefreshCookieOptions(),
+      tabId,
     );
+    response.clearCookie(cookieName, getClearRefreshCookieOptions());
+    this.clearLegacyRefreshCookie(response, cookieName);
   }
 
   async getAuthenticatedUser(userId: number): Promise<AuthenticatedUser> {
@@ -329,6 +444,7 @@ export class AuthService {
         fullName: true,
         avatarUrl: true,
         role: true,
+        roleDefinition: { select: { name: true } },
         emailVerified: true,
         isActive: true,
       },
@@ -344,8 +460,213 @@ export class AuthService {
       fullName: user.fullName,
       avatarUrl: user.avatarUrl,
       role: user.role,
+      roleName: user.roleDefinition?.name,
       permissions: await this.getPermissionCodes(user.role),
       emailVerified: user.emailVerified,
+    };
+  }
+
+  async getAdminProfile(userId: number): Promise<{ profile: AdminProfile }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        email: true,
+        fullName: true,
+        avatarUrl: true,
+        phone: true,
+        workEmail: true,
+        employeeCode: true,
+        department: true,
+        directManager: true,
+        joinedAt: true,
+        workBranch: true,
+        bankName: true,
+        bankAccountNumber: true,
+        bankAccountHolder: true,
+        bankBranch: true,
+        passwordHash: true,
+        lastLoginAt: true,
+        role: true,
+        isActive: true,
+        roleDefinition: { select: { name: true } },
+      },
+    });
+    this.assertAdminProfileUser(user);
+    return {
+      profile: this.toAdminProfile(
+        user,
+        await this.getPermissionCodes(user.role),
+      ),
+    };
+  }
+
+  async updateAdminProfile(
+    userId: number,
+    input: UpdateAdminProfileDto,
+  ): Promise<{ profile: AdminProfile }> {
+    const current = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, role: true, isActive: true },
+    });
+    this.assertAdminProfileUser(current);
+
+    const fullName =
+      typeof input.fullName === 'string'
+        ? normalizeRequiredProfileValue(input.fullName, 'Họ và tên')
+        : undefined;
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(fullName !== undefined ? { fullName } : {}),
+        ...(typeof input.phone === 'string'
+          ? { phone: normalizeOptionalProfileValue(input.phone) }
+          : {}),
+        ...(typeof input.workEmail === 'string'
+          ? { workEmail: normalizeOptionalEmailValue(input.workEmail) }
+          : {}),
+        ...(typeof input.bankName === 'string'
+          ? { bankName: normalizeOptionalProfileValue(input.bankName) }
+          : {}),
+        ...(typeof input.bankAccountNumber === 'string'
+          ? {
+              bankAccountNumber: normalizeOptionalProfileValue(
+                input.bankAccountNumber,
+              ),
+            }
+          : {}),
+        ...(typeof input.bankAccountHolder === 'string'
+          ? {
+              bankAccountHolder: normalizeOptionalProfileValue(
+                input.bankAccountHolder,
+              ),
+            }
+          : {}),
+        ...(typeof input.bankBranch === 'string'
+          ? { bankBranch: normalizeOptionalProfileValue(input.bankBranch) }
+          : {}),
+      },
+      select: {
+        email: true,
+        fullName: true,
+        avatarUrl: true,
+        phone: true,
+        workEmail: true,
+        employeeCode: true,
+        department: true,
+        directManager: true,
+        joinedAt: true,
+        workBranch: true,
+        bankName: true,
+        bankAccountNumber: true,
+        bankAccountHolder: true,
+        bankBranch: true,
+        passwordHash: true,
+        lastLoginAt: true,
+        role: true,
+        isActive: true,
+        roleDefinition: { select: { name: true } },
+      },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: userId,
+        actorEmail: user.email,
+        action: 'profile.update',
+        module: 'profile',
+        entityId: String(userId),
+        afterData: {
+          fields: Object.keys(input),
+        },
+      },
+    });
+    return {
+      profile: this.toAdminProfile(
+        user,
+        await this.getPermissionCodes(user.role),
+      ),
+    };
+  }
+
+  async changeAdminPassword(
+    userId: number,
+    input: ChangeAdminPasswordDto,
+  ): Promise<{ ok: true }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        email: true,
+        passwordHash: true,
+        role: true,
+        isActive: true,
+      },
+    });
+    this.assertAdminProfileUser(user);
+
+    if (
+      !user.passwordHash ||
+      !(await matchesInternalPassword(input.currentPassword, user.passwordHash))
+    ) {
+      throw new BadRequestException('Mật khẩu hiện tại không đúng.');
+    }
+    if (await matchesInternalPassword(input.newPassword, user.passwordHash)) {
+      throw new BadRequestException('Mật khẩu mới cần khác mật khẩu hiện tại.');
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await hashInternalPassword(input.newPassword) },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: userId,
+        actorEmail: user.email,
+        action: 'profile.password.update',
+        module: 'profile',
+        entityId: String(userId),
+      },
+    });
+
+    return { ok: true };
+  }
+
+  private assertAdminProfileUser<T extends { role: string; isActive: boolean }>(
+    user: T | null,
+  ): asserts user is T {
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Tài khoản không còn hoạt động.');
+    }
+    if (user.role === 'CUSTOMER') {
+      throw new ForbiddenException(
+        'Tài khoản khách hàng không thể dùng hồ sơ nhân viên.',
+      );
+    }
+  }
+
+  private toAdminProfile(
+    user: AdminProfileUser,
+    permissions: string[],
+  ): AdminProfile {
+    return {
+      fullName: user.fullName,
+      email: user.email,
+      avatarUrl: user.avatarUrl ?? '',
+      phone: user.phone ?? '',
+      workEmail: user.workEmail ?? '',
+      employeeCode: user.employeeCode ?? '',
+      department: user.department ?? '',
+      directManager: user.directManager ?? '',
+      joinedAt: user.joinedAt ? formatDateOnly(user.joinedAt) : '',
+      workBranch: user.workBranch ?? '',
+      bankName: user.bankName ?? '',
+      bankAccountNumber: user.bankAccountNumber ?? '',
+      bankAccountHolder: user.bankAccountHolder ?? '',
+      bankBranch: user.bankBranch ?? '',
+      roleName: user.roleDefinition?.name ?? user.role,
+      isActive: user.isActive,
+      lastLoginAt: user.lastLoginAt?.toISOString() ?? '',
+      passwordConfigured: Boolean(user.passwordHash),
+      permissions,
     };
   }
 
@@ -604,6 +925,7 @@ export class AuthService {
     user: SessionUser,
     response: Response,
     scope: AuthSessionScope,
+    tabId?: string | null,
   ): Promise<AuthLoginResponse> {
     const config = getAuthConfig();
     const sessionId = randomUUID();
@@ -619,7 +941,7 @@ export class AuthService {
       },
     });
 
-    this.setRefreshCookie(response, refreshToken, scope, config);
+    this.setRefreshCookie(response, refreshToken, scope, config, tabId);
     return this.createAccessResponse(user);
   }
 
@@ -726,12 +1048,29 @@ export class AuthService {
     refreshToken: string,
     scope: AuthSessionScope,
     config = getAuthConfig(),
+    tabId?: string | null,
   ) {
-    response.cookie(
+    const cookieName = getTabScopedRefreshCookieName(
       getRefreshCookieName(scope),
-      refreshToken,
-      getRefreshCookieOptions(config),
+      tabId,
     );
+
+    // The cookie was historically scoped to /api/auth. Clearing that copy on
+    // every login/refresh prevents duplicate-name ordering from selecting a
+    // stale token after the scope is expanded to /api for realtime streams.
+    this.clearLegacyRefreshCookie(response, cookieName, config);
+    response.cookie(cookieName, refreshToken, getRefreshCookieOptions(config));
+  }
+
+  private clearLegacyRefreshCookie(
+    response: Response,
+    cookieName: string,
+    config = getAuthConfig(),
+  ) {
+    response.clearCookie(cookieName, {
+      ...getClearRefreshCookieOptions(config),
+      path: '/api/auth',
+    });
   }
 }
 
@@ -766,6 +1105,11 @@ function normalizeRequiredProfileValue(value: string, label: string) {
 
 function normalizeOptionalProfileValue(value: string | null | undefined) {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function normalizeOptionalEmailValue(value: string) {
+  const normalized = normalizeOptionalProfileValue(value);
+  return normalized?.toLocaleLowerCase('en-US') ?? null;
 }
 
 function parseBirthDate(value: string) {

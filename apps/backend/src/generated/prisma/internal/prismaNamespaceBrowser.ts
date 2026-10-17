@@ -57,11 +57,24 @@ export const ModelName = {
   RolePermission: 'RolePermission',
   AuditLog: 'AuditLog',
   SiteSetting: 'SiteSetting',
+  Showroom: 'Showroom',
+  AdminWorkspaceState: 'AdminWorkspaceState',
   AuthIdentity: 'AuthIdentity',
   AuthSession: 'AuthSession',
   ContactInquiry: 'ContactInquiry',
+  QuotationRequest: 'QuotationRequest',
+  QuotationRequestItem: 'QuotationRequestItem',
+  Quotation: 'Quotation',
+  QuotationItem: 'QuotationItem',
+  QuotationStatusHistory: 'QuotationStatusHistory',
   HelpdeskTicket: 'HelpdeskTicket',
+  HelpdeskTicketCodeCounter: 'HelpdeskTicketCodeCounter',
   HelpdeskMessage: 'HelpdeskMessage',
+  HelpdeskNotification: 'HelpdeskNotification',
+  HelpdeskTeam: 'HelpdeskTeam',
+  HelpdeskTag: 'HelpdeskTag',
+  HelpdeskTicketTag: 'HelpdeskTicketTag',
+  HelpdeskAttachment: 'HelpdeskAttachment',
   Category: 'Category',
   Brand: 'Brand',
   Product: 'Product',
@@ -73,7 +86,11 @@ export const ModelName = {
   OrderItem: 'OrderItem',
   PaymentTransaction: 'PaymentTransaction',
   Refund: 'Refund',
-  OrderStatusHistory: 'OrderStatusHistory'
+  OrderStatusHistory: 'OrderStatusHistory',
+  InventorySnapshot: 'InventorySnapshot',
+  WarehouseReservation: 'WarehouseReservation',
+  WarehouseOutboundRequest: 'WarehouseOutboundRequest',
+  WarehouseIntegrationLog: 'WarehouseIntegrationLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -105,6 +122,16 @@ export const UserScalarFieldEnum = {
   district: 'district',
   ward: 'ward',
   address: 'address',
+  workEmail: 'workEmail',
+  employeeCode: 'employeeCode',
+  department: 'department',
+  directManager: 'directManager',
+  joinedAt: 'joinedAt',
+  workBranch: 'workBranch',
+  bankName: 'bankName',
+  bankAccountNumber: 'bankAccountNumber',
+  bankAccountHolder: 'bankAccountHolder',
+  bankBranch: 'bankBranch',
   emailVerified: 'emailVerified',
   lastLoginAt: 'lastLoginAt',
   role: 'role',
@@ -170,12 +197,50 @@ export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typ
 
 export const SiteSettingScalarFieldEnum = {
   id: 'id',
+  businessName: 'businessName',
+  email: 'email',
+  phone: 'phone',
+  address: 'address',
+  weekdayHours: 'weekdayHours',
+  weekendHours: 'weekendHours',
+  freeShippingThreshold: 'freeShippingThreshold',
+  defaultVatPercent: 'defaultVatPercent',
+  paymentQrTimeoutSeconds: 'paymentQrTimeoutSeconds',
+  orderNotificationEmail: 'orderNotificationEmail',
   maintenanceMode: 'maintenanceMode',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type SiteSettingScalarFieldEnum = (typeof SiteSettingScalarFieldEnum)[keyof typeof SiteSettingScalarFieldEnum]
+
+
+export const ShowroomScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  address: 'address',
+  phone: 'phone',
+  email: 'email',
+  hours: 'hours',
+  mapUrl: 'mapUrl',
+  image: 'image',
+  status: 'status',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShowroomScalarFieldEnum = (typeof ShowroomScalarFieldEnum)[keyof typeof ShowroomScalarFieldEnum]
+
+
+export const AdminWorkspaceStateScalarFieldEnum = {
+  id: 'id',
+  data: 'data',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AdminWorkspaceStateScalarFieldEnum = (typeof AdminWorkspaceStateScalarFieldEnum)[keyof typeof AdminWorkspaceStateScalarFieldEnum]
 
 
 export const AuthIdentityScalarFieldEnum = {
@@ -220,10 +285,104 @@ export const ContactInquiryScalarFieldEnum = {
 export type ContactInquiryScalarFieldEnum = (typeof ContactInquiryScalarFieldEnum)[keyof typeof ContactInquiryScalarFieldEnum]
 
 
-export const HelpdeskTicketScalarFieldEnum = {
+export const QuotationRequestScalarFieldEnum = {
   id: 'id',
   code: 'code',
+  customerId: 'customerId',
+  customerName: 'customerName',
+  customerEmail: 'customerEmail',
+  customerPhone: 'customerPhone',
+  siteAddress: 'siteAddress',
+  note: 'note',
+  attachmentUrls: 'attachmentUrls',
+  status: 'status',
+  assignedToId: 'assignedToId',
+  receivedAt: 'receivedAt',
+  cancelledAt: 'cancelledAt',
+  cancellationNote: 'cancellationNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuotationRequestScalarFieldEnum = (typeof QuotationRequestScalarFieldEnum)[keyof typeof QuotationRequestScalarFieldEnum]
+
+
+export const QuotationRequestItemScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  productId: 'productId',
+  productName: 'productName',
+  sku: 'sku',
+  unit: 'unit',
+  quantity: 'quantity',
+  createdAt: 'createdAt'
+} as const
+
+export type QuotationRequestItemScalarFieldEnum = (typeof QuotationRequestItemScalarFieldEnum)[keyof typeof QuotationRequestItemScalarFieldEnum]
+
+
+export const QuotationScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  requestId: 'requestId',
+  customerId: 'customerId',
+  status: 'status',
+  subtotal: 'subtotal',
+  discount: 'discount',
+  vatPercent: 'vatPercent',
+  vat: 'vat',
+  shippingFee: 'shippingFee',
+  total: 'total',
+  validUntil: 'validUntil',
+  terms: 'terms',
+  note: 'note',
+  sentAt: 'sentAt',
+  acceptedAt: 'acceptedAt',
+  rejectedAt: 'rejectedAt',
+  rejectionReason: 'rejectionReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuotationScalarFieldEnum = (typeof QuotationScalarFieldEnum)[keyof typeof QuotationScalarFieldEnum]
+
+
+export const QuotationItemScalarFieldEnum = {
+  id: 'id',
+  quotationId: 'quotationId',
+  productId: 'productId',
+  productName: 'productName',
+  sku: 'sku',
+  unit: 'unit',
+  quantity: 'quantity',
+  unitPrice: 'unitPrice',
+  discount: 'discount',
+  lineTotal: 'lineTotal',
+  createdAt: 'createdAt'
+} as const
+
+export type QuotationItemScalarFieldEnum = (typeof QuotationItemScalarFieldEnum)[keyof typeof QuotationItemScalarFieldEnum]
+
+
+export const QuotationStatusHistoryScalarFieldEnum = {
+  id: 'id',
+  quotationId: 'quotationId',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  actor: 'actor',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type QuotationStatusHistoryScalarFieldEnum = (typeof QuotationStatusHistoryScalarFieldEnum)[keyof typeof QuotationStatusHistoryScalarFieldEnum]
+
+
+export const HelpdeskTicketScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  code: 'code',
   subject: 'subject',
+  description: 'description',
   category: 'category',
   priority: 'priority',
   status: 'status',
@@ -231,8 +390,12 @@ export const HelpdeskTicketScalarFieldEnum = {
   requesterName: 'requesterName',
   requesterEmail: 'requesterEmail',
   assigneeId: 'assigneeId',
+  teamId: 'teamId',
+  slaDeadline: 'slaDeadline',
+  slaStatus: 'slaStatus',
   lastMessageAt: 'lastMessageAt',
   resolvedAt: 'resolvedAt',
+  closedAt: 'closedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -240,16 +403,84 @@ export const HelpdeskTicketScalarFieldEnum = {
 export type HelpdeskTicketScalarFieldEnum = (typeof HelpdeskTicketScalarFieldEnum)[keyof typeof HelpdeskTicketScalarFieldEnum]
 
 
+export const HelpdeskTicketCodeCounterScalarFieldEnum = {
+  prefix: 'prefix',
+  currentNumber: 'currentNumber',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HelpdeskTicketCodeCounterScalarFieldEnum = (typeof HelpdeskTicketCodeCounterScalarFieldEnum)[keyof typeof HelpdeskTicketCodeCounterScalarFieldEnum]
+
+
 export const HelpdeskMessageScalarFieldEnum = {
   id: 'id',
   ticketId: 'ticketId',
   senderId: 'senderId',
   senderName: 'senderName',
+  type: 'type',
   content: 'content',
   createdAt: 'createdAt'
 } as const
 
 export type HelpdeskMessageScalarFieldEnum = (typeof HelpdeskMessageScalarFieldEnum)[keyof typeof HelpdeskMessageScalarFieldEnum]
+
+
+export const HelpdeskNotificationScalarFieldEnum = {
+  id: 'id',
+  recipientId: 'recipientId',
+  ticketId: 'ticketId',
+  messageId: 'messageId',
+  title: 'title',
+  body: 'body',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+} as const
+
+export type HelpdeskNotificationScalarFieldEnum = (typeof HelpdeskNotificationScalarFieldEnum)[keyof typeof HelpdeskNotificationScalarFieldEnum]
+
+
+export const HelpdeskTeamScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HelpdeskTeamScalarFieldEnum = (typeof HelpdeskTeamScalarFieldEnum)[keyof typeof HelpdeskTeamScalarFieldEnum]
+
+
+export const HelpdeskTagScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type HelpdeskTagScalarFieldEnum = (typeof HelpdeskTagScalarFieldEnum)[keyof typeof HelpdeskTagScalarFieldEnum]
+
+
+export const HelpdeskTicketTagScalarFieldEnum = {
+  ticketId: 'ticketId',
+  tagId: 'tagId'
+} as const
+
+export type HelpdeskTicketTagScalarFieldEnum = (typeof HelpdeskTicketTagScalarFieldEnum)[keyof typeof HelpdeskTicketTagScalarFieldEnum]
+
+
+export const HelpdeskAttachmentScalarFieldEnum = {
+  id: 'id',
+  ticketId: 'ticketId',
+  messageId: 'messageId',
+  fileName: 'fileName',
+  fileUrl: 'fileUrl',
+  fileType: 'fileType',
+  fileSize: 'fileSize',
+  createdAt: 'createdAt'
+} as const
+
+export type HelpdeskAttachmentScalarFieldEnum = (typeof HelpdeskAttachmentScalarFieldEnum)[keyof typeof HelpdeskAttachmentScalarFieldEnum]
 
 
 export const CategoryScalarFieldEnum = {
@@ -394,6 +625,7 @@ export type NewsArticleScalarFieldEnum = (typeof NewsArticleScalarFieldEnum)[key
 export const OrderScalarFieldEnum = {
   id: 'id',
   customerId: 'customerId',
+  quotationId: 'quotationId',
   customerName: 'customerName',
   customerEmail: 'customerEmail',
   customerPhone: 'customerPhone',
@@ -420,6 +652,7 @@ export const OrderItemScalarFieldEnum = {
   productId: 'productId',
   productName: 'productName',
   sku: 'sku',
+  unit: 'unit',
   unitPrice: 'unitPrice',
   quantity: 'quantity',
   lineTotal: 'lineTotal'
@@ -476,6 +709,67 @@ export const OrderStatusHistoryScalarFieldEnum = {
 } as const
 
 export type OrderStatusHistoryScalarFieldEnum = (typeof OrderStatusHistoryScalarFieldEnum)[keyof typeof OrderStatusHistoryScalarFieldEnum]
+
+
+export const InventorySnapshotScalarFieldEnum = {
+  sku: 'sku',
+  onHand: 'onHand',
+  available: 'available',
+  warehouseUpdatedAt: 'warehouseUpdatedAt',
+  lastSyncedAt: 'lastSyncedAt',
+  syncStatus: 'syncStatus',
+  lastError: 'lastError'
+} as const
+
+export type InventorySnapshotScalarFieldEnum = (typeof InventorySnapshotScalarFieldEnum)[keyof typeof InventorySnapshotScalarFieldEnum]
+
+
+export const WarehouseReservationScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  requestId: 'requestId',
+  warehouseReservationId: 'warehouseReservationId',
+  status: 'status',
+  requestPayload: 'requestPayload',
+  responsePayload: 'responsePayload',
+  errorMessage: 'errorMessage',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WarehouseReservationScalarFieldEnum = (typeof WarehouseReservationScalarFieldEnum)[keyof typeof WarehouseReservationScalarFieldEnum]
+
+
+export const WarehouseOutboundRequestScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  requestId: 'requestId',
+  warehouseRequestId: 'warehouseRequestId',
+  status: 'status',
+  requestPayload: 'requestPayload',
+  responsePayload: 'responsePayload',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WarehouseOutboundRequestScalarFieldEnum = (typeof WarehouseOutboundRequestScalarFieldEnum)[keyof typeof WarehouseOutboundRequestScalarFieldEnum]
+
+
+export const WarehouseIntegrationLogScalarFieldEnum = {
+  id: 'id',
+  operation: 'operation',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  requestId: 'requestId',
+  success: 'success',
+  message: 'message',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type WarehouseIntegrationLogScalarFieldEnum = (typeof WarehouseIntegrationLogScalarFieldEnum)[keyof typeof WarehouseIntegrationLogScalarFieldEnum]
 
 
 export const SortOrder = {

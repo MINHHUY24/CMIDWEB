@@ -6,6 +6,7 @@ export type AuthenticatedUser = {
   fullName: string;
   avatarUrl: string | null;
   role: string;
+  roleName?: string;
   permissions: string[];
   emailVerified: boolean;
 };
@@ -20,6 +21,7 @@ export type PublicAuthenticatedUser = {
   email: string;
   picture?: string;
   role: string;
+  roleName?: string;
   permissions: string[];
   emailVerified: boolean;
 };
@@ -39,6 +41,7 @@ export function toPublicAuthenticatedUser(
     email: user.email,
     ...(user.avatarUrl ? { picture: user.avatarUrl } : {}),
     role: user.role,
+    ...(user.roleName ? { roleName: user.roleName } : {}),
     permissions: user.permissions,
     emailVerified: user.emailVerified,
   };

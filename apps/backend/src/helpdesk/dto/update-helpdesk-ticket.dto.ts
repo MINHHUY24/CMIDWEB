@@ -1,5 +1,14 @@
 import { Transform, Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsDate,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import {
   HelpdeskTicketPriority,
   HelpdeskTicketStatus,
@@ -27,4 +36,20 @@ export class UpdateHelpdeskTicketDto {
   @Min(1, { message: 'helpdesk.validation.assignee.invalid' })
   @Max(2_147_483_647, { message: 'helpdesk.validation.assignee.invalid' })
   assigneeId?: number | null;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }): unknown =>
+    value === '' || value === null ? null : String(value).trim(),
+  )
+  @IsString({ message: 'helpdesk.validation.team.invalid' })
+  @MaxLength(120, { message: 'helpdesk.validation.team.invalid' })
+  teamId?: string | null;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }): unknown =>
+    value === '' || value === null ? null : value,
+  )
+  @Type(() => Date)
+  @IsDate({ message: 'helpdesk.validation.slaDeadline.invalid' })
+  slaDeadline?: Date | null;
 }

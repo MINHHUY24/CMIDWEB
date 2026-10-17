@@ -39,6 +39,7 @@ export type HelpdeskMessageMinAggregateOutputType = {
   ticketId: string | null
   senderId: number | null
   senderName: string | null
+  type: $Enums.HelpdeskMessageType | null
   content: string | null
   createdAt: Date | null
 }
@@ -48,6 +49,7 @@ export type HelpdeskMessageMaxAggregateOutputType = {
   ticketId: string | null
   senderId: number | null
   senderName: string | null
+  type: $Enums.HelpdeskMessageType | null
   content: string | null
   createdAt: Date | null
 }
@@ -57,6 +59,7 @@ export type HelpdeskMessageCountAggregateOutputType = {
   ticketId: number
   senderId: number
   senderName: number
+  type: number
   content: number
   createdAt: number
   _all: number
@@ -76,6 +79,7 @@ export type HelpdeskMessageMinAggregateInputType = {
   ticketId?: true
   senderId?: true
   senderName?: true
+  type?: true
   content?: true
   createdAt?: true
 }
@@ -85,6 +89,7 @@ export type HelpdeskMessageMaxAggregateInputType = {
   ticketId?: true
   senderId?: true
   senderName?: true
+  type?: true
   content?: true
   createdAt?: true
 }
@@ -94,6 +99,7 @@ export type HelpdeskMessageCountAggregateInputType = {
   ticketId?: true
   senderId?: true
   senderName?: true
+  type?: true
   content?: true
   createdAt?: true
   _all?: true
@@ -190,6 +196,7 @@ export type HelpdeskMessageGroupByOutputType = {
   ticketId: string
   senderId: number | null
   senderName: string
+  type: $Enums.HelpdeskMessageType
   content: string
   createdAt: Date
   _count: HelpdeskMessageCountAggregateOutputType | null
@@ -222,10 +229,13 @@ export type HelpdeskMessageWhereInput = {
   ticketId?: Prisma.StringFilter<"HelpdeskMessage"> | string
   senderId?: Prisma.IntNullableFilter<"HelpdeskMessage"> | number | null
   senderName?: Prisma.StringFilter<"HelpdeskMessage"> | string
+  type?: Prisma.EnumHelpdeskMessageTypeFilter<"HelpdeskMessage"> | $Enums.HelpdeskMessageType
   content?: Prisma.StringFilter<"HelpdeskMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"HelpdeskMessage"> | Date | string
   ticket?: Prisma.XOR<Prisma.HelpdeskTicketScalarRelationFilter, Prisma.HelpdeskTicketWhereInput>
   sender?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  attachments?: Prisma.HelpdeskAttachmentListRelationFilter
+  notifications?: Prisma.HelpdeskNotificationListRelationFilter
 }
 
 export type HelpdeskMessageOrderByWithRelationInput = {
@@ -233,10 +243,13 @@ export type HelpdeskMessageOrderByWithRelationInput = {
   ticketId?: Prisma.SortOrder
   senderId?: Prisma.SortOrderInput | Prisma.SortOrder
   senderName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   ticket?: Prisma.HelpdeskTicketOrderByWithRelationInput
   sender?: Prisma.UserOrderByWithRelationInput
+  attachments?: Prisma.HelpdeskAttachmentOrderByRelationAggregateInput
+  notifications?: Prisma.HelpdeskNotificationOrderByRelationAggregateInput
 }
 
 export type HelpdeskMessageWhereUniqueInput = Prisma.AtLeast<{
@@ -247,10 +260,13 @@ export type HelpdeskMessageWhereUniqueInput = Prisma.AtLeast<{
   ticketId?: Prisma.StringFilter<"HelpdeskMessage"> | string
   senderId?: Prisma.IntNullableFilter<"HelpdeskMessage"> | number | null
   senderName?: Prisma.StringFilter<"HelpdeskMessage"> | string
+  type?: Prisma.EnumHelpdeskMessageTypeFilter<"HelpdeskMessage"> | $Enums.HelpdeskMessageType
   content?: Prisma.StringFilter<"HelpdeskMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"HelpdeskMessage"> | Date | string
   ticket?: Prisma.XOR<Prisma.HelpdeskTicketScalarRelationFilter, Prisma.HelpdeskTicketWhereInput>
   sender?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  attachments?: Prisma.HelpdeskAttachmentListRelationFilter
+  notifications?: Prisma.HelpdeskNotificationListRelationFilter
 }, "id">
 
 export type HelpdeskMessageOrderByWithAggregationInput = {
@@ -258,6 +274,7 @@ export type HelpdeskMessageOrderByWithAggregationInput = {
   ticketId?: Prisma.SortOrder
   senderId?: Prisma.SortOrderInput | Prisma.SortOrder
   senderName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.HelpdeskMessageCountOrderByAggregateInput
@@ -275,6 +292,7 @@ export type HelpdeskMessageScalarWhereWithAggregatesInput = {
   ticketId?: Prisma.StringWithAggregatesFilter<"HelpdeskMessage"> | string
   senderId?: Prisma.IntNullableWithAggregatesFilter<"HelpdeskMessage"> | number | null
   senderName?: Prisma.StringWithAggregatesFilter<"HelpdeskMessage"> | string
+  type?: Prisma.EnumHelpdeskMessageTypeWithAggregatesFilter<"HelpdeskMessage"> | $Enums.HelpdeskMessageType
   content?: Prisma.StringWithAggregatesFilter<"HelpdeskMessage"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"HelpdeskMessage"> | Date | string
 }
@@ -282,10 +300,13 @@ export type HelpdeskMessageScalarWhereWithAggregatesInput = {
 export type HelpdeskMessageCreateInput = {
   id?: string
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
   ticket: Prisma.HelpdeskTicketCreateNestedOneWithoutMessagesInput
   sender?: Prisma.UserCreateNestedOneWithoutHelpdeskMessagesInput
+  attachments?: Prisma.HelpdeskAttachmentCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageUncheckedCreateInput = {
@@ -293,17 +314,23 @@ export type HelpdeskMessageUncheckedCreateInput = {
   ticketId: string
   senderId?: number | null
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ticket?: Prisma.HelpdeskTicketUpdateOneRequiredWithoutMessagesNestedInput
   sender?: Prisma.UserUpdateOneWithoutHelpdeskMessagesNestedInput
+  attachments?: Prisma.HelpdeskAttachmentUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageUncheckedUpdateInput = {
@@ -311,8 +338,11 @@ export type HelpdeskMessageUncheckedUpdateInput = {
   ticketId?: Prisma.StringFieldUpdateOperationsInput | string
   senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageCreateManyInput = {
@@ -320,6 +350,7 @@ export type HelpdeskMessageCreateManyInput = {
   ticketId: string
   senderId?: number | null
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
 }
@@ -327,6 +358,7 @@ export type HelpdeskMessageCreateManyInput = {
 export type HelpdeskMessageUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -336,6 +368,7 @@ export type HelpdeskMessageUncheckedUpdateManyInput = {
   ticketId?: Prisma.StringFieldUpdateOperationsInput | string
   senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -355,6 +388,7 @@ export type HelpdeskMessageCountOrderByAggregateInput = {
   ticketId?: Prisma.SortOrder
   senderId?: Prisma.SortOrder
   senderName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -368,6 +402,7 @@ export type HelpdeskMessageMaxOrderByAggregateInput = {
   ticketId?: Prisma.SortOrder
   senderId?: Prisma.SortOrder
   senderName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -377,12 +412,23 @@ export type HelpdeskMessageMinOrderByAggregateInput = {
   ticketId?: Prisma.SortOrder
   senderId?: Prisma.SortOrder
   senderName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   content?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type HelpdeskMessageSumOrderByAggregateInput = {
   senderId?: Prisma.SortOrder
+}
+
+export type HelpdeskMessageScalarRelationFilter = {
+  is?: Prisma.HelpdeskMessageWhereInput
+  isNot?: Prisma.HelpdeskMessageWhereInput
+}
+
+export type HelpdeskMessageNullableScalarRelationFilter = {
+  is?: Prisma.HelpdeskMessageWhereInput | null
+  isNot?: Prisma.HelpdeskMessageWhereInput | null
 }
 
 export type HelpdeskMessageCreateNestedManyWithoutSenderInput = {
@@ -469,20 +515,60 @@ export type HelpdeskMessageUncheckedUpdateManyWithoutTicketNestedInput = {
   deleteMany?: Prisma.HelpdeskMessageScalarWhereInput | Prisma.HelpdeskMessageScalarWhereInput[]
 }
 
+export type EnumHelpdeskMessageTypeFieldUpdateOperationsInput = {
+  set?: $Enums.HelpdeskMessageType
+}
+
+export type HelpdeskMessageCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.HelpdeskMessageCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.HelpdeskMessageWhereUniqueInput
+}
+
+export type HelpdeskMessageUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.HelpdeskMessageCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.HelpdeskMessageUpsertWithoutNotificationsInput
+  connect?: Prisma.HelpdeskMessageWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.HelpdeskMessageUpdateToOneWithWhereWithoutNotificationsInput, Prisma.HelpdeskMessageUpdateWithoutNotificationsInput>, Prisma.HelpdeskMessageUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type HelpdeskMessageCreateNestedOneWithoutAttachmentsInput = {
+  create?: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.HelpdeskMessageCreateOrConnectWithoutAttachmentsInput
+  connect?: Prisma.HelpdeskMessageWhereUniqueInput
+}
+
+export type HelpdeskMessageUpdateOneWithoutAttachmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutAttachmentsInput>
+  connectOrCreate?: Prisma.HelpdeskMessageCreateOrConnectWithoutAttachmentsInput
+  upsert?: Prisma.HelpdeskMessageUpsertWithoutAttachmentsInput
+  disconnect?: Prisma.HelpdeskMessageWhereInput | boolean
+  delete?: Prisma.HelpdeskMessageWhereInput | boolean
+  connect?: Prisma.HelpdeskMessageWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.HelpdeskMessageUpdateToOneWithWhereWithoutAttachmentsInput, Prisma.HelpdeskMessageUpdateWithoutAttachmentsInput>, Prisma.HelpdeskMessageUncheckedUpdateWithoutAttachmentsInput>
+}
+
 export type HelpdeskMessageCreateWithoutSenderInput = {
   id?: string
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
   ticket: Prisma.HelpdeskTicketCreateNestedOneWithoutMessagesInput
+  attachments?: Prisma.HelpdeskAttachmentCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageUncheckedCreateWithoutSenderInput = {
   id?: string
   ticketId: string
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageCreateOrConnectWithoutSenderInput = {
@@ -519,6 +605,7 @@ export type HelpdeskMessageScalarWhereInput = {
   ticketId?: Prisma.StringFilter<"HelpdeskMessage"> | string
   senderId?: Prisma.IntNullableFilter<"HelpdeskMessage"> | number | null
   senderName?: Prisma.StringFilter<"HelpdeskMessage"> | string
+  type?: Prisma.EnumHelpdeskMessageTypeFilter<"HelpdeskMessage"> | $Enums.HelpdeskMessageType
   content?: Prisma.StringFilter<"HelpdeskMessage"> | string
   createdAt?: Prisma.DateTimeFilter<"HelpdeskMessage"> | Date | string
 }
@@ -526,17 +613,23 @@ export type HelpdeskMessageScalarWhereInput = {
 export type HelpdeskMessageCreateWithoutTicketInput = {
   id?: string
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
   sender?: Prisma.UserCreateNestedOneWithoutHelpdeskMessagesInput
+  attachments?: Prisma.HelpdeskAttachmentCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageUncheckedCreateWithoutTicketInput = {
   id?: string
   senderId?: number | null
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedCreateNestedManyWithoutMessageInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutMessageInput
 }
 
 export type HelpdeskMessageCreateOrConnectWithoutTicketInput = {
@@ -565,10 +658,131 @@ export type HelpdeskMessageUpdateManyWithWhereWithoutTicketInput = {
   data: Prisma.XOR<Prisma.HelpdeskMessageUpdateManyMutationInput, Prisma.HelpdeskMessageUncheckedUpdateManyWithoutTicketInput>
 }
 
+export type HelpdeskMessageCreateWithoutNotificationsInput = {
+  id?: string
+  senderName: string
+  type?: $Enums.HelpdeskMessageType
+  content: string
+  createdAt?: Date | string
+  ticket: Prisma.HelpdeskTicketCreateNestedOneWithoutMessagesInput
+  sender?: Prisma.UserCreateNestedOneWithoutHelpdeskMessagesInput
+  attachments?: Prisma.HelpdeskAttachmentCreateNestedManyWithoutMessageInput
+}
+
+export type HelpdeskMessageUncheckedCreateWithoutNotificationsInput = {
+  id?: string
+  ticketId: string
+  senderId?: number | null
+  senderName: string
+  type?: $Enums.HelpdeskMessageType
+  content: string
+  createdAt?: Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedCreateNestedManyWithoutMessageInput
+}
+
+export type HelpdeskMessageCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.HelpdeskMessageWhereUniqueInput
+  create: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutNotificationsInput>
+}
+
+export type HelpdeskMessageUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.HelpdeskMessageUpdateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.HelpdeskMessageWhereInput
+}
+
+export type HelpdeskMessageUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.HelpdeskMessageWhereInput
+  data: Prisma.XOR<Prisma.HelpdeskMessageUpdateWithoutNotificationsInput, Prisma.HelpdeskMessageUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type HelpdeskMessageUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ticket?: Prisma.HelpdeskTicketUpdateOneRequiredWithoutMessagesNestedInput
+  sender?: Prisma.UserUpdateOneWithoutHelpdeskMessagesNestedInput
+  attachments?: Prisma.HelpdeskAttachmentUpdateManyWithoutMessageNestedInput
+}
+
+export type HelpdeskMessageUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ticketId?: Prisma.StringFieldUpdateOperationsInput | string
+  senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedUpdateManyWithoutMessageNestedInput
+}
+
+export type HelpdeskMessageCreateWithoutAttachmentsInput = {
+  id?: string
+  senderName: string
+  type?: $Enums.HelpdeskMessageType
+  content: string
+  createdAt?: Date | string
+  ticket: Prisma.HelpdeskTicketCreateNestedOneWithoutMessagesInput
+  sender?: Prisma.UserCreateNestedOneWithoutHelpdeskMessagesInput
+  notifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutMessageInput
+}
+
+export type HelpdeskMessageUncheckedCreateWithoutAttachmentsInput = {
+  id?: string
+  ticketId: string
+  senderId?: number | null
+  senderName: string
+  type?: $Enums.HelpdeskMessageType
+  content: string
+  createdAt?: Date | string
+  notifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutMessageInput
+}
+
+export type HelpdeskMessageCreateOrConnectWithoutAttachmentsInput = {
+  where: Prisma.HelpdeskMessageWhereUniqueInput
+  create: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutAttachmentsInput>
+}
+
+export type HelpdeskMessageUpsertWithoutAttachmentsInput = {
+  update: Prisma.XOR<Prisma.HelpdeskMessageUpdateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedUpdateWithoutAttachmentsInput>
+  create: Prisma.XOR<Prisma.HelpdeskMessageCreateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedCreateWithoutAttachmentsInput>
+  where?: Prisma.HelpdeskMessageWhereInput
+}
+
+export type HelpdeskMessageUpdateToOneWithWhereWithoutAttachmentsInput = {
+  where?: Prisma.HelpdeskMessageWhereInput
+  data: Prisma.XOR<Prisma.HelpdeskMessageUpdateWithoutAttachmentsInput, Prisma.HelpdeskMessageUncheckedUpdateWithoutAttachmentsInput>
+}
+
+export type HelpdeskMessageUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ticket?: Prisma.HelpdeskTicketUpdateOneRequiredWithoutMessagesNestedInput
+  sender?: Prisma.UserUpdateOneWithoutHelpdeskMessagesNestedInput
+  notifications?: Prisma.HelpdeskNotificationUpdateManyWithoutMessageNestedInput
+}
+
+export type HelpdeskMessageUncheckedUpdateWithoutAttachmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  ticketId?: Prisma.StringFieldUpdateOperationsInput | string
+  senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutMessageNestedInput
+}
+
 export type HelpdeskMessageCreateManySenderInput = {
   id?: string
   ticketId: string
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
 }
@@ -576,23 +790,30 @@ export type HelpdeskMessageCreateManySenderInput = {
 export type HelpdeskMessageUpdateWithoutSenderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ticket?: Prisma.HelpdeskTicketUpdateOneRequiredWithoutMessagesNestedInput
+  attachments?: Prisma.HelpdeskAttachmentUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageUncheckedUpdateWithoutSenderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   ticketId?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageUncheckedUpdateManyWithoutSenderInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   ticketId?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -601,6 +822,7 @@ export type HelpdeskMessageCreateManyTicketInput = {
   id?: string
   senderId?: number | null
   senderName: string
+  type?: $Enums.HelpdeskMessageType
   content: string
   createdAt?: Date | string
 }
@@ -608,27 +830,72 @@ export type HelpdeskMessageCreateManyTicketInput = {
 export type HelpdeskMessageUpdateWithoutTicketInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sender?: Prisma.UserUpdateOneWithoutHelpdeskMessagesNestedInput
+  attachments?: Prisma.HelpdeskAttachmentUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageUncheckedUpdateWithoutTicketInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attachments?: Prisma.HelpdeskAttachmentUncheckedUpdateManyWithoutMessageNestedInput
+  notifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutMessageNestedInput
 }
 
 export type HelpdeskMessageUncheckedUpdateManyWithoutTicketInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   senderId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   senderName?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumHelpdeskMessageTypeFieldUpdateOperationsInput | $Enums.HelpdeskMessageType
   content?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type HelpdeskMessageCountOutputType
+ */
+
+export type HelpdeskMessageCountOutputType = {
+  attachments: number
+  notifications: number
+}
+
+export type HelpdeskMessageCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  attachments?: boolean | HelpdeskMessageCountOutputTypeCountAttachmentsArgs
+  notifications?: boolean | HelpdeskMessageCountOutputTypeCountNotificationsArgs
+}
+
+/**
+ * HelpdeskMessageCountOutputType without action
+ */
+export type HelpdeskMessageCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HelpdeskMessageCountOutputType
+   */
+  select?: Prisma.HelpdeskMessageCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * HelpdeskMessageCountOutputType without action
+ */
+export type HelpdeskMessageCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.HelpdeskAttachmentWhereInput
+}
+
+/**
+ * HelpdeskMessageCountOutputType without action
+ */
+export type HelpdeskMessageCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.HelpdeskNotificationWhereInput
+}
 
 
 export type HelpdeskMessageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -636,10 +903,14 @@ export type HelpdeskMessageSelect<ExtArgs extends runtime.Types.Extensions.Inter
   ticketId?: boolean
   senderId?: boolean
   senderName?: boolean
+  type?: boolean
   content?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.HelpdeskTicketDefaultArgs<ExtArgs>
   sender?: boolean | Prisma.HelpdeskMessage$senderArgs<ExtArgs>
+  attachments?: boolean | Prisma.HelpdeskMessage$attachmentsArgs<ExtArgs>
+  notifications?: boolean | Prisma.HelpdeskMessage$notificationsArgs<ExtArgs>
+  _count?: boolean | Prisma.HelpdeskMessageCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["helpdeskMessage"]>
 
 export type HelpdeskMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -647,6 +918,7 @@ export type HelpdeskMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   ticketId?: boolean
   senderId?: boolean
   senderName?: boolean
+  type?: boolean
   content?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.HelpdeskTicketDefaultArgs<ExtArgs>
@@ -658,6 +930,7 @@ export type HelpdeskMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   ticketId?: boolean
   senderId?: boolean
   senderName?: boolean
+  type?: boolean
   content?: boolean
   createdAt?: boolean
   ticket?: boolean | Prisma.HelpdeskTicketDefaultArgs<ExtArgs>
@@ -669,14 +942,18 @@ export type HelpdeskMessageSelectScalar = {
   ticketId?: boolean
   senderId?: boolean
   senderName?: boolean
+  type?: boolean
   content?: boolean
   createdAt?: boolean
 }
 
-export type HelpdeskMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ticketId" | "senderId" | "senderName" | "content" | "createdAt", ExtArgs["result"]["helpdeskMessage"]>
+export type HelpdeskMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "ticketId" | "senderId" | "senderName" | "type" | "content" | "createdAt", ExtArgs["result"]["helpdeskMessage"]>
 export type HelpdeskMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ticket?: boolean | Prisma.HelpdeskTicketDefaultArgs<ExtArgs>
   sender?: boolean | Prisma.HelpdeskMessage$senderArgs<ExtArgs>
+  attachments?: boolean | Prisma.HelpdeskMessage$attachmentsArgs<ExtArgs>
+  notifications?: boolean | Prisma.HelpdeskMessage$notificationsArgs<ExtArgs>
+  _count?: boolean | Prisma.HelpdeskMessageCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type HelpdeskMessageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ticket?: boolean | Prisma.HelpdeskTicketDefaultArgs<ExtArgs>
@@ -692,12 +969,15 @@ export type $HelpdeskMessagePayload<ExtArgs extends runtime.Types.Extensions.Int
   objects: {
     ticket: Prisma.$HelpdeskTicketPayload<ExtArgs>
     sender: Prisma.$UserPayload<ExtArgs> | null
+    attachments: Prisma.$HelpdeskAttachmentPayload<ExtArgs>[]
+    notifications: Prisma.$HelpdeskNotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     ticketId: string
     senderId: number | null
     senderName: string
+    type: $Enums.HelpdeskMessageType
     content: string
     createdAt: Date
   }, ExtArgs["result"]["helpdeskMessage"]>
@@ -1096,6 +1376,8 @@ export interface Prisma__HelpdeskMessageClient<T, Null = never, ExtArgs extends 
   readonly [Symbol.toStringTag]: "PrismaPromise"
   ticket<T extends Prisma.HelpdeskTicketDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.HelpdeskTicketDefaultArgs<ExtArgs>>): Prisma.Prisma__HelpdeskTicketClient<runtime.Types.Result.GetResult<Prisma.$HelpdeskTicketPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   sender<T extends Prisma.HelpdeskMessage$senderArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.HelpdeskMessage$senderArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  attachments<T extends Prisma.HelpdeskMessage$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.HelpdeskMessage$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notifications<T extends Prisma.HelpdeskMessage$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.HelpdeskMessage$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskNotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1129,6 +1411,7 @@ export interface HelpdeskMessageFieldRefs {
   readonly ticketId: Prisma.FieldRef<"HelpdeskMessage", 'String'>
   readonly senderId: Prisma.FieldRef<"HelpdeskMessage", 'Int'>
   readonly senderName: Prisma.FieldRef<"HelpdeskMessage", 'String'>
+  readonly type: Prisma.FieldRef<"HelpdeskMessage", 'HelpdeskMessageType'>
   readonly content: Prisma.FieldRef<"HelpdeskMessage", 'String'>
   readonly createdAt: Prisma.FieldRef<"HelpdeskMessage", 'DateTime'>
 }
@@ -1548,6 +1831,54 @@ export type HelpdeskMessage$senderArgs<ExtArgs extends runtime.Types.Extensions.
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * HelpdeskMessage.attachments
+ */
+export type HelpdeskMessage$attachmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HelpdeskAttachment
+   */
+  select?: Prisma.HelpdeskAttachmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the HelpdeskAttachment
+   */
+  omit?: Prisma.HelpdeskAttachmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.HelpdeskAttachmentInclude<ExtArgs> | null
+  where?: Prisma.HelpdeskAttachmentWhereInput
+  orderBy?: Prisma.HelpdeskAttachmentOrderByWithRelationInput | Prisma.HelpdeskAttachmentOrderByWithRelationInput[]
+  cursor?: Prisma.HelpdeskAttachmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.HelpdeskAttachmentScalarFieldEnum | Prisma.HelpdeskAttachmentScalarFieldEnum[]
+}
+
+/**
+ * HelpdeskMessage.notifications
+ */
+export type HelpdeskMessage$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HelpdeskNotification
+   */
+  select?: Prisma.HelpdeskNotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the HelpdeskNotification
+   */
+  omit?: Prisma.HelpdeskNotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.HelpdeskNotificationInclude<ExtArgs> | null
+  where?: Prisma.HelpdeskNotificationWhereInput
+  orderBy?: Prisma.HelpdeskNotificationOrderByWithRelationInput | Prisma.HelpdeskNotificationOrderByWithRelationInput[]
+  cursor?: Prisma.HelpdeskNotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.HelpdeskNotificationScalarFieldEnum | Prisma.HelpdeskNotificationScalarFieldEnum[]
 }
 
 /**

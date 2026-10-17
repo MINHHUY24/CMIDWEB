@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash } from 'node:crypto';
 import type { Response } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
-import { AuthService } from './auth.service';
+import { AuthService, hashInternalPassword } from './auth.service';
 import { REFRESH_COOKIE_NAME } from './auth.config';
 import type { AuthenticatedUser } from './auth.types';
 
@@ -40,6 +40,9 @@ type PrismaMock = {
   };
   rolePermission: {
     findMany: jest.Mock;
+  };
+  auditLog: {
+    create: jest.Mock;
   };
   transaction: {
     authIdentity: {
@@ -88,6 +91,7 @@ function createPrismaMock(): PrismaMock {
       updateMany: jest.fn(),
     },
     rolePermission: { findMany: jest.fn().mockResolvedValue([]) },
+    auditLog: { create: jest.fn().mockResolvedValue({}) },
   };
 }
 
@@ -327,6 +331,146 @@ describe('AuthService', () => {
     });
   });
 
+  it('returns the internal profile using the employee account data stored by the API', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findUnique.mockResolvedValue({
+      email: 'minh.huy@cmid.com.vn',
+      fullName: 'Minh Huy',
+      avatarUrl: null,
+      phone: '0901234567',
+      workEmail: 'huy.nguyen@cmid.com.vn',
+      employeeCode: 'CMID0087',
+      department: 'Kinh doanh',
+      directManager: null,
+      joinedAt: new Date('2024-03-15T00:00:00.000Z'),
+      workBranch: 'Showroom Hồ Chí Minh',
+      bankName: 'Vietcombank',
+      bankAccountNumber: '123456789012',
+      bankAccountHolder: 'NGUYEN MINH HUY',
+      bankBranch: 'Hồ Chí Minh',
+      passwordHash: 'scrypt$unused$unused',
+      lastLoginAt: new Date('2026-10-05T08:24:00.000Z'),
+      role: 'SALES_STAFF',
+      isActive: true,
+      roleDefinition: { name: 'Nhân viên kinh doanh' },
+    });
+    prisma.rolePermission.findMany.mockResolvedValue([
+      { permission: { code: 'order.view' } },
+      { permission: { code: 'quotation.create' } },
+    ]);
+    const service = createService(prisma);
+
+    const result = await service.getAdminProfile(87);
+
+    expect(result.profile).toMatchObject({
+      fullName: 'Minh Huy',
+      avatarUrl: '',
+      employeeCode: 'CMID0087',
+      directManager: '',
+      joinedAt: '2024-03-15',
+      bankAccountNumber: '123456789012',
+      roleName: 'Nhân viên kinh doanh',
+      permissions: ['order.view', 'quotation.create'],
+    });
+  });
+
+  it('allows an internal employee to update only their own contact and bank fields', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findUnique.mockResolvedValue({
+      id: 87,
+      email: 'minh.huy@cmid.com.vn',
+      role: 'SALES_STAFF',
+      isActive: true,
+    });
+    prisma.user.update.mockResolvedValue({
+      email: 'minh.huy@cmid.com.vn',
+      fullName: 'Minh Huy',
+      avatarUrl: null,
+      phone: '0901234567',
+      workEmail: 'huy.nguyen@cmid.com.vn',
+      employeeCode: null,
+      department: null,
+      directManager: null,
+      joinedAt: null,
+      workBranch: null,
+      bankName: 'Vietcombank',
+      bankAccountNumber: '123456789012',
+      bankAccountHolder: 'NGUYEN MINH HUY',
+      bankBranch: 'Hồ Chí Minh',
+      passwordHash: 'scrypt$unused$unused',
+      lastLoginAt: null,
+      role: 'SALES_STAFF',
+      isActive: true,
+      roleDefinition: { name: 'Nhân viên kinh doanh' },
+    });
+    const service = createService(prisma);
+
+    await service.updateAdminProfile(87, {
+      phone: ' 0901234567 ',
+      bankName: ' Vietcombank ',
+      bankAccountNumber: ' 123456789012 ',
+      bankAccountHolder: ' NGUYEN MINH HUY ',
+      bankBranch: ' Hồ Chí Minh ',
+    });
+
+    const updateCalls = prisma.user.update.mock.calls as unknown[][];
+    const updateInput = updateCalls[0][0] as {
+      where: { id: number };
+      data: Record<string, unknown>;
+    };
+    expect(updateInput.where).toEqual({ id: 87 });
+    expect(updateInput.data.phone).toBe('0901234567');
+    expect(updateInput.data.bankName).toBe('Vietcombank');
+    expect(updateInput.data.bankAccountNumber).toBe('123456789012');
+    expect(updateInput.data.bankAccountHolder).toBe('NGUYEN MINH HUY');
+    expect(updateInput.data.bankBranch).toBe('Hồ Chí Minh');
+
+    const auditCalls = prisma.auditLog.create.mock.calls as unknown[][];
+    const auditInput = auditCalls[0][0] as {
+      data: { action: string; afterData?: { fields?: string[] } };
+    };
+    expect(auditInput.data.action).toBe('profile.update');
+    expect(auditInput.data.afterData?.fields).toEqual([
+      'phone',
+      'bankName',
+      'bankAccountNumber',
+      'bankAccountHolder',
+      'bankBranch',
+    ]);
+  });
+
+  it('changes an employee password only after validating the current password', async () => {
+    const prisma = createPrismaMock();
+    const passwordHash = await hashInternalPassword('Current!Password1');
+    prisma.user.findUnique.mockResolvedValue({
+      email: 'minh.huy@cmid.com.vn',
+      passwordHash,
+      role: 'SALES_STAFF',
+      isActive: true,
+    });
+    const service = createService(prisma);
+
+    await expect(
+      service.changeAdminPassword(87, {
+        currentPassword: 'Current!Password1',
+        newPassword: 'Different!Password2',
+      }),
+    ).resolves.toEqual({ ok: true });
+    const passwordUpdateCalls = prisma.user.update.mock.calls as unknown[][];
+    const passwordUpdateInput = passwordUpdateCalls[0][0] as {
+      where: { id: number };
+      data: { passwordHash: string };
+    };
+    expect(passwordUpdateInput.where).toEqual({ id: 87 });
+    expect(passwordUpdateInput.data.passwordHash).toMatch(/^scrypt\$/);
+
+    const passwordAuditCalls = prisma.auditLog.create.mock.calls as unknown[][];
+    const passwordAuditInput = passwordAuditCalls[0][0] as {
+      data: { action: string };
+    };
+    expect(passwordAuditInput.data.action).toBe('profile.password.update');
+  });
+
   it('rejects a validly-shaped refresh token for a revoked session', async () => {
     const prisma = createPrismaMock();
     const jwt = new JwtService();
@@ -402,5 +546,20 @@ describe('AuthService', () => {
     await expect(
       service.refreshSession(refreshToken, response.response),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('clears only the refresh cookie belonging to the active browser tab', async () => {
+    const prisma = createPrismaMock();
+    const response = createResponseMock();
+    const service = createService(prisma);
+    const tabId = 'tab-session-abc123456789';
+
+    await service.logout(undefined, response.response, tabId);
+
+    expect(response.clearCookie).toHaveBeenCalledWith(
+      `${REFRESH_COOKIE_NAME}_${tabId}`,
+      expect.any(Object),
+    );
+    expect(prisma.authSession.updateMany).not.toHaveBeenCalled();
   });
 });

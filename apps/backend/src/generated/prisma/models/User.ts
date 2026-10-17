@@ -47,6 +47,16 @@ export type UserMinAggregateOutputType = {
   district: string | null
   ward: string | null
   address: string | null
+  workEmail: string | null
+  employeeCode: string | null
+  department: string | null
+  directManager: string | null
+  joinedAt: Date | null
+  workBranch: string | null
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankAccountHolder: string | null
+  bankBranch: string | null
   emailVerified: boolean | null
   lastLoginAt: Date | null
   role: string | null
@@ -69,6 +79,16 @@ export type UserMaxAggregateOutputType = {
   district: string | null
   ward: string | null
   address: string | null
+  workEmail: string | null
+  employeeCode: string | null
+  department: string | null
+  directManager: string | null
+  joinedAt: Date | null
+  workBranch: string | null
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankAccountHolder: string | null
+  bankBranch: string | null
   emailVerified: boolean | null
   lastLoginAt: Date | null
   role: string | null
@@ -91,6 +111,16 @@ export type UserCountAggregateOutputType = {
   district: number
   ward: number
   address: number
+  workEmail: number
+  employeeCode: number
+  department: number
+  directManager: number
+  joinedAt: number
+  workBranch: number
+  bankName: number
+  bankAccountNumber: number
+  bankAccountHolder: number
+  bankBranch: number
   emailVerified: number
   lastLoginAt: number
   role: number
@@ -123,6 +153,16 @@ export type UserMinAggregateInputType = {
   district?: true
   ward?: true
   address?: true
+  workEmail?: true
+  employeeCode?: true
+  department?: true
+  directManager?: true
+  joinedAt?: true
+  workBranch?: true
+  bankName?: true
+  bankAccountNumber?: true
+  bankAccountHolder?: true
+  bankBranch?: true
   emailVerified?: true
   lastLoginAt?: true
   role?: true
@@ -145,6 +185,16 @@ export type UserMaxAggregateInputType = {
   district?: true
   ward?: true
   address?: true
+  workEmail?: true
+  employeeCode?: true
+  department?: true
+  directManager?: true
+  joinedAt?: true
+  workBranch?: true
+  bankName?: true
+  bankAccountNumber?: true
+  bankAccountHolder?: true
+  bankBranch?: true
   emailVerified?: true
   lastLoginAt?: true
   role?: true
@@ -167,6 +217,16 @@ export type UserCountAggregateInputType = {
   district?: true
   ward?: true
   address?: true
+  workEmail?: true
+  employeeCode?: true
+  department?: true
+  directManager?: true
+  joinedAt?: true
+  workBranch?: true
+  bankName?: true
+  bankAccountNumber?: true
+  bankAccountHolder?: true
+  bankBranch?: true
   emailVerified?: true
   lastLoginAt?: true
   role?: true
@@ -276,6 +336,16 @@ export type UserGroupByOutputType = {
   district: string | null
   ward: string | null
   address: string | null
+  workEmail: string | null
+  employeeCode: string | null
+  department: string | null
+  directManager: string | null
+  joinedAt: Date | null
+  workBranch: string | null
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankAccountHolder: string | null
+  bankBranch: string | null
   emailVerified: boolean
   lastLoginAt: Date | null
   role: string
@@ -321,6 +391,16 @@ export type UserWhereInput = {
   district?: Prisma.StringNullableFilter<"User"> | string | null
   ward?: Prisma.StringNullableFilter<"User"> | string | null
   address?: Prisma.StringNullableFilter<"User"> | string | null
+  workEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  employeeCode?: Prisma.StringNullableFilter<"User"> | string | null
+  department?: Prisma.StringNullableFilter<"User"> | string | null
+  directManager?: Prisma.StringNullableFilter<"User"> | string | null
+  joinedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  workBranch?: Prisma.StringNullableFilter<"User"> | string | null
+  bankName?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountNumber?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountHolder?: Prisma.StringNullableFilter<"User"> | string | null
+  bankBranch?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   role?: Prisma.StringFilter<"User"> | string
@@ -331,10 +411,14 @@ export type UserWhereInput = {
   authIdentities?: Prisma.AuthIdentityListRelationFilter
   authSessions?: Prisma.AuthSessionListRelationFilter
   orders?: Prisma.OrderListRelationFilter
+  quotationRequests?: Prisma.QuotationRequestListRelationFilter
+  assignedQuotationRequests?: Prisma.QuotationRequestListRelationFilter
+  quotations?: Prisma.QuotationListRelationFilter
   roleDefinition?: Prisma.XOR<Prisma.RoleNullableScalarRelationFilter, Prisma.RoleWhereInput> | null
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskMessages?: Prisma.HelpdeskMessageListRelationFilter
+  helpdeskNotifications?: Prisma.HelpdeskNotificationListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -350,6 +434,16 @@ export type UserOrderByWithRelationInput = {
   district?: Prisma.SortOrderInput | Prisma.SortOrder
   ward?: Prisma.SortOrderInput | Prisma.SortOrder
   address?: Prisma.SortOrderInput | Prisma.SortOrder
+  workEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  employeeCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  department?: Prisma.SortOrderInput | Prisma.SortOrder
+  directManager?: Prisma.SortOrderInput | Prisma.SortOrder
+  joinedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  workBranch?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankName?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankBranch?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -360,15 +454,20 @@ export type UserOrderByWithRelationInput = {
   authIdentities?: Prisma.AuthIdentityOrderByRelationAggregateInput
   authSessions?: Prisma.AuthSessionOrderByRelationAggregateInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
+  quotationRequests?: Prisma.QuotationRequestOrderByRelationAggregateInput
+  assignedQuotationRequests?: Prisma.QuotationRequestOrderByRelationAggregateInput
+  quotations?: Prisma.QuotationOrderByRelationAggregateInput
   roleDefinition?: Prisma.RoleOrderByWithRelationInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketOrderByRelationAggregateInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketOrderByRelationAggregateInput
   helpdeskMessages?: Prisma.HelpdeskMessageOrderByRelationAggregateInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: number
   email?: string
+  employeeCode?: string
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
@@ -382,6 +481,15 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   district?: Prisma.StringNullableFilter<"User"> | string | null
   ward?: Prisma.StringNullableFilter<"User"> | string | null
   address?: Prisma.StringNullableFilter<"User"> | string | null
+  workEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  department?: Prisma.StringNullableFilter<"User"> | string | null
+  directManager?: Prisma.StringNullableFilter<"User"> | string | null
+  joinedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  workBranch?: Prisma.StringNullableFilter<"User"> | string | null
+  bankName?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountNumber?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountHolder?: Prisma.StringNullableFilter<"User"> | string | null
+  bankBranch?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   role?: Prisma.StringFilter<"User"> | string
@@ -392,11 +500,15 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   authIdentities?: Prisma.AuthIdentityListRelationFilter
   authSessions?: Prisma.AuthSessionListRelationFilter
   orders?: Prisma.OrderListRelationFilter
+  quotationRequests?: Prisma.QuotationRequestListRelationFilter
+  assignedQuotationRequests?: Prisma.QuotationRequestListRelationFilter
+  quotations?: Prisma.QuotationListRelationFilter
   roleDefinition?: Prisma.XOR<Prisma.RoleNullableScalarRelationFilter, Prisma.RoleWhereInput> | null
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskMessages?: Prisma.HelpdeskMessageListRelationFilter
-}, "id" | "email">
+  helpdeskNotifications?: Prisma.HelpdeskNotificationListRelationFilter
+}, "id" | "email" | "employeeCode">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -411,6 +523,16 @@ export type UserOrderByWithAggregationInput = {
   district?: Prisma.SortOrderInput | Prisma.SortOrder
   ward?: Prisma.SortOrderInput | Prisma.SortOrder
   address?: Prisma.SortOrderInput | Prisma.SortOrder
+  workEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  employeeCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  department?: Prisma.SortOrderInput | Prisma.SortOrder
+  directManager?: Prisma.SortOrderInput | Prisma.SortOrder
+  joinedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  workBranch?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankName?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankBranch?: Prisma.SortOrderInput | Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -441,6 +563,16 @@ export type UserScalarWhereWithAggregatesInput = {
   district?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   ward?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   address?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  workEmail?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  employeeCode?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  department?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  directManager?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  joinedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  workBranch?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  bankName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  bankAccountNumber?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  bankAccountHolder?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  bankBranch?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   emailVerified?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   role?: Prisma.StringWithAggregatesFilter<"User"> | string
@@ -462,6 +594,16 @@ export type UserCreateInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -471,10 +613,14 @@ export type UserCreateInput = {
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -490,6 +636,16 @@ export type UserUncheckedCreateInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -500,9 +656,13 @@ export type UserUncheckedCreateInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUpdateInput = {
@@ -517,6 +677,16 @@ export type UserUpdateInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -526,10 +696,14 @@ export type UserUpdateInput = {
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -545,6 +719,16 @@ export type UserUncheckedUpdateInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -555,9 +739,13 @@ export type UserUncheckedUpdateInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -573,6 +761,16 @@ export type UserCreateManyInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -594,6 +792,16 @@ export type UserUpdateManyMutationInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -615,6 +823,16 @@ export type UserUncheckedUpdateManyInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -637,6 +855,16 @@ export type UserCountOrderByAggregateInput = {
   district?: Prisma.SortOrder
   ward?: Prisma.SortOrder
   address?: Prisma.SortOrder
+  workEmail?: Prisma.SortOrder
+  employeeCode?: Prisma.SortOrder
+  department?: Prisma.SortOrder
+  directManager?: Prisma.SortOrder
+  joinedAt?: Prisma.SortOrder
+  workBranch?: Prisma.SortOrder
+  bankName?: Prisma.SortOrder
+  bankAccountNumber?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranch?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -663,6 +891,16 @@ export type UserMaxOrderByAggregateInput = {
   district?: Prisma.SortOrder
   ward?: Prisma.SortOrder
   address?: Prisma.SortOrder
+  workEmail?: Prisma.SortOrder
+  employeeCode?: Prisma.SortOrder
+  department?: Prisma.SortOrder
+  directManager?: Prisma.SortOrder
+  joinedAt?: Prisma.SortOrder
+  workBranch?: Prisma.SortOrder
+  bankName?: Prisma.SortOrder
+  bankAccountNumber?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranch?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -685,6 +923,16 @@ export type UserMinOrderByAggregateInput = {
   district?: Prisma.SortOrder
   ward?: Prisma.SortOrder
   address?: Prisma.SortOrder
+  workEmail?: Prisma.SortOrder
+  employeeCode?: Prisma.SortOrder
+  department?: Prisma.SortOrder
+  directManager?: Prisma.SortOrder
+  joinedAt?: Prisma.SortOrder
+  workBranch?: Prisma.SortOrder
+  bankName?: Prisma.SortOrder
+  bankAccountNumber?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranch?: Prisma.SortOrder
   emailVerified?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   role?: Prisma.SortOrder
@@ -816,6 +1064,50 @@ export type UserUpdateOneRequiredWithoutAuthSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuthSessionsInput, Prisma.UserUpdateWithoutAuthSessionsInput>, Prisma.UserUncheckedUpdateWithoutAuthSessionsInput>
 }
 
+export type UserCreateNestedOneWithoutQuotationRequestsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutQuotationRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutAssignedQuotationRequestsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutAssignedQuotationRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAssignedQuotationRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutQuotationRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutQuotationRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationRequestsInput
+  upsert?: Prisma.UserUpsertWithoutQuotationRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutQuotationRequestsInput, Prisma.UserUpdateWithoutQuotationRequestsInput>, Prisma.UserUncheckedUpdateWithoutQuotationRequestsInput>
+}
+
+export type UserUpdateOneWithoutAssignedQuotationRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutAssignedQuotationRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAssignedQuotationRequestsInput
+  upsert?: Prisma.UserUpsertWithoutAssignedQuotationRequestsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAssignedQuotationRequestsInput, Prisma.UserUpdateWithoutAssignedQuotationRequestsInput>, Prisma.UserUncheckedUpdateWithoutAssignedQuotationRequestsInput>
+}
+
+export type UserCreateNestedOneWithoutQuotationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationsInput, Prisma.UserUncheckedCreateWithoutQuotationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutQuotationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationsInput, Prisma.UserUncheckedCreateWithoutQuotationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationsInput
+  upsert?: Prisma.UserUpsertWithoutQuotationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutQuotationsInput, Prisma.UserUpdateWithoutQuotationsInput>, Prisma.UserUncheckedUpdateWithoutQuotationsInput>
+}
+
 export type UserCreateNestedOneWithoutHelpdeskTicketsRequestedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutHelpdeskTicketsRequestedInput, Prisma.UserUncheckedCreateWithoutHelpdeskTicketsRequestedInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutHelpdeskTicketsRequestedInput
@@ -864,6 +1156,20 @@ export type UserUpdateOneWithoutHelpdeskMessagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutHelpdeskMessagesInput, Prisma.UserUpdateWithoutHelpdeskMessagesInput>, Prisma.UserUncheckedUpdateWithoutHelpdeskMessagesInput>
 }
 
+export type UserCreateNestedOneWithoutHelpdeskNotificationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedCreateWithoutHelpdeskNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutHelpdeskNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutHelpdeskNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedCreateWithoutHelpdeskNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutHelpdeskNotificationsInput
+  upsert?: Prisma.UserUpsertWithoutHelpdeskNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutHelpdeskNotificationsInput, Prisma.UserUpdateWithoutHelpdeskNotificationsInput>, Prisma.UserUncheckedUpdateWithoutHelpdeskNotificationsInput>
+}
+
 export type UserCreateNestedOneWithoutOrdersInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutOrdersInput, Prisma.UserUncheckedCreateWithoutOrdersInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrdersInput
@@ -892,6 +1198,16 @@ export type UserCreateWithoutRoleDefinitionInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -901,9 +1217,13 @@ export type UserCreateWithoutRoleDefinitionInput = {
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutRoleDefinitionInput = {
@@ -919,6 +1239,16 @@ export type UserUncheckedCreateWithoutRoleDefinitionInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -928,9 +1258,13 @@ export type UserUncheckedCreateWithoutRoleDefinitionInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutRoleDefinitionInput = {
@@ -975,6 +1309,16 @@ export type UserScalarWhereInput = {
   district?: Prisma.StringNullableFilter<"User"> | string | null
   ward?: Prisma.StringNullableFilter<"User"> | string | null
   address?: Prisma.StringNullableFilter<"User"> | string | null
+  workEmail?: Prisma.StringNullableFilter<"User"> | string | null
+  employeeCode?: Prisma.StringNullableFilter<"User"> | string | null
+  department?: Prisma.StringNullableFilter<"User"> | string | null
+  directManager?: Prisma.StringNullableFilter<"User"> | string | null
+  joinedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  workBranch?: Prisma.StringNullableFilter<"User"> | string | null
+  bankName?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountNumber?: Prisma.StringNullableFilter<"User"> | string | null
+  bankAccountHolder?: Prisma.StringNullableFilter<"User"> | string | null
+  bankBranch?: Prisma.StringNullableFilter<"User"> | string | null
   emailVerified?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   role?: Prisma.StringFilter<"User"> | string
@@ -996,6 +1340,16 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1004,10 +1358,14 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   updatedAt?: Date | string
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
@@ -1023,6 +1381,16 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1032,9 +1400,13 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   updatedAt?: Date | string
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutAuthIdentitiesInput = {
@@ -1065,6 +1437,16 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1073,10 +1455,14 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
@@ -1092,6 +1478,16 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1101,9 +1497,13 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserCreateWithoutAuthSessionsInput = {
@@ -1118,6 +1518,16 @@ export type UserCreateWithoutAuthSessionsInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1126,10 +1536,14 @@ export type UserCreateWithoutAuthSessionsInput = {
   updatedAt?: Date | string
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutAuthSessionsInput = {
@@ -1145,6 +1559,16 @@ export type UserUncheckedCreateWithoutAuthSessionsInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1154,9 +1578,13 @@ export type UserUncheckedCreateWithoutAuthSessionsInput = {
   updatedAt?: Date | string
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutAuthSessionsInput = {
@@ -1187,6 +1615,16 @@ export type UserUpdateWithoutAuthSessionsInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1195,10 +1633,14 @@ export type UserUpdateWithoutAuthSessionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthSessionsInput = {
@@ -1214,6 +1656,16 @@ export type UserUncheckedUpdateWithoutAuthSessionsInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1223,9 +1675,547 @@ export type UserUncheckedUpdateWithoutAuthSessionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserCreateWithoutQuotationRequestsInput = {
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
+}
+
+export type UserUncheckedCreateWithoutQuotationRequestsInput = {
+  id?: number
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  roleId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
+}
+
+export type UserCreateOrConnectWithoutQuotationRequestsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutQuotationRequestsInput>
+}
+
+export type UserCreateWithoutAssignedQuotationRequestsInput = {
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
+}
+
+export type UserUncheckedCreateWithoutAssignedQuotationRequestsInput = {
+  id?: number
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  roleId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
+}
+
+export type UserCreateOrConnectWithoutAssignedQuotationRequestsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutAssignedQuotationRequestsInput>
+}
+
+export type UserUpsertWithoutQuotationRequestsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutQuotationRequestsInput, Prisma.UserUncheckedUpdateWithoutQuotationRequestsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutQuotationRequestsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutQuotationRequestsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutQuotationRequestsInput, Prisma.UserUncheckedUpdateWithoutQuotationRequestsInput>
+}
+
+export type UserUpdateWithoutQuotationRequestsInput = {
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUncheckedUpdateWithoutQuotationRequestsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUpsertWithoutAssignedQuotationRequestsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedUpdateWithoutAssignedQuotationRequestsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutAssignedQuotationRequestsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAssignedQuotationRequestsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAssignedQuotationRequestsInput, Prisma.UserUncheckedUpdateWithoutAssignedQuotationRequestsInput>
+}
+
+export type UserUpdateWithoutAssignedQuotationRequestsInput = {
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAssignedQuotationRequestsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserCreateWithoutQuotationsInput = {
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
+}
+
+export type UserUncheckedCreateWithoutQuotationsInput = {
+  id?: number
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  roleId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
+}
+
+export type UserCreateOrConnectWithoutQuotationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationsInput, Prisma.UserUncheckedCreateWithoutQuotationsInput>
+}
+
+export type UserUpsertWithoutQuotationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutQuotationsInput, Prisma.UserUncheckedUpdateWithoutQuotationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationsInput, Prisma.UserUncheckedCreateWithoutQuotationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutQuotationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutQuotationsInput, Prisma.UserUncheckedUpdateWithoutQuotationsInput>
+}
+
+export type UserUpdateWithoutQuotationsInput = {
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUncheckedUpdateWithoutQuotationsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserCreateWithoutHelpdeskTicketsRequestedInput = {
@@ -1240,6 +2230,16 @@ export type UserCreateWithoutHelpdeskTicketsRequestedInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1249,9 +2249,13 @@ export type UserCreateWithoutHelpdeskTicketsRequestedInput = {
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutHelpdeskTicketsRequestedInput = {
@@ -1267,6 +2271,16 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsRequestedInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1277,8 +2291,12 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsRequestedInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutHelpdeskTicketsRequestedInput = {
@@ -1298,6 +2316,16 @@ export type UserCreateWithoutHelpdeskTicketsAssignedInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1307,9 +2335,13 @@ export type UserCreateWithoutHelpdeskTicketsAssignedInput = {
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutHelpdeskTicketsAssignedInput = {
@@ -1325,6 +2357,16 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsAssignedInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1335,8 +2377,12 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsAssignedInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutHelpdeskTicketsAssignedInput = {
@@ -1367,6 +2413,16 @@ export type UserUpdateWithoutHelpdeskTicketsRequestedInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1376,9 +2432,13 @@ export type UserUpdateWithoutHelpdeskTicketsRequestedInput = {
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutHelpdeskTicketsRequestedInput = {
@@ -1394,6 +2454,16 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsRequestedInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1404,8 +2474,12 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsRequestedInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUpsertWithoutHelpdeskTicketsAssignedInput = {
@@ -1431,6 +2505,16 @@ export type UserUpdateWithoutHelpdeskTicketsAssignedInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1440,9 +2524,13 @@ export type UserUpdateWithoutHelpdeskTicketsAssignedInput = {
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutHelpdeskTicketsAssignedInput = {
@@ -1458,6 +2546,16 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsAssignedInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1468,8 +2566,12 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsAssignedInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserCreateWithoutHelpdeskMessagesInput = {
@@ -1484,6 +2586,16 @@ export type UserCreateWithoutHelpdeskMessagesInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1493,9 +2605,13 @@ export type UserCreateWithoutHelpdeskMessagesInput = {
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutHelpdeskMessagesInput = {
@@ -1511,6 +2627,16 @@ export type UserUncheckedCreateWithoutHelpdeskMessagesInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1521,8 +2647,12 @@ export type UserUncheckedCreateWithoutHelpdeskMessagesInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutHelpdeskMessagesInput = {
@@ -1553,6 +2683,16 @@ export type UserUpdateWithoutHelpdeskMessagesInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1562,9 +2702,13 @@ export type UserUpdateWithoutHelpdeskMessagesInput = {
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutHelpdeskMessagesInput = {
@@ -1580,6 +2724,16 @@ export type UserUncheckedUpdateWithoutHelpdeskMessagesInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1590,8 +2744,190 @@ export type UserUncheckedUpdateWithoutHelpdeskMessagesInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserCreateWithoutHelpdeskNotificationsInput = {
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+}
+
+export type UserUncheckedCreateWithoutHelpdeskNotificationsInput = {
+  id?: number
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  roleId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+}
+
+export type UserCreateOrConnectWithoutHelpdeskNotificationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedCreateWithoutHelpdeskNotificationsInput>
+}
+
+export type UserUpsertWithoutHelpdeskNotificationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedUpdateWithoutHelpdeskNotificationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedCreateWithoutHelpdeskNotificationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutHelpdeskNotificationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutHelpdeskNotificationsInput, Prisma.UserUncheckedUpdateWithoutHelpdeskNotificationsInput>
+}
+
+export type UserUpdateWithoutHelpdeskNotificationsInput = {
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+}
+
+export type UserUncheckedUpdateWithoutHelpdeskNotificationsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -1606,6 +2942,16 @@ export type UserCreateWithoutOrdersInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1614,10 +2960,14 @@ export type UserCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
 }
 
 export type UserUncheckedCreateWithoutOrdersInput = {
@@ -1633,6 +2983,16 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1642,9 +3002,13 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
   authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -1675,6 +3039,16 @@ export type UserUpdateWithoutOrdersInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1683,10 +3057,14 @@ export type UserUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -1702,6 +3080,16 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1711,9 +3099,13 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserCreateManyRoleDefinitionInput = {
@@ -1729,6 +3121,16 @@ export type UserCreateManyRoleDefinitionInput = {
   district?: string | null
   ward?: string | null
   address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
   emailVerified?: boolean
   lastLoginAt?: Date | string | null
   role?: string
@@ -1749,6 +3151,16 @@ export type UserUpdateWithoutRoleDefinitionInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1758,9 +3170,13 @@ export type UserUpdateWithoutRoleDefinitionInput = {
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRoleDefinitionInput = {
@@ -1776,6 +3192,16 @@ export type UserUncheckedUpdateWithoutRoleDefinitionInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1785,9 +3211,13 @@ export type UserUncheckedUpdateWithoutRoleDefinitionInput = {
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
   authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutRoleDefinitionInput = {
@@ -1803,6 +3233,16 @@ export type UserUncheckedUpdateManyWithoutRoleDefinitionInput = {
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   role?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1820,18 +3260,26 @@ export type UserCountOutputType = {
   authIdentities: number
   authSessions: number
   orders: number
+  quotationRequests: number
+  assignedQuotationRequests: number
+  quotations: number
   helpdeskTicketsRequested: number
   helpdeskTicketsAssigned: number
   helpdeskMessages: number
+  helpdeskNotifications: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   authIdentities?: boolean | UserCountOutputTypeCountAuthIdentitiesArgs
   authSessions?: boolean | UserCountOutputTypeCountAuthSessionsArgs
   orders?: boolean | UserCountOutputTypeCountOrdersArgs
+  quotationRequests?: boolean | UserCountOutputTypeCountQuotationRequestsArgs
+  assignedQuotationRequests?: boolean | UserCountOutputTypeCountAssignedQuotationRequestsArgs
+  quotations?: boolean | UserCountOutputTypeCountQuotationsArgs
   helpdeskTicketsRequested?: boolean | UserCountOutputTypeCountHelpdeskTicketsRequestedArgs
   helpdeskTicketsAssigned?: boolean | UserCountOutputTypeCountHelpdeskTicketsAssignedArgs
   helpdeskMessages?: boolean | UserCountOutputTypeCountHelpdeskMessagesArgs
+  helpdeskNotifications?: boolean | UserCountOutputTypeCountHelpdeskNotificationsArgs
 }
 
 /**
@@ -1868,6 +3316,27 @@ export type UserCountOutputTypeCountOrdersArgs<ExtArgs extends runtime.Types.Ext
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountQuotationRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuotationRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAssignedQuotationRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuotationRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountQuotationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuotationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountHelpdeskTicketsRequestedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.HelpdeskTicketWhereInput
 }
@@ -1886,6 +3355,13 @@ export type UserCountOutputTypeCountHelpdeskMessagesArgs<ExtArgs extends runtime
   where?: Prisma.HelpdeskMessageWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountHelpdeskNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.HelpdeskNotificationWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1900,6 +3376,16 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   district?: boolean
   ward?: boolean
   address?: boolean
+  workEmail?: boolean
+  employeeCode?: boolean
+  department?: boolean
+  directManager?: boolean
+  joinedAt?: boolean
+  workBranch?: boolean
+  bankName?: boolean
+  bankAccountNumber?: boolean
+  bankAccountHolder?: boolean
+  bankBranch?: boolean
   emailVerified?: boolean
   lastLoginAt?: boolean
   role?: boolean
@@ -1910,10 +3396,14 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   authIdentities?: boolean | Prisma.User$authIdentitiesArgs<ExtArgs>
   authSessions?: boolean | Prisma.User$authSessionsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
+  quotationRequests?: boolean | Prisma.User$quotationRequestsArgs<ExtArgs>
+  assignedQuotationRequests?: boolean | Prisma.User$assignedQuotationRequestsArgs<ExtArgs>
+  quotations?: boolean | Prisma.User$quotationsArgs<ExtArgs>
   roleDefinition?: boolean | Prisma.User$roleDefinitionArgs<ExtArgs>
   helpdeskTicketsRequested?: boolean | Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>
   helpdeskTicketsAssigned?: boolean | Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>
   helpdeskMessages?: boolean | Prisma.User$helpdeskMessagesArgs<ExtArgs>
+  helpdeskNotifications?: boolean | Prisma.User$helpdeskNotificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1930,6 +3420,16 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   district?: boolean
   ward?: boolean
   address?: boolean
+  workEmail?: boolean
+  employeeCode?: boolean
+  department?: boolean
+  directManager?: boolean
+  joinedAt?: boolean
+  workBranch?: boolean
+  bankName?: boolean
+  bankAccountNumber?: boolean
+  bankAccountHolder?: boolean
+  bankBranch?: boolean
   emailVerified?: boolean
   lastLoginAt?: boolean
   role?: boolean
@@ -1953,6 +3453,16 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   district?: boolean
   ward?: boolean
   address?: boolean
+  workEmail?: boolean
+  employeeCode?: boolean
+  department?: boolean
+  directManager?: boolean
+  joinedAt?: boolean
+  workBranch?: boolean
+  bankName?: boolean
+  bankAccountNumber?: boolean
+  bankAccountHolder?: boolean
+  bankBranch?: boolean
   emailVerified?: boolean
   lastLoginAt?: boolean
   role?: boolean
@@ -1976,6 +3486,16 @@ export type UserSelectScalar = {
   district?: boolean
   ward?: boolean
   address?: boolean
+  workEmail?: boolean
+  employeeCode?: boolean
+  department?: boolean
+  directManager?: boolean
+  joinedAt?: boolean
+  workBranch?: boolean
+  bankName?: boolean
+  bankAccountNumber?: boolean
+  bankAccountHolder?: boolean
+  bankBranch?: boolean
   emailVerified?: boolean
   lastLoginAt?: boolean
   role?: boolean
@@ -1985,15 +3505,19 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "fullName" | "avatarUrl" | "phone" | "birthDate" | "gender" | "city" | "district" | "ward" | "address" | "emailVerified" | "lastLoginAt" | "role" | "roleId" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "fullName" | "avatarUrl" | "phone" | "birthDate" | "gender" | "city" | "district" | "ward" | "address" | "workEmail" | "employeeCode" | "department" | "directManager" | "joinedAt" | "workBranch" | "bankName" | "bankAccountNumber" | "bankAccountHolder" | "bankBranch" | "emailVerified" | "lastLoginAt" | "role" | "roleId" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   authIdentities?: boolean | Prisma.User$authIdentitiesArgs<ExtArgs>
   authSessions?: boolean | Prisma.User$authSessionsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
+  quotationRequests?: boolean | Prisma.User$quotationRequestsArgs<ExtArgs>
+  assignedQuotationRequests?: boolean | Prisma.User$assignedQuotationRequestsArgs<ExtArgs>
+  quotations?: boolean | Prisma.User$quotationsArgs<ExtArgs>
   roleDefinition?: boolean | Prisma.User$roleDefinitionArgs<ExtArgs>
   helpdeskTicketsRequested?: boolean | Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>
   helpdeskTicketsAssigned?: boolean | Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>
   helpdeskMessages?: boolean | Prisma.User$helpdeskMessagesArgs<ExtArgs>
+  helpdeskNotifications?: boolean | Prisma.User$helpdeskNotificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2009,10 +3533,14 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     authIdentities: Prisma.$AuthIdentityPayload<ExtArgs>[]
     authSessions: Prisma.$AuthSessionPayload<ExtArgs>[]
     orders: Prisma.$OrderPayload<ExtArgs>[]
+    quotationRequests: Prisma.$QuotationRequestPayload<ExtArgs>[]
+    assignedQuotationRequests: Prisma.$QuotationRequestPayload<ExtArgs>[]
+    quotations: Prisma.$QuotationPayload<ExtArgs>[]
     roleDefinition: Prisma.$RolePayload<ExtArgs> | null
     helpdeskTicketsRequested: Prisma.$HelpdeskTicketPayload<ExtArgs>[]
     helpdeskTicketsAssigned: Prisma.$HelpdeskTicketPayload<ExtArgs>[]
     helpdeskMessages: Prisma.$HelpdeskMessagePayload<ExtArgs>[]
+    helpdeskNotifications: Prisma.$HelpdeskNotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
@@ -2027,6 +3555,16 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     district: string | null
     ward: string | null
     address: string | null
+    workEmail: string | null
+    employeeCode: string | null
+    department: string | null
+    directManager: string | null
+    joinedAt: Date | null
+    workBranch: string | null
+    bankName: string | null
+    bankAccountNumber: string | null
+    bankAccountHolder: string | null
+    bankBranch: string | null
     emailVerified: boolean
     lastLoginAt: Date | null
     role: string
@@ -2431,10 +3969,14 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   authIdentities<T extends Prisma.User$authIdentitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$authIdentitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuthIdentityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   authSessions<T extends Prisma.User$authSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$authSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuthSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.User$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quotationRequests<T extends Prisma.User$quotationRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotationRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  assignedQuotationRequests<T extends Prisma.User$assignedQuotationRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$assignedQuotationRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quotations<T extends Prisma.User$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   roleDefinition<T extends Prisma.User$roleDefinitionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$roleDefinitionArgs<ExtArgs>>): Prisma.Prisma__RoleClient<runtime.Types.Result.GetResult<Prisma.$RolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   helpdeskTicketsRequested<T extends Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   helpdeskTicketsAssigned<T extends Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   helpdeskMessages<T extends Prisma.User$helpdeskMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  helpdeskNotifications<T extends Prisma.User$helpdeskNotificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskNotificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskNotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2476,6 +4018,16 @@ export interface UserFieldRefs {
   readonly district: Prisma.FieldRef<"User", 'String'>
   readonly ward: Prisma.FieldRef<"User", 'String'>
   readonly address: Prisma.FieldRef<"User", 'String'>
+  readonly workEmail: Prisma.FieldRef<"User", 'String'>
+  readonly employeeCode: Prisma.FieldRef<"User", 'String'>
+  readonly department: Prisma.FieldRef<"User", 'String'>
+  readonly directManager: Prisma.FieldRef<"User", 'String'>
+  readonly joinedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly workBranch: Prisma.FieldRef<"User", 'String'>
+  readonly bankName: Prisma.FieldRef<"User", 'String'>
+  readonly bankAccountNumber: Prisma.FieldRef<"User", 'String'>
+  readonly bankAccountHolder: Prisma.FieldRef<"User", 'String'>
+  readonly bankBranch: Prisma.FieldRef<"User", 'String'>
   readonly emailVerified: Prisma.FieldRef<"User", 'Boolean'>
   readonly lastLoginAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly role: Prisma.FieldRef<"User", 'String'>
@@ -2956,6 +4508,78 @@ export type User$ordersArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 }
 
 /**
+ * User.quotationRequests
+ */
+export type User$quotationRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuotationRequest
+   */
+  select?: Prisma.QuotationRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuotationRequest
+   */
+  omit?: Prisma.QuotationRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuotationRequestInclude<ExtArgs> | null
+  where?: Prisma.QuotationRequestWhereInput
+  orderBy?: Prisma.QuotationRequestOrderByWithRelationInput | Prisma.QuotationRequestOrderByWithRelationInput[]
+  cursor?: Prisma.QuotationRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuotationRequestScalarFieldEnum | Prisma.QuotationRequestScalarFieldEnum[]
+}
+
+/**
+ * User.assignedQuotationRequests
+ */
+export type User$assignedQuotationRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuotationRequest
+   */
+  select?: Prisma.QuotationRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuotationRequest
+   */
+  omit?: Prisma.QuotationRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuotationRequestInclude<ExtArgs> | null
+  where?: Prisma.QuotationRequestWhereInput
+  orderBy?: Prisma.QuotationRequestOrderByWithRelationInput | Prisma.QuotationRequestOrderByWithRelationInput[]
+  cursor?: Prisma.QuotationRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuotationRequestScalarFieldEnum | Prisma.QuotationRequestScalarFieldEnum[]
+}
+
+/**
+ * User.quotations
+ */
+export type User$quotationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Quotation
+   */
+  select?: Prisma.QuotationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Quotation
+   */
+  omit?: Prisma.QuotationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuotationInclude<ExtArgs> | null
+  where?: Prisma.QuotationWhereInput
+  orderBy?: Prisma.QuotationOrderByWithRelationInput | Prisma.QuotationOrderByWithRelationInput[]
+  cursor?: Prisma.QuotationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuotationScalarFieldEnum | Prisma.QuotationScalarFieldEnum[]
+}
+
+/**
  * User.roleDefinition
  */
 export type User$roleDefinitionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3044,6 +4668,30 @@ export type User$helpdeskMessagesArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.HelpdeskMessageScalarFieldEnum | Prisma.HelpdeskMessageScalarFieldEnum[]
+}
+
+/**
+ * User.helpdeskNotifications
+ */
+export type User$helpdeskNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the HelpdeskNotification
+   */
+  select?: Prisma.HelpdeskNotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the HelpdeskNotification
+   */
+  omit?: Prisma.HelpdeskNotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.HelpdeskNotificationInclude<ExtArgs> | null
+  where?: Prisma.HelpdeskNotificationWhereInput
+  orderBy?: Prisma.HelpdeskNotificationOrderByWithRelationInput | Prisma.HelpdeskNotificationOrderByWithRelationInput[]
+  cursor?: Prisma.HelpdeskNotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.HelpdeskNotificationScalarFieldEnum | Prisma.HelpdeskNotificationScalarFieldEnum[]
 }
 
 /**

@@ -17,12 +17,17 @@ import { isTrustedBrowserOrigin } from '../config/runtime.config';
 import { AuthService } from './auth.service';
 import {
   ADMIN_REFRESH_COOKIE_NAME,
+  AUTH_TAB_HEADER_NAME,
   CUSTOMER_REFRESH_COOKIE_NAME,
+  getTabScopedRefreshCookieName,
+  normalizeAuthTabId,
 } from './auth.config';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Permissions } from './decorators/permissions.decorator';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { ChangeAdminPasswordDto } from './dto/change-admin-password.dto';
 import { PasswordLoginDto } from './dto/password-login.dto';
+import { UpdateAdminProfileDto } from './dto/update-admin-profile.dto';
 import { UpdateCustomerProfileDto } from './dto/update-customer-profile.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
@@ -45,7 +50,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertTrustedCookieRequest(request);
-    return this.authService.loginWithGoogle(body.credential, response);
+    return this.authService.loginWithGoogle(
+      body.credential,
+      response,
+      this.getAuthTabId(request),
+    );
   }
 
   @Post('admin/login')
@@ -61,6 +70,7 @@ export class AuthController {
       body.username,
       body.password,
       response,
+      this.getAuthTabId(request),
     );
   }
 
@@ -95,6 +105,34 @@ export class AuthController {
     return { user: toPublicAuthenticatedUser(user) };
   }
 
+  @Get('admin/profile')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('admin.access')
+  getAdminProfile(@CurrentUser() user: AuthenticatedUser) {
+    return this.authService.getAdminProfile(user.id);
+  }
+
+  @Patch('admin/profile')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('admin.access')
+  updateAdminProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: UpdateAdminProfileDto,
+  ) {
+    return this.authService.updateAdminProfile(user.id, body);
+  }
+
+  @Patch('admin/profile/password')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('admin.access')
+  @Throttle(AUTH_THROTTLE)
+  changeAdminPassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: ChangeAdminPasswordDto,
+  ) {
+    return this.authService.changeAdminPassword(user.id, body);
+  }
+
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Throttle(REFRESH_THROTTLE)
@@ -103,9 +141,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertTrustedCookieRequest(request);
+    const tabId = this.getAuthTabId(request);
     return this.authService.refreshSession(
-      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME),
+      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME, tabId),
       response,
+      tabId,
     );
   }
 
@@ -117,9 +157,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertTrustedCookieRequest(request);
+    const tabId = this.getAuthTabId(request);
     return this.authService.refreshAdminSession(
-      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME),
+      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME, tabId),
       response,
+      tabId,
     );
   }
 
@@ -131,9 +173,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.assertTrustedCookieRequest(request);
+    const tabId = this.getAuthTabId(request);
     await this.authService.logout(
-      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME),
+      this.getRefreshCookie(request, CUSTOMER_REFRESH_COOKIE_NAME, tabId),
       response,
+      tabId,
     );
   }
 
@@ -145,17 +189,31 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.assertTrustedCookieRequest(request);
+    const tabId = this.getAuthTabId(request);
     await this.authService.logoutAdmin(
-      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME),
+      this.getRefreshCookie(request, ADMIN_REFRESH_COOKIE_NAME, tabId),
       response,
+      tabId,
     );
   }
 
-  private getRefreshCookie(request: Request, cookieName: string) {
+  private getRefreshCookie(
+    request: Request,
+    cookieName: string,
+    tabId: string | null,
+  ) {
     const cookies = request.cookies as Record<string, unknown> | undefined;
-    const refreshToken = cookies?.[cookieName];
+    const refreshToken =
+      cookies?.[getTabScopedRefreshCookieName(cookieName, tabId)];
 
     return typeof refreshToken === 'string' ? refreshToken : undefined;
+  }
+
+  private getAuthTabId(request: Request) {
+    const headerValue = request.headers[AUTH_TAB_HEADER_NAME];
+    return normalizeAuthTabId(
+      Array.isArray(headerValue) ? headerValue[0] : headerValue,
+    );
   }
 
   private assertCustomerUser(user: AuthenticatedUser) {

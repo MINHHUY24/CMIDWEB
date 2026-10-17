@@ -3,6 +3,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
@@ -13,6 +14,11 @@ import {
 } from '../generated/prisma/client';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  WarehouseReservationStatus,
+  type Prisma,
+} from '../generated/prisma/client';
+import { WarehouseService } from '../warehouse/warehouse.service';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -61,11 +67,35 @@ type CheckoutCustomer = {
   email: string;
 };
 
+export type QuotationOrderInput = {
+  quotationId: string;
+  customerId: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  address: string;
+  note?: string | null;
+  subtotal: number;
+  vat: number;
+  shippingFee: number;
+  total: number;
+  items: Array<{
+    productId: number;
+    productName: string;
+    sku: string;
+    unit?: string | null;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly paymentsService: PaymentsService,
+    @Optional() private readonly warehouse?: WarehouseService,
   ) {}
 
   findAll() {
@@ -158,7 +188,26 @@ export class OrdersService {
       ? customer.email.trim().toLocaleLowerCase('en-US')
       : input.customerEmail.trim().toLocaleLowerCase('en-US');
 
-    return this.prisma.order.create({
+    const reservation = this.warehouse
+      ? await this.warehouse.reserve(
+          orderId,
+          items.map((item) => ({
+            sku: item.sku,
+            quantity: item.quantity,
+            unit: productsById.get(item.productId)?.unit,
+          })),
+        )
+      : null;
+    if (
+      reservation &&
+      reservation.status !== WarehouseReservationStatus.RESERVED
+    ) {
+      throw new BadRequestException(
+        reservation.errorMessage ?? 'Kho không thể giữ hàng cho đơn này.',
+      );
+    }
+
+    const order = await this.prisma.order.create({
       data: {
         id: orderId,
         ...(customer ? { customerId: customer.id } : {}),
@@ -172,7 +221,12 @@ export class OrdersService {
         total,
         paymentMethod: input.paymentMethod,
         status,
-        items: { create: items },
+        items: {
+          create: items.map((item) => ({
+            ...item,
+            unit: productsById.get(item.productId)?.unit ?? null,
+          })),
+        },
         statusHistory: {
           create: {
             toStatus: status,
@@ -180,8 +234,144 @@ export class OrdersService {
             note: 'Đơn hàng được tạo từ website.',
           },
         },
+        ...(reservation
+          ? {
+              warehouseReservation: {
+                create: {
+                  requestId: reservation.requestId,
+                  warehouseReservationId:
+                    reservation.warehouseReservationId ?? null,
+                  status: reservation.status,
+                  requestPayload: reservation.payload as Prisma.InputJsonValue,
+                  responsePayload: reservation.payload as Prisma.InputJsonValue,
+                  errorMessage: reservation.errorMessage ?? null,
+                  expiresAt: reservation.expiresAt ?? null,
+                },
+              },
+            }
+          : {}),
       },
       include: orderInclude,
+    });
+    return order;
+  }
+
+  async createOrderFromQuotation(input: QuotationOrderInput, actor: string) {
+    const orderId = createId('CMID');
+    const reservation = this.warehouse
+      ? await this.warehouse.reserve(
+          orderId,
+          input.items.map((item) => ({
+            sku: item.sku,
+            quantity: item.quantity,
+            unit: item.unit,
+          })),
+          `QUOTE-${input.quotationId}`,
+        )
+      : null;
+    if (
+      reservation &&
+      reservation.status !== WarehouseReservationStatus.RESERVED
+    ) {
+      throw new BadRequestException(
+        reservation.errorMessage ?? 'Kho không thể giữ hàng cho báo giá này.',
+      );
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const quotation = await transaction.quotation.findUnique({
+        where: { id: input.quotationId },
+        select: { id: true, status: true, validUntil: true, order: true },
+      });
+      if (!quotation) throw new NotFoundException('Không tìm thấy báo giá.');
+      if (quotation.order) {
+        throw new BadRequestException(
+          'Báo giá này đã được chuyển thành đơn hàng.',
+        );
+      }
+      if (quotation.validUntil.getTime() <= Date.now()) {
+        await transaction.quotation.update({
+          where: { id: quotation.id },
+          data: { status: 'EXPIRED' },
+        });
+        throw new BadRequestException('Báo giá đã hết hiệu lực.');
+      }
+      if (quotation.status !== 'SENT') {
+        throw new BadRequestException(
+          'Báo giá chưa sẵn sàng để khách chấp nhận.',
+        );
+      }
+
+      const order = await transaction.order.create({
+        data: {
+          id: orderId,
+          quotationId: input.quotationId,
+          customerId: input.customerId,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail,
+          customerPhone: input.customerPhone,
+          address: input.address,
+          note: input.note?.trim() || null,
+          subtotal: input.subtotal,
+          vat: input.vat,
+          shippingFee: input.shippingFee,
+          total: input.total,
+          paymentMethod: PaymentMethod.COD,
+          status: OrderStatus.PENDING_CONFIRMATION,
+          items: { create: input.items },
+          statusHistory: {
+            create: {
+              toStatus: OrderStatus.PENDING_CONFIRMATION,
+              actor,
+              note: `Đơn được tạo từ báo giá ${input.quotationId}.`,
+            },
+          },
+          ...(reservation
+            ? {
+                warehouseReservation: {
+                  create: {
+                    requestId: reservation.requestId,
+                    warehouseReservationId:
+                      reservation.warehouseReservationId ?? null,
+                    status: reservation.status,
+                    requestPayload:
+                      reservation.payload as Prisma.InputJsonValue,
+                    responsePayload:
+                      reservation.payload as Prisma.InputJsonValue,
+                    errorMessage: reservation.errorMessage ?? null,
+                    expiresAt: reservation.expiresAt ?? null,
+                  },
+                },
+              }
+            : {}),
+        },
+        include: orderInclude,
+      });
+      await transaction.quotation.update({
+        where: { id: quotation.id },
+        data: {
+          status: 'CONVERTED',
+          acceptedAt: new Date(),
+          history: {
+            create: [
+              {
+                fromStatus: 'SENT',
+                toStatus: 'ACCEPTED',
+                actor,
+                note: 'Khách hàng chấp nhận báo giá.',
+              },
+              {
+                fromStatus: 'ACCEPTED',
+                toStatus: 'CONVERTED',
+                actor,
+                note: `Chuyển thành đơn ${order.id}.`,
+              },
+            ],
+          },
+          request: { update: { status: 'CLOSED' } },
+        },
+      });
+      return order;
     });
   }
 
@@ -209,6 +399,23 @@ export class OrdersService {
       throw new BadRequestException(
         'Đơn không phải COD phải được thanh toán trước khi xử lý hoặc giao hàng.',
       );
+    }
+
+    if (input.status === OrderStatus.CANCELLED && this.warehouse) {
+      await this.warehouse.releaseReservation(
+        order.id,
+        input.note?.trim() || 'Đơn hàng bị hủy.',
+      );
+    }
+    if (input.status === OrderStatus.AWAITING_PICKUP && this.warehouse) {
+      await this.warehouse.requestOutbound({
+        id: order.id,
+        items: order.items.map((item) => ({
+          sku: item.sku,
+          quantity: Number(item.quantity),
+          productName: item.productName,
+        })),
+      });
     }
 
     return this.prisma.order.update({

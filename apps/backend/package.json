@@ -20,6 +20,7 @@
     "news:replace-2026": "tsx scripts/replace-news-2026.ts",
     "projects:replace-2026": "tsx scripts/replace-projects-2026.ts",
     "models:migrate-to-supabase": "tsx scripts/migrate-product-models-to-supabase.ts",
+    "images:migrate-white-to-supabase": "tsx scripts/migrate-white-product-images-to-supabase.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

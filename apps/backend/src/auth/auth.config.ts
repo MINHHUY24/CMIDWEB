@@ -2,8 +2,29 @@ import type { CookieOptions } from 'express';
 
 export const CUSTOMER_REFRESH_COOKIE_NAME = 'cmid_customer_refresh';
 export const ADMIN_REFRESH_COOKIE_NAME = 'cmid_admin_refresh';
+export const AUTH_TAB_HEADER_NAME = 'x-cmid-auth-tab';
 // Kept as an alias for integrations that refer to the customer session.
 export const REFRESH_COOKIE_NAME = CUSTOMER_REFRESH_COOKIE_NAME;
+
+const AUTH_TAB_ID_PATTERN = /^[A-Za-z0-9_-]{12,80}$/;
+
+/**
+ * The tab identifier is deliberately not a credential. It only gives each
+ * browser tab a distinct HttpOnly refresh-cookie name, allowing different
+ * accounts to be used concurrently in separate tabs of the same browser.
+ */
+export function normalizeAuthTabId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const tabId = value.trim();
+  return AUTH_TAB_ID_PATTERN.test(tabId) ? tabId : null;
+}
+
+export function getTabScopedRefreshCookieName(
+  baseCookieName: string,
+  tabId?: string | null,
+) {
+  return tabId ? `${baseCookieName}_${tabId}` : baseCookieName;
+}
 
 type SameSitePolicy = 'lax' | 'strict' | 'none';
 
@@ -131,7 +152,11 @@ export function getRefreshCookieOptions(
     httpOnly: true,
     secure: config.cookieSecure,
     sameSite: config.cookieSameSite,
-    path: '/api/auth',
+    // Realtime API endpoints also need to receive the HttpOnly session cookie.
+    // Keeping it scoped to /api still prevents it from being sent to unrelated
+    // application routes, while allowing authenticated SSE connections such as
+    // /api/admin/helpdesk/events.
+    path: '/api',
     maxAge: config.refreshTokenTtlMilliseconds,
   };
 }

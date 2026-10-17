@@ -88,8 +88,51 @@ enum InquirySource {
   QUOTE
 }
 
+enum QuotationRequestStatus {
+  NEW
+  PROCESSING
+  QUOTED
+  CLOSED
+  CANCELLED
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+enum WarehouseSyncStatus {
+  SUCCESS
+  FAILED
+  STALE
+}
+
+enum WarehouseReservationStatus {
+  PENDING
+  RESERVED
+  RELEASED
+  FAILED
+  UNKNOWN
+}
+
+enum WarehouseOutboundStatus {
+  PENDING
+  REQUESTED
+  ACCEPTED
+  PICKING
+  READY
+  DISPATCHED
+  FAILED
+  UNKNOWN
+}
+
 enum HelpdeskTicketStatus {
   OPEN
+  ACKNOWLEDGED
   IN_PROGRESS
   WAITING_FOR_EMPLOYEE
   RESOLVED
@@ -112,47 +155,73 @@ enum HelpdeskTicketCategory {
   OTHER
 }
 
+enum HelpdeskMessageType {
+  REPLY
+  INTERNAL_NOTE
+}
+
+enum HelpdeskSlaStatus {
+  NORMAL
+  WARNING
+  OVERDUE
+  ACHIEVED
+}
+
 model User {
-  id             Int       @id @default(autoincrement())
-  email          String    @unique
-  passwordHash   String?
-  fullName       String
-  avatarUrl      String?
-  phone          String?
-  birthDate      DateTime? @db.Date @map("birth_date")
-  gender         String?
-  city           String?
-  district       String?
-  ward           String?
-  address        String?
-  emailVerified  Boolean   @default(false)
-  lastLoginAt    DateTime?
-  role           String    @default("CUSTOMER")
-  roleId         String?   @map("role_id")
-  isActive       Boolean   @default(true)
+  id                Int       @id @default(autoincrement())
+  email             String    @unique
+  passwordHash      String?
+  fullName          String
+  avatarUrl         String?
+  phone             String?
+  birthDate         DateTime? @map("birth_date") @db.Date
+  gender            String?
+  city              String?
+  district          String?
+  ward              String?
+  address           String?
+  workEmail         String?   @map("work_email")
+  employeeCode      String?   @unique @map("employee_code")
+  department        String?
+  directManager     String?   @map("direct_manager")
+  joinedAt          DateTime? @map("joined_at") @db.Date
+  workBranch        String?   @map("work_branch")
+  bankName          String?   @map("bank_name")
+  bankAccountNumber String?   @map("bank_account_number")
+  bankAccountHolder String?   @map("bank_account_holder")
+  bankBranch        String?   @map("bank_branch")
+  emailVerified     Boolean   @default(false)
+  lastLoginAt       DateTime?
+  role              String    @default("CUSTOMER")
+  roleId            String?   @map("role_id")
+  isActive          Boolean   @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  authIdentities AuthIdentity[]
-  authSessions   AuthSession[]
-  orders         Order[] @relation("CustomerOrders")
-  roleDefinition Role? @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  helpdeskTicketsRequested HelpdeskTicket[] @relation("HelpdeskTicketRequester")
-  helpdeskTicketsAssigned  HelpdeskTicket[] @relation("HelpdeskTicketAssignee")
+  authIdentities           AuthIdentity[]
+  authSessions             AuthSession[]
+  orders                   Order[]           @relation("CustomerOrders")
+  quotationRequests        QuotationRequest[] @relation("CustomerQuotationRequests")
+  assignedQuotationRequests QuotationRequest[] @relation("QuotationRequestAssignee")
+  quotations               Quotation[]       @relation("CustomerQuotations")
+  roleDefinition           Role?             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  helpdeskTicketsRequested HelpdeskTicket[]  @relation("HelpdeskTicketRequester")
+  helpdeskTicketsAssigned  HelpdeskTicket[]  @relation("HelpdeskTicketAssignee")
   helpdeskMessages         HelpdeskMessage[] @relation("HelpdeskMessageSender")
+  helpdeskNotifications    HelpdeskNotification[] @relation("HelpdeskNotificationRecipient")
 
   @@map("users")
 }
 
 model Role {
-  id          String     @id @default(cuid())
-  code        String     @unique
+  id          String   @id @default(cuid())
+  code        String   @unique
   name        String
   description String?
-  isSystem    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   users       User[]
   permissions RolePermission[]
@@ -205,12 +274,52 @@ model AuditLog {
 }
 
 model SiteSetting {
-  id              Int      @id @default(1)
-  maintenanceMode Boolean  @default(false) @map("maintenance_mode")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id                      Int      @id @default(1)
+  businessName            String   @default("CMID Stone & Interior") @map("business_name")
+  email                   String   @default("info@cmid.vn")
+  phone                   String   @default("1800 6868")
+  address                 String   @default("123 Lê Duẩn, Quận 1, TP. Hồ Chí Minh")
+  weekdayHours            String   @default("08:00 - 17:30") @map("weekday_hours")
+  weekendHours            String   @default("08:00 - 17:00") @map("weekend_hours")
+  freeShippingThreshold   Int      @default(5000000) @map("free_shipping_threshold")
+  defaultVatPercent       Int      @default(10) @map("default_vat_percent")
+  paymentQrTimeoutSeconds Int      @default(300) @map("payment_qr_timeout_seconds")
+  orderNotificationEmail  String   @default("sales@cmid.vn") @map("order_notification_email")
+  maintenanceMode         Boolean  @default(false) @map("maintenance_mode")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
 
   @@map("site_settings")
+}
+
+model Showroom {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  phone     String?
+  email     String?
+  hours     String?
+  mapUrl    String?  @map("map_url")
+  image     String?
+  status    String   @default("ACTIVE")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status, sortOrder])
+  @@map("showrooms")
+}
+
+// Transitional store for admin demo collections that do not yet have a
+// dedicated relational model. It replaces browser localStorage immediately;
+// each collection can be normalized into its own table without data loss.
+model AdminWorkspaceState {
+  id        Int      @id @default(1)
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("admin_workspace_state")
 }
 
 model AuthIdentity {
@@ -265,10 +374,131 @@ model ContactInquiry {
   @@map("contact_inquiries")
 }
 
+// Formal quotation requests are separate from lightweight ContactInquiry
+// leads so product lines, customer ownership and workflow are durable.
+model QuotationRequest {
+  id               String                 @id @default(cuid())
+  code             String                 @unique
+  customerId       Int                    @map("customer_id")
+  customerName     String                 @map("customer_name")
+  customerEmail    String                 @map("customer_email")
+  customerPhone    String                 @map("customer_phone")
+  siteAddress      String                 @map("site_address")
+  note             String?
+  attachmentUrls   Json?                  @map("attachment_urls")
+  status           QuotationRequestStatus @default(NEW)
+  assignedToId     Int?                   @map("assigned_to_id")
+  receivedAt       DateTime?              @map("received_at")
+  cancelledAt      DateTime?              @map("cancelled_at")
+  cancellationNote String?                @map("cancellation_note")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+
+  customer   User  @relation("CustomerQuotationRequests", fields: [customerId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("QuotationRequestAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  items      QuotationRequestItem[]
+  quotations Quotation[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+  @@index([assignedToId, status])
+  @@map("quotation_requests")
+}
+
+model QuotationRequestItem {
+  id          String   @id @default(cuid())
+  requestId   String   @map("request_id")
+  productId   Int      @map("product_id")
+  productName String   @map("product_name")
+  sku         String
+  unit        String?
+  quantity    Decimal  @db.Decimal(15, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  request QuotationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  product Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([requestId])
+  @@index([productId])
+  @@map("quotation_request_items")
+}
+
+model Quotation {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  requestId       String          @map("request_id")
+  customerId      Int             @map("customer_id")
+  status          QuotationStatus @default(DRAFT)
+  subtotal        Decimal         @db.Decimal(15, 0)
+  discount        Decimal         @default(0) @db.Decimal(15, 0)
+  vatPercent      Int             @default(10) @map("vat_percent")
+  vat             Decimal         @default(0) @db.Decimal(15, 0)
+  shippingFee     Decimal         @default(0) @map("shipping_fee") @db.Decimal(15, 0)
+  total           Decimal         @db.Decimal(15, 0)
+  validUntil      DateTime        @map("valid_until")
+  terms           String?
+  note            String?
+  sentAt          DateTime?       @map("sent_at")
+  acceptedAt      DateTime?       @map("accepted_at")
+  rejectedAt      DateTime?       @map("rejected_at")
+  rejectionReason String?         @map("rejection_reason")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  request  QuotationRequest        @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  customer User                    @relation("CustomerQuotations", fields: [customerId], references: [id], onDelete: Restrict)
+  items    QuotationItem[]
+  history  QuotationStatusHistory[]
+  order    Order?                  @relation("QuotationOrder")
+
+  @@index([customerId, createdAt])
+  @@index([requestId, createdAt])
+  @@index([status, validUntil])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id          String   @id @default(cuid())
+  quotationId String   @map("quotation_id")
+  productId   Int      @map("product_id")
+  productName String   @map("product_name")
+  sku         String
+  unit        String?
+  quantity    Decimal  @db.Decimal(15, 2)
+  unitPrice   Decimal  @db.Decimal(15, 0) @map("unit_price")
+  discount    Decimal  @default(0) @db.Decimal(15, 0)
+  lineTotal   Decimal  @db.Decimal(15, 0) @map("line_total")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([quotationId])
+  @@index([productId])
+  @@map("quotation_items")
+}
+
+model QuotationStatusHistory {
+  id          String           @id @default(cuid())
+  quotationId String           @map("quotation_id")
+  fromStatus  QuotationStatus? @map("from_status")
+  toStatus    QuotationStatus  @map("to_status")
+  actor       String
+  note        String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId, createdAt])
+  @@map("quotation_status_history")
+}
+
 model HelpdeskTicket {
   id             String                 @id @default(cuid())
+  number         Int                    @unique @default(autoincrement())
   code           String                 @unique
   subject        String
+  description    String?
   category       HelpdeskTicketCategory @default(OTHER)
   priority       HelpdeskTicketPriority @default(NORMAL)
   status         HelpdeskTicketStatus   @default(OPEN)
@@ -276,35 +506,131 @@ model HelpdeskTicket {
   requesterName  String
   requesterEmail String
   assigneeId     Int?
+  teamId         String?
+  slaDeadline    DateTime?
+  slaStatus      HelpdeskSlaStatus      @default(NORMAL)
   lastMessageAt  DateTime               @default(now())
   resolvedAt     DateTime?
+  closedAt       DateTime?
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
 
-  requester User? @relation("HelpdeskTicketRequester", fields: [requesterId], references: [id], onDelete: SetNull)
-  assignee  User? @relation("HelpdeskTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  messages  HelpdeskMessage[]
+  requester   User?                @relation("HelpdeskTicketRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+  assignee    User?                @relation("HelpdeskTicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  team        HelpdeskTeam?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  messages    HelpdeskMessage[]
+  notifications HelpdeskNotification[]
+  tags        HelpdeskTicketTag[]
+  attachments HelpdeskAttachment[]
 
   @@index([requesterId, updatedAt])
   @@index([assigneeId, status, updatedAt])
   @@index([status, lastMessageAt])
+  @@index([teamId, status, updatedAt])
+  @@index([slaDeadline])
   @@map("helpdesk_tickets")
 }
 
+// Keeps the human-readable ticket sequence independent for each department
+// prefix. `HelpdeskTicket.number` remains the global immutable ordering key.
+model HelpdeskTicketCodeCounter {
+  prefix        String   @id
+  currentNumber Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  @@map("helpdesk_ticket_code_counters")
+}
+
 model HelpdeskMessage {
-  id         String   @id @default(cuid())
+  id         String              @id @default(cuid())
   ticketId   String
   senderId   Int?
   senderName String
+  type       HelpdeskMessageType @default(REPLY)
   content    String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime            @default(now())
 
-  ticket HelpdeskTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  sender User?          @relation("HelpdeskMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  ticket      HelpdeskTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender      User?                @relation("HelpdeskMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  attachments HelpdeskAttachment[]
+  notifications HelpdeskNotification[]
 
   @@index([ticketId, createdAt])
   @@index([senderId])
   @@map("helpdesk_messages")
+}
+
+model HelpdeskNotification {
+  id          String   @id @default(cuid())
+  recipientId Int      @map("recipient_id")
+  ticketId    String   @map("ticket_id")
+  messageId   String   @unique @map("message_id")
+  title       String
+  body        String
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  recipient User            @relation("HelpdeskNotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  ticket    HelpdeskTicket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message   HelpdeskMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([ticketId])
+  @@map("helpdesk_notifications")
+}
+
+model HelpdeskTeam {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tickets HelpdeskTicket[]
+
+  @@map("helpdesk_teams")
+}
+
+model HelpdeskTag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tickets HelpdeskTicketTag[]
+
+  @@map("helpdesk_tags")
+}
+
+model HelpdeskTicketTag {
+  ticketId String
+  tagId    String
+
+  ticket HelpdeskTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  tag    HelpdeskTag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([ticketId, tagId])
+  @@index([tagId])
+  @@map("helpdesk_ticket_tags")
+}
+
+model HelpdeskAttachment {
+  id        String   @id @default(cuid())
+  ticketId  String
+  messageId String?
+  fileName  String
+  fileUrl   String
+  fileType  String?
+  fileSize  Int?
+  createdAt DateTime @default(now())
+
+  ticket  HelpdeskTicket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message HelpdeskMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@index([messageId])
+  @@map("helpdesk_attachments")
 }
 
 model Category {
@@ -371,6 +697,8 @@ model Product {
   images     ProductImage[]
   models3D   Product3DModel[]
   orderItems OrderItem[]
+  quotationRequestItems QuotationRequestItem[]
+  quotationItems        QuotationItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -471,6 +799,7 @@ model NewsArticle {
 model Order {
   id             String        @id
   customerId     Int?          @map("customer_id")
+  quotationId    String?       @unique @map("quotation_id")
   customerName   String
   customerEmail  String
   customerPhone  String
@@ -486,10 +815,13 @@ model Order {
   refundedAmount Decimal       @default(0) @db.Decimal(15, 0)
 
   items               OrderItem[]
-  customer            User? @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: SetNull)
+  customer            User?                @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: SetNull)
+  quotation           Quotation?           @relation("QuotationOrder", fields: [quotationId], references: [id], onDelete: SetNull)
   paymentTransactions PaymentTransaction[]
   refunds             Refund[]
   statusHistory       OrderStatusHistory[]
+  warehouseReservation WarehouseReservation?
+  warehouseOutboundRequest WarehouseOutboundRequest?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -506,8 +838,9 @@ model OrderItem {
   productId   Int
   productName String
   sku         String
+  unit        String?
   unitPrice   Decimal @db.Decimal(15, 0)
-  quantity    Int
+  quantity    Decimal @db.Decimal(15, 2)
   lineTotal   Decimal @db.Decimal(15, 0)
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -575,4 +908,73 @@ model OrderStatusHistory {
 
   @@index([orderId])
   @@map("order_status_history")
+}
+
+// The warehouse remains a separate source of truth. These records persist
+// CMID's requests, responses and last known stock without creating a cross-DB
+// foreign key to the warehouse application.
+model InventorySnapshot {
+  sku               String              @id
+  onHand            Int                 @map("on_hand")
+  available         Int
+  warehouseUpdatedAt DateTime?          @map("warehouse_updated_at")
+  lastSyncedAt      DateTime            @default(now()) @map("last_synced_at")
+  syncStatus        WarehouseSyncStatus @default(SUCCESS) @map("sync_status")
+  lastError         String?             @map("last_error")
+
+  @@index([syncStatus, lastSyncedAt])
+  @@map("inventory_snapshots")
+}
+
+model WarehouseReservation {
+  id                     String                     @id @default(cuid())
+  orderId                String                     @unique @map("order_id")
+  requestId              String                     @unique @map("request_id")
+  warehouseReservationId String?                    @map("warehouse_reservation_id")
+  status                 WarehouseReservationStatus @default(PENDING)
+  requestPayload         Json                       @map("request_payload")
+  responsePayload        Json?                      @map("response_payload")
+  errorMessage           String?                    @map("error_message")
+  expiresAt              DateTime?                  @map("expires_at")
+  createdAt              DateTime                   @default(now()) @map("created_at")
+  updatedAt              DateTime                   @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
+  @@map("warehouse_reservations")
+}
+
+model WarehouseOutboundRequest {
+  id                 String                  @id @default(cuid())
+  orderId            String                  @unique @map("order_id")
+  requestId          String                  @unique @map("request_id")
+  warehouseRequestId String?                 @map("warehouse_request_id")
+  status             WarehouseOutboundStatus @default(PENDING)
+  requestPayload     Json                    @map("request_payload")
+  responsePayload    Json?                   @map("response_payload")
+  errorMessage       String?                 @map("error_message")
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
+  @@map("warehouse_outbound_requests")
+}
+
+model WarehouseIntegrationLog {
+  id          String    @id @default(cuid())
+  operation   String
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id")
+  requestId   String?   @map("request_id")
+  success     Boolean
+  message     String?
+  payload     Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([operation, createdAt])
+  @@index([entityType, entityId])
+  @@map("warehouse_integration_logs")
 }

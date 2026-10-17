@@ -6,6 +6,7 @@ import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { UpdateMaintenanceModeDto } from './dto/update-maintenance-mode.dto';
+import { UpdateSiteSettingsDto } from './dto/update-site-settings.dto';
 import { SiteSettingsService } from './site-settings.service';
 
 @Controller('site-settings')
@@ -14,6 +15,40 @@ export class SiteSettingsController {
     private readonly siteSettings: SiteSettingsService,
     private readonly audit: AuditService,
   ) {}
+
+  @Get()
+  getPublicSettings() {
+    return this.siteSettings.getPublicSettings();
+  }
+
+  @Get('admin')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('settings.manage')
+  getAdminSettings() {
+    return this.siteSettings.getAdminSettings();
+  }
+
+  @Patch()
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('settings.manage')
+  async updateSettings(
+    @Body() body: UpdateSiteSettingsDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    const before = await this.siteSettings.getAdminSettings();
+    const settings = await this.siteSettings.updateSettings(body);
+
+    await this.audit.record(actor, {
+      action: 'settings.update',
+      module: 'Cấu hình',
+      entityType: 'site_settings',
+      entityId: '1',
+      beforeData: before,
+      afterData: settings,
+    });
+
+    return settings;
+  }
 
   @Get('maintenance')
   getMaintenanceMode() {

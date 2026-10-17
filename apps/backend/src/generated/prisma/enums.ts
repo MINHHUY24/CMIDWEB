@@ -125,8 +125,66 @@ export const InquirySource = {
 export type InquirySource = (typeof InquirySource)[keyof typeof InquirySource]
 
 
+export const QuotationRequestStatus = {
+  NEW: 'NEW',
+  PROCESSING: 'PROCESSING',
+  QUOTED: 'QUOTED',
+  CLOSED: 'CLOSED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type QuotationRequestStatus = (typeof QuotationRequestStatus)[keyof typeof QuotationRequestStatus]
+
+
+export const QuotationStatus = {
+  DRAFT: 'DRAFT',
+  SENT: 'SENT',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+  CONVERTED: 'CONVERTED'
+} as const
+
+export type QuotationStatus = (typeof QuotationStatus)[keyof typeof QuotationStatus]
+
+
+export const WarehouseSyncStatus = {
+  SUCCESS: 'SUCCESS',
+  FAILED: 'FAILED',
+  STALE: 'STALE'
+} as const
+
+export type WarehouseSyncStatus = (typeof WarehouseSyncStatus)[keyof typeof WarehouseSyncStatus]
+
+
+export const WarehouseReservationStatus = {
+  PENDING: 'PENDING',
+  RESERVED: 'RESERVED',
+  RELEASED: 'RELEASED',
+  FAILED: 'FAILED',
+  UNKNOWN: 'UNKNOWN'
+} as const
+
+export type WarehouseReservationStatus = (typeof WarehouseReservationStatus)[keyof typeof WarehouseReservationStatus]
+
+
+export const WarehouseOutboundStatus = {
+  PENDING: 'PENDING',
+  REQUESTED: 'REQUESTED',
+  ACCEPTED: 'ACCEPTED',
+  PICKING: 'PICKING',
+  READY: 'READY',
+  DISPATCHED: 'DISPATCHED',
+  FAILED: 'FAILED',
+  UNKNOWN: 'UNKNOWN'
+} as const
+
+export type WarehouseOutboundStatus = (typeof WarehouseOutboundStatus)[keyof typeof WarehouseOutboundStatus]
+
+
 export const HelpdeskTicketStatus = {
   OPEN: 'OPEN',
+  ACKNOWLEDGED: 'ACKNOWLEDGED',
   IN_PROGRESS: 'IN_PROGRESS',
   WAITING_FOR_EMPLOYEE: 'WAITING_FOR_EMPLOYEE',
   RESOLVED: 'RESOLVED',
@@ -156,3 +214,21 @@ export const HelpdeskTicketCategory = {
 } as const
 
 export type HelpdeskTicketCategory = (typeof HelpdeskTicketCategory)[keyof typeof HelpdeskTicketCategory]
+
+
+export const HelpdeskMessageType = {
+  REPLY: 'REPLY',
+  INTERNAL_NOTE: 'INTERNAL_NOTE'
+} as const
+
+export type HelpdeskMessageType = (typeof HelpdeskMessageType)[keyof typeof HelpdeskMessageType]
+
+
+export const HelpdeskSlaStatus = {
+  NORMAL: 'NORMAL',
+  WARNING: 'WARNING',
+  OVERDUE: 'OVERDUE',
+  ACHIEVED: 'ACHIEVED'
+} as const
+
+export type HelpdeskSlaStatus = (typeof HelpdeskSlaStatus)[keyof typeof HelpdeskSlaStatus]
