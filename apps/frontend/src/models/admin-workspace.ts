@@ -74,7 +74,7 @@ export interface AdminOrder {
   vat: number;
   total: number;
   paymentMethod: string;
-  paymentMethodCode?: "BANK_TRANSFER" | "COD" | "MOMO_WALLET" | "MOMO_CARD";
+  paymentMethodCode?: "BANK_TRANSFER" | "COD";
   paymentStatus:
     | "Chưa thanh toán"
     | "Thanh toán thất bại"
@@ -107,7 +107,7 @@ export interface AdminReturn {
   reason: string;
   amount: number;
   status: "Chờ duyệt" | "Đã duyệt" | "Đang hoàn tiền" | "Hoàn tất" | "Từ chối";
-  provider?: "MOMO" | "MANUAL";
+  provider?: "MANUAL";
   providerRefundId?: string | null;
   requestedBy?: string;
   processedBy?: string | null;

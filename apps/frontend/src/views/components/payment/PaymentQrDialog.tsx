@@ -19,7 +19,7 @@ type PaymentQrDialogLabels = {
 }
 
 type PaymentQrDialogProps = {
-  method: 'bank' | 'momo'
+  method: 'bank'
   amount: string
   orderCode: string
   recipientName: string

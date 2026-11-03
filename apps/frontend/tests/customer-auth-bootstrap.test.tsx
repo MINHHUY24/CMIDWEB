@@ -39,7 +39,7 @@ function renderWithCustomerAuth(ui: React.ReactNode) {
   return render(
     <LanguageContext.Provider value={{ language: 'vi', setLanguage: () => {}, content: siteContent.vi }}>
       <UserContext.Provider value={restoringUserContext}>
-        {ui}
+        <CartProvider>{ui}</CartProvider>
       </UserContext.Provider>
     </LanguageContext.Provider>,
   )
@@ -96,11 +96,9 @@ describe('customer auth bootstrap', () => {
   it('keeps the header account link neutral and routed to the account while auth is restoring', () => {
     renderWithCustomerAuth(
       <MemoryRouter>
-        <CartProvider>
-          <SiteSettingsProvider>
-            <SiteHeader />
-          </SiteSettingsProvider>
-        </CartProvider>
+        <SiteSettingsProvider>
+          <SiteHeader />
+        </SiteSettingsProvider>
       </MemoryRouter>,
     )
 

@@ -42,7 +42,7 @@ type ServerOrder = {
   shippingFee: number | string;
   total: number | string;
   refundedAmount: number | string;
-  paymentMethod: "BANK_TRANSFER" | "COD" | "MOMO_WALLET" | "MOMO_CARD";
+  paymentMethod: "BANK_TRANSFER" | "COD";
   paymentStatus: ServerPaymentStatus;
   status: ServerOrderStatus;
   createdAt: string;
@@ -60,7 +60,7 @@ type ServerOrder = {
     amount: number | string;
     reason: string;
     status: ServerRefundStatus;
-    provider: "MOMO" | "MANUAL";
+    provider: "MANUAL";
     providerRefundId: string | null;
     requestedBy: string;
     processedBy: string | null;
@@ -127,8 +127,6 @@ const paymentStatusFromServer: Record<
 const paymentMethodFromServer: Record<ServerOrder["paymentMethod"], string> = {
   BANK_TRANSFER: "Chuyển khoản ngân hàng",
   COD: "Thanh toán khi nhận hàng (COD)",
-  MOMO_WALLET: "Ví MoMo",
-  MOMO_CARD: "Thẻ qua MoMo",
 };
 
 const refundStatusFromServer: Record<
@@ -277,23 +275,6 @@ export async function createCheckoutOrder(input: CreateCheckoutOrderInput) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
-  });
-  return toAdminOrder(order);
-}
-
-export async function createDemoCheckoutOrder(
-  input: Omit<CreateCheckoutOrderInput, "paymentMethod"> & {
-    paymentMethod: ServerOrder["paymentMethod"];
-  },
-) {
-  const order = await apiFetch<ServerOrder>("/orders/demo", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...adminHeaders(true),
-    },
-    body: JSON.stringify(input),
-    skipAuth: true,
   });
   return toAdminOrder(order);
 }

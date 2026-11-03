@@ -28,6 +28,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type For
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { KhungXuong } from '../components/common/KhungXuong'
 import type { AppLanguage, SiteContent } from '../../models/content/site-content'
+import { useCart } from '../../controllers/state/GioHangContext'
 import { useLanguage } from '../../controllers/state/NgonNguContext'
 import { type CustomerProfile, useUser } from '../../controllers/state/NguoiDungContext'
 import type { AdminOrder } from './admin/CoSoDuLieuQuanTri'
@@ -135,6 +136,7 @@ function parseAccountOrderFilter(value: string | null): AccountOrderFilter {
 export function TrangTaiKhoanPage() {
   const { content, language } = useLanguage()
   const { user, profile, isAuthLoading, signOut, updateProfile } = useUser()
+  const { startGuestCart } = useCart()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -274,7 +276,8 @@ export function TrangTaiKhoanPage() {
   ]
 
   function handleSignOut() {
-    signOut()
+    startGuestCart()
+    void signOut()
     navigate('/')
   }
 

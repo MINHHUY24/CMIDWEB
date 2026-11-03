@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { siteContent } from '../src/models/content/site-content'
 import { LanguageContext } from '../src/controllers/state/NgonNguContext'
 import { type CustomerProfile, type UserContextValue, UserContext } from '../src/controllers/state/NguoiDungContext'
+import { CartProvider } from '../src/controllers/state/CartProvider'
 import { TrangTaiKhoanPage } from '../src/views/pages/TrangTaiKhoan'
 
 const orderService = vi.hoisted(() => ({
@@ -48,9 +49,11 @@ function renderAccount(initialEntries = ['/tai-khoan']) {
   return render(
     <LanguageContext.Provider value={{ language: 'vi', setLanguage: () => {}, content: siteContent.vi }}>
       <UserContext.Provider value={userContext}>
-        <MemoryRouter initialEntries={initialEntries}>
-          <TrangTaiKhoanPage />
-        </MemoryRouter>
+        <CartProvider>
+          <MemoryRouter initialEntries={initialEntries}>
+            <TrangTaiKhoanPage />
+          </MemoryRouter>
+        </CartProvider>
       </UserContext.Provider>
     </LanguageContext.Provider>,
   )

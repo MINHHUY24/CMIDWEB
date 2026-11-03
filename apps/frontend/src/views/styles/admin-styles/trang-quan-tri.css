@@ -2255,6 +2255,52 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
   font-size: calc(0.75rem + 2px);
 }
 
+/* The dashboard table shares a row with the recent-products panel on desktop.
+   Its parent is slightly narrower than the generic 900px table minimum, which
+   used to hide the final status column inside the scrollbar-less wrapper. */
+.admin-table--recent-orders {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.admin-table--recent-orders .admin-table__column--order-code { width: 42%; }
+.admin-table--recent-orders .admin-table__column--customer { width: 20%; }
+.admin-table--recent-orders .admin-table__column--total { width: 18%; }
+.admin-table--recent-orders .admin-table__column--status { width: 20%; }
+
+.admin-table--recent-orders .admin-table__cell--order-code > strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-table--recent-orders .admin-table__cell--status {
+  padding-inline: 12px;
+}
+
+.admin-table--recent-orders .admin-status {
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.admin-table--recent-orders .admin-table__row--interactive {
+  cursor: pointer;
+}
+
+.admin-table--recent-orders .admin-table__row--interactive:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--admin-gold);
+  outline-offset: -2px;
+}
+
+@media (max-width: 720px) {
+  .admin-table--recent-orders {
+    min-width: 760px;
+  }
+}
+
 /* Keep all three columns visible inside the narrower report panel. */
 .admin-table--order-products {
   min-width: 0;

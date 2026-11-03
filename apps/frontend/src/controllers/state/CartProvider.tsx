@@ -4,8 +4,10 @@
 /* Hook React quản lý giỏ hàng, callback ổn định và Context value. */
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -17,14 +19,21 @@ import {
   type CartContextValue,
   type CartItem,
 } from "./GioHangContext";
+import { UserContext } from "./NguoiDungContext";
 
-/* Khoá localStorage giúp giỏ hàng còn nguyên sau khi khách tải lại trang. */
-const CART_STORAGE_KEY = "cmid-cart";
+/* Giỏ guest và giỏ từng tài khoản được tách riêng để không lẫn dữ liệu. */
+const LEGACY_CART_STORAGE_KEY = "cmid-cart";
+const GUEST_CART_STORAGE_KEY = "cmid-cart:guest";
+const ACCOUNT_CART_STORAGE_PREFIX = "cmid-cart:account:";
 
-/* Đọc và kiểm tra dữ liệu cũ; dữ liệu hỏng luôn được thay bằng giỏ rỗng. */
-function readStoredCart(): CartItem[] {
+function getAccountCartStorageKey(customerId: string) {
+  return `${ACCOUNT_CART_STORAGE_PREFIX}${encodeURIComponent(customerId)}`;
+}
+
+/* Đọc và kiểm tra dữ liệu đã lưu; dữ liệu hỏng luôn được thay bằng giỏ rỗng. */
+function readStoredCart(storageKey: string): CartItem[] {
   try {
-    const storedCart = window.localStorage.getItem(CART_STORAGE_KEY);
+    const storedCart = window.localStorage.getItem(storageKey);
 
     if (!storedCart) {
       return [];
@@ -43,6 +52,7 @@ function readStoredCart(): CartItem[] {
         "product" in item &&
         "quantity" in item &&
         typeof item.quantity === "number" &&
+        Number.isSafeInteger(item.quantity) &&
         item.quantity > 0,
     );
   } catch {
@@ -50,24 +60,159 @@ function readStoredCart(): CartItem[] {
   }
 }
 
+function persistCart(storageKey: string, items: CartItem[]) {
+  if (items.length === 0) {
+    window.localStorage.removeItem(storageKey);
+    return;
+  }
+
+  window.localStorage.setItem(storageKey, JSON.stringify(items));
+}
+
+/* Gộp guest cart với cart cũ của tài khoản, cộng số lượng nếu trùng sản phẩm. */
+function mergeCartItems(
+  accountItems: CartItem[],
+  guestItems: CartItem[],
+): CartItem[] {
+  const mergedItems = accountItems.map((item) => ({ ...item }));
+
+  for (const guestItem of guestItems) {
+    const matchingItem = mergedItems.find(
+      (item) => item.product.id === guestItem.product.id,
+    );
+
+    if (matchingItem) {
+      matchingItem.quantity += guestItem.quantity;
+    } else {
+      mergedItems.push({ ...guestItem });
+    }
+  }
+
+  return mergedItems;
+}
+
 /* Provider cung cấp giỏ hàng và các thao tác cập nhật cho tất cả View con. */
 export function CartProvider({ children }: { children: ReactNode }) {
+  const customerSession = useContext(UserContext);
   /* State dòng hàng và tên sản phẩm dùng để hiển thị toast thêm vào giỏ. */
-  const [items, setItems] = useState<CartItem[]>(readStoredCart);
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [cartStorageKey, setCartStorageKey] = useState<string | null>(null);
   const [cartToastProductName, setCartToastProductName] = useState<
     string | null
   >(null);
+  const activeCartStorageKeyRef = useRef<string | null>(null);
+  const itemsRef = useRef<CartItem[]>([]);
 
-  /* Lưu lại toàn bộ giỏ mỗi khi người dùng thay đổi số lượng hoặc sản phẩm. */
+  const replaceCartItems = useCallback((nextItems: CartItem[]) => {
+    itemsRef.current = nextItems;
+    setItems(nextItems);
+  }, []);
+
+  const updateCartItems = useCallback(
+    (updater: (currentItems: CartItem[]) => CartItem[]) => {
+      setItems((currentItems) => {
+        const nextItems = updater(currentItems);
+        itemsRef.current = nextItems;
+        return nextItems;
+      });
+    },
+    [],
+  );
+
+  const activateCart = useCallback(
+    (storageKey: string, nextItems: CartItem[]) => {
+      activeCartStorageKeyRef.current = storageKey;
+      setCartStorageKey(storageKey);
+      replaceCartItems(nextItems);
+      setCartToastProductName(null);
+    },
+    [replaceCartItems],
+  );
+
+  /* Làm trống giỏ hiện hành, thường dùng sau khi đơn hàng được tạo thành công. */
+  const clearCart = useCallback(() => {
+    updateCartItems(() => []);
+    setCartToastProductName(null);
+  }, [updateCartItems]);
+
+  /* Kết thúc phiên tài khoản: guest trở lại rỗng nhưng giữ nguyên cart của tài khoản. */
+  const startGuestCart = useCallback(() => {
+    window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+    activateCart(GUEST_CART_STORAGE_KEY, []);
+  }, [activateCart]);
+
+  /* Chuyển giỏ guest sang đúng tài khoản ngay trước khi điều hướng checkout. */
+  const moveGuestCartToAccount = useCallback(
+    (customerId: string) => {
+      const normalizedCustomerId = customerId.trim();
+      if (!normalizedCustomerId) return;
+
+      const accountStorageKey = getAccountCartStorageKey(normalizedCustomerId);
+      const guestItems =
+        activeCartStorageKeyRef.current === GUEST_CART_STORAGE_KEY
+          ? itemsRef.current
+          : readStoredCart(GUEST_CART_STORAGE_KEY);
+      const mergedItems = mergeCartItems(
+        readStoredCart(accountStorageKey),
+        guestItems,
+      );
+
+      window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+      persistCart(accountStorageKey, mergedItems);
+      activateCart(accountStorageKey, mergedItems);
+    },
+    [activateCart],
+  );
+
+  /* Loại dữ liệu giỏ dùng chung từ bản cũ để guest mới luôn bắt đầu rỗng. */
   useEffect(() => {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+    window.localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
+  }, []);
+
+  /* Chọn giỏ theo phiên: guest tạm thời hoặc giỏ riêng của tài khoản. */
+  useEffect(() => {
+    if (customerSession?.isAuthLoading) return;
+
+    const customerId = customerSession?.user?.id ?? null;
+    const nextStorageKey = customerId
+      ? getAccountCartStorageKey(customerId)
+      : GUEST_CART_STORAGE_KEY;
+    const previousStorageKey = activeCartStorageKeyRef.current;
+
+    if (previousStorageKey === nextStorageKey) return;
+
+    if (customerId && previousStorageKey === GUEST_CART_STORAGE_KEY) {
+      moveGuestCartToAccount(customerId);
+      return;
+    }
+
+    if (!customerId && previousStorageKey !== null) {
+      /* Logout không xoá giỏ tài khoản; chỉ khởi tạo guest cart rỗng. */
+      startGuestCart();
+      return;
+    }
+
+    activateCart(nextStorageKey, readStoredCart(nextStorageKey));
+  }, [
+    activateCart,
+    customerSession?.isAuthLoading,
+    customerSession?.user?.id,
+    moveGuestCartToAccount,
+    startGuestCart,
+  ]);
+
+  /* Lưu lại giỏ hiện hành sau khi đã xác định guest hay tài khoản sở hữu nó. */
+  useEffect(() => {
+    if (!cartStorageKey) return;
+
+    persistCart(cartStorageKey, items);
+  }, [cartStorageKey, items]);
 
   /* Thêm sản phẩm mới hoặc cộng dồn số lượng nếu nó đã có trong giỏ. */
   const addItem = useCallback((product: Product, quantity = 1) => {
     const safeQuantity = Math.max(1, Math.floor(quantity));
 
-    setItems((currentItems) => {
+    updateCartItems((currentItems) => {
       const currentItem = currentItems.find(
         (item) => item.product.id === product.id,
       );
@@ -83,7 +228,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
     });
     setCartToastProductName(product.name);
-  }, []);
+  }, [updateCartItems]);
 
   /* Đóng toast sau khi View đã thông báo sản phẩm vừa được thêm. */
   const dismissCartToast = useCallback(() => {
@@ -92,7 +237,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   /* Cập nhật số lượng; số lượng không dương đồng nghĩa xoá dòng hàng đó. */
   const updateQuantity = useCallback((productId: number, quantity: number) => {
-    setItems((currentItems) =>
+    updateCartItems((currentItems) =>
       currentItems.flatMap((item) => {
         if (item.product.id !== productId) {
           return [item];
@@ -103,19 +248,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
           : [];
       }),
     );
-  }, []);
+  }, [updateCartItems]);
 
   /* Xoá một sản phẩm cụ thể khỏi giỏ. */
   const removeItem = useCallback((productId: number) => {
-    setItems((currentItems) =>
+    updateCartItems((currentItems) =>
       currentItems.filter((item) => item.product.id !== productId),
     );
-  }, []);
-
-  /* Làm trống giỏ, thường dùng sau khi đơn hàng được tạo thành công. */
-  const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
+  }, [updateCartItems]);
 
   /* Tính tổng số lượng/tạm tính và memo hoá Context value để giảm render lại. */
   const value = useMemo<CartContextValue>(
@@ -133,6 +273,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       removeItem,
       clearCart,
+      startGuestCart,
+      moveGuestCartToAccount,
     }),
     [
       addItem,
@@ -140,7 +282,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clearCart,
       dismissCartToast,
       items,
+      moveGuestCartToAccount,
       removeItem,
+      startGuestCart,
       updateQuantity,
     ],
   );

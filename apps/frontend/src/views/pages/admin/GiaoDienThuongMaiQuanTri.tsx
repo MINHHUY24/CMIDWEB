@@ -20,7 +20,13 @@ import {
   UsersThreeIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { KhungXuong } from "../../components/common/KhungXuong";
 import type { Product, ProductStatus, SaleType } from "../../../models/product";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -101,6 +107,7 @@ export interface AdminDashboardViewProps {
   database: AdminDatabase;
   isLoading: boolean;
   onNavigate: (view: AdminView) => void;
+  onOpenOrder: (orderId: string) => void;
 }
 
 export interface AdminProductsListViewProps {
@@ -128,7 +135,9 @@ export interface AdminOrdersViewProps {
   database: AdminDatabase;
   isLoading: boolean;
   errorMessage: string | null;
+  selectedOrderId: string | null;
   onRetry: () => void;
+  onCloseOrderDetail: () => void;
   onStatusChange: (
     orderId: string,
     status: AdminOrder["status"],
@@ -156,6 +165,7 @@ export function AdminDashboardView({
   database,
   isLoading,
   onNavigate,
+  onOpenOrder,
 }: AdminDashboardViewProps) {
   const [dashboardRevenuePeriod, setDashboardRevenuePeriod] = useState<6 | 12>(
     6,
@@ -277,27 +287,47 @@ export function AdminDashboardView({
       <div className="admin-dashboard-grid">
         <AdminPanel title="Đơn hàng gần đây" className="admin-table-panel">
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-table--recent-orders">
+              <colgroup>
+                <col className="admin-table__column--order-code" />
+                <col className="admin-table__column--customer" />
+                <col className="admin-table__column--total" />
+                <col className="admin-table__column--status" />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Mã đơn</th>
+                  <th className="admin-table__cell--order-code">Mã đơn</th>
                   <th>Khách hàng</th>
                   <th>Tổng giá trị</th>
-                  <th className="admin-table__cell--center">Trạng thái</th>
+                  <th className="admin-table__cell--center admin-table__cell--status">
+                    Trạng thái
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {database.orders.slice(0, 5).map((order) => (
-                  <tr key={order.id}>
-                    <td>
-                      <strong>{order.id}</strong>
+                  <tr
+                    className="admin-table__row--interactive"
+                    key={order.id}
+                    tabIndex={0}
+                    onClick={() => onOpenOrder(order.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onOpenOrder(order.id);
+                      }
+                    }}
+                    aria-label={`Xem chi tiết đơn ${order.id}`}
+                  >
+                    <td className="admin-table__cell--order-code">
+                      <strong title={order.id}>{order.id}</strong>
                       <small>{formatDate(order.createdAt)}</small>
                     </td>
                     <td>{order.customer}</td>
                     <td className="admin-table__price">
                       {formatCurrency(order.total)}
                     </td>
-                    <td className="admin-table__cell--center">
+                    <td className="admin-table__cell--center admin-table__cell--status">
                       <AdminStatus>{order.status}</AdminStatus>
                     </td>
                   </tr>
@@ -1023,7 +1053,9 @@ export function AdminOrdersView({
   database,
   isLoading,
   errorMessage,
+  selectedOrderId,
   onRetry,
+  onCloseOrderDetail,
   onStatusChange,
   onMarkPaid,
   onCreateRefund,
@@ -1035,6 +1067,17 @@ export function AdminOrdersView({
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    if (!selectedOrderId) return;
+    const order = database.orders.find((item) => item.id === selectedOrderId);
+    if (order) setSelectedOrder(order);
+  }, [database.orders, selectedOrderId]);
+
+  function closeOrderDetail() {
+    setSelectedOrder(null);
+    onCloseOrderDetail();
+  }
 
   const filteredOrders = useMemo(() => {
     const query = normalize(search);
@@ -1316,7 +1359,7 @@ export function AdminOrdersView({
       {selectedOrder ? (
         <OrderDetailDialog
           order={selectedOrder}
-          onClose={() => setSelectedOrder(null)}
+          onClose={closeOrderDetail}
           onStatusChange={(status) => updateStatus(selectedOrder.id, status)}
           onMarkPaid={() => markPaid(selectedOrder.id)}
           onCreateRefund={(amount, reason) =>
@@ -2045,8 +2088,10 @@ function OrderDetailDialog({
         >
           <header>
             <div>
-              <h2 id="admin-order-detail-title">Chi tiết đơn {order.id}</h2>
-              <p>Được tạo lúc {formatDateTime(order.createdAt)}</p>
+              <h2 id="admin-order-detail-title">Thông tin chi tiết đơn hàng</h2>
+              <p>
+                {order.id} · Được tạo lúc {formatDateTime(order.createdAt)}
+              </p>
             </div>
             <button type="button" onClick={onClose} aria-label="Đóng chi tiết">
               <XIcon size={19} />
@@ -2155,7 +2200,6 @@ function OrderDetailDialog({
                     ...allowedRefundTransitions[refund.status],
                   ].map((status) => ({ value: status, label: status }));
                   const isManualMutable =
-                    refund.provider === "MANUAL" &&
                     allowedRefundTransitions[refund.status].length > 0;
                   return (
                     <article key={refund.id}>
@@ -2163,9 +2207,7 @@ function OrderDetailDialog({
                         <strong>{formatCurrency(refund.amount)}</strong>
                         <span>{refund.reason}</span>
                         <small>
-                          {refund.provider === "MOMO"
-                            ? "MoMo"
-                            : "Xử lý thủ công"}{" "}
+                          Xử lý thủ công{" "}
                           · {formatDateTime(refund.createdAt)}
                         </small>
                         {refund.processedBy ? (
@@ -2242,8 +2284,7 @@ function OrderDetailDialog({
                       required
                     />
                     <small>
-                      MoMo được gửi tự động; COD/chuyển khoản cần xác nhận thủ
-                      công.
+                      COD/chuyển khoản cần xác nhận thủ công.
                     </small>
                   </label>
                 </div>

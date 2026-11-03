@@ -26,6 +26,7 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const isAccountPage = pathname === '/tai-khoan'
+  const isCartPage = pathname === '/gio-hang'
   const isProductDetailPage = /^\/products\/[^/]+$/.test(pathname)
   const isHeroPage = heroPagePaths.has(pathname) || isProductDetailPage
   const shellClassName = [
@@ -33,6 +34,7 @@ export function AppLayout() {
     'app-shell--site',
     isHomePage ? 'app-shell--home' : '',
     isAccountPage ? 'app-shell--account' : '',
+    isCartPage ? 'app-shell--cart' : '',
     isHeroPage ? 'app-shell--hero' : '',
     isProductDetailPage ? 'app-shell--product-detail' : '',
   ]

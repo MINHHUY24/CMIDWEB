@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { TrangThaiPhienDangNhap } from "../components/common/TrangThaiPhienDangNhap";
+import { useCart } from "../../controllers/state/GioHangContext";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 import { useUser } from "../../controllers/state/NguoiDungContext";
 
@@ -18,6 +19,7 @@ export function TrangDangNhapPage() {
   /* Đọc session và xác định địa chỉ quay về an toàn với fallback tài khoản. */
   const { content } = useLanguage();
   const { user, isAuthLoading, isSigningIn, signInWithGoogle } = useUser();
+  const { moveGuestCartToAccount } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,8 @@ export function TrangDangNhapPage() {
     setError(null);
 
     try {
-      await signInWithGoogle();
+      const authenticatedUser = await signInWithGoogle();
+      moveGuestCartToAccount(authenticatedUser.id);
       navigate(destination, { replace: true });
     } catch (caughtError) {
       setError(

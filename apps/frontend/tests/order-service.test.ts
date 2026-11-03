@@ -171,26 +171,4 @@ describe('order service', () => {
     expect(JSON.parse(String(request.body))).toEqual({ status: 'RETURNED' })
   })
 
-  it('creates mock MoMo orders through the protected demo API', async () => {
-    const { service, fetchMock } = await setup(serverOrder)
-
-    await service.createDemoCheckoutOrder({
-      customerName: 'Nguyễn Văn A',
-      customerEmail: 'a@example.com',
-      customerPhone: '0909000000',
-      address: 'TP. Hồ Chí Minh',
-      paymentMethod: 'MOMO_WALLET',
-      items: [{ productId: 7, quantity: 1 }],
-    })
-
-    const request = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example/api/orders/demo')
-    expect(request.method).toBe('POST')
-    expect(request.headers).toEqual(expect.objectContaining({
-      'X-CMID-Demo-Admin': 'true',
-    }))
-    expect(JSON.parse(String(request.body))).toMatchObject({
-      paymentMethod: 'MOMO_WALLET',
-    })
-  })
 })

@@ -285,6 +285,10 @@ function AuthenticatedAdmin({
     () => parseProductId(searchParams.get("product")),
     [searchParams],
   );
+  const requestedOrderId = useMemo(() => {
+    const value = searchParams.get("order")?.trim();
+    return value || null;
+  }, [searchParams]);
   const editorProduct = useMemo(
     () =>
       requestedProductId === null
@@ -448,9 +452,33 @@ function AuthenticatedAdmin({
       nextSearchParams.set("view", view);
     }
     if (view !== "product-editor") nextSearchParams.delete("product");
+    if (view !== "orders") nextSearchParams.delete("order");
     setSearchParams(
       nextSearchParams,
       restoreProductsScroll ? { state: { restoreScroll: true } } : undefined,
+    );
+  }
+
+  function openOrderDetail(orderId: string) {
+    if (!canAccessAdminView(session.permissions, "orders")) return;
+    setEditingProduct(undefined);
+    setSearchParams((current) => {
+      const nextSearchParams = new URLSearchParams(current);
+      nextSearchParams.set("view", "orders");
+      nextSearchParams.set("order", orderId);
+      nextSearchParams.delete("product");
+      return nextSearchParams;
+    });
+  }
+
+  function closeOrderDetail() {
+    setSearchParams(
+      (current) => {
+        const nextSearchParams = new URLSearchParams(current);
+        nextSearchParams.delete("order");
+        return nextSearchParams;
+      },
+      { replace: true },
     );
   }
 
@@ -460,6 +488,7 @@ function AuthenticatedAdmin({
     nextSearchParams.set("view", "helpdesk");
     nextSearchParams.set("ticket", ticketId);
     nextSearchParams.delete("product");
+    nextSearchParams.delete("order");
     setEditingProduct(undefined);
     setSearchParams(nextSearchParams);
   }
@@ -544,11 +573,7 @@ function AuthenticatedAdmin({
       isAdminDemoEnabled,
     );
     applyServerOrder(updatedOrder);
-    setToast(
-      updatedOrder.paymentMethodCode?.startsWith("MOMO")
-        ? `Đã gửi yêu cầu hoàn tiền MoMo cho đơn ${orderId}.`
-        : `Đã tạo yêu cầu hoàn tiền cho đơn ${orderId}.`,
-    );
+    setToast(`Đã tạo yêu cầu hoàn tiền cho đơn ${orderId}.`);
     return updatedOrder;
   }
 
@@ -633,6 +658,7 @@ function AuthenticatedAdmin({
             database={database}
             isLoading={isLoading || ordersLoading}
             onNavigate={navigate}
+            onOpenOrder={openOrderDetail}
           />
         ) : null}
 
@@ -693,7 +719,9 @@ function AuthenticatedAdmin({
             database={database}
             isLoading={ordersLoading}
             errorMessage={ordersError}
+            selectedOrderId={requestedOrderId}
             onRetry={() => void refreshOrders()}
+            onCloseOrderDetail={closeOrderDetail}
             onStatusChange={changeOrderStatus}
             onMarkPaid={markOrderPaid}
             onCreateRefund={refundOrder}

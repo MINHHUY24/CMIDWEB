@@ -23,6 +23,8 @@ export interface CartContextValue {
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   clearCart: () => void;
+  startGuestCart: () => void;
+  moveGuestCartToAccount: (customerId: string) => void;
 }
 
 /* Context mặc định là null để phát hiện trường hợp quên bọc CartProvider. */
