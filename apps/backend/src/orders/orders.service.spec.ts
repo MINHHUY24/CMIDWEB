@@ -5,8 +5,8 @@ import {
   PaymentStatus,
   RefundStatus,
 } from '../generated/prisma/client';
-import type { PaymentsService } from '../payments/payments.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { PromotionsService } from '../promotions/promotions.service';
 import { OrdersService } from './orders.service';
 
 type PrismaMock = {
@@ -17,7 +17,6 @@ type PrismaMock = {
     create: jest.Mock;
     update: jest.Mock;
   };
-  paymentTransaction: { findFirst: jest.Mock };
   refund: {
     create: jest.Mock;
     findUnique: jest.Mock;
@@ -40,7 +39,6 @@ function createPrismaMock() {
       create: jest.fn(),
       update: jest.fn(),
     },
-    paymentTransaction: { findFirst: jest.fn() },
     refund: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -59,12 +57,6 @@ function createPrismaMock() {
   return { prisma, transaction };
 }
 
-function createPaymentsMock() {
-  return {
-    refundMomoPayment: jest.fn(),
-  };
-}
-
 function orderRecord(overrides: Record<string, unknown> = {}) {
   return {
     id: 'CMID-TEST',
@@ -80,12 +72,14 @@ function orderRecord(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createService(prisma: PrismaMock, payments = createPaymentsMock()) {
+function createService(
+  prisma: PrismaMock,
+  promotions?: Pick<PromotionsService, 'apply'>,
+) {
   return {
-    payments,
     service: new OrdersService(
       prisma as unknown as PrismaService,
-      payments as unknown as PaymentsService,
+      promotions as PromotionsService | undefined,
     ),
   };
 }
@@ -150,7 +144,6 @@ describe('OrdersService workflow', () => {
         paymentMethod: 'COD',
         items: [{ productId: 7, quantity: 1 }],
       },
-      false,
       { id: 17, email: 'Owner@Example.com' },
     );
 
@@ -161,6 +154,54 @@ describe('OrdersService workflow', () => {
     expect(input.data).toMatchObject({
       customerId: 17,
       customerEmail: 'owner@example.com',
+    });
+  });
+
+  it('recalculates the order total on the server when a promotion is applied', async () => {
+    const { prisma } = createPrismaMock();
+    const promotions = {
+      apply: jest.fn().mockResolvedValue({
+        code: 'CMIDNEW',
+        name: 'Ưu đãi thành viên mới',
+        type: 'PERCENT',
+        discount: 10_000,
+      }),
+    };
+    const { service } = createService(prisma, promotions);
+    prisma.product.findMany.mockResolvedValue([
+      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+    ]);
+    prisma.order.create.mockImplementation((input: unknown) => input);
+
+    await service.createCheckoutOrder({
+      customerName: 'Khách hàng',
+      customerEmail: 'khach@example.com',
+      customerPhone: '0909000000',
+      address: 'TP. Hồ Chí Minh',
+      promotionCode: 'cmidnew',
+      paymentMethod: 'COD',
+      items: [{ productId: 7, quantity: 2 }],
+    });
+
+    expect(promotions.apply).toHaveBeenCalledWith(
+      'cmidnew',
+      200_000,
+      undefined,
+    );
+    const createCalls = prisma.order.create.mock.calls as unknown[][];
+    const input = createCalls[0][0] as {
+      data: {
+        discount: number;
+        promotionCode: string | null;
+        vat: number;
+        total: number;
+      };
+    };
+    expect(input.data).toMatchObject({
+      discount: 10_000,
+      promotionCode: 'CMIDNEW',
+      vat: 19_000,
+      total: 209_000,
     });
   });
 
@@ -189,23 +230,6 @@ describe('OrdersService workflow', () => {
         },
       }),
     );
-  });
-
-  it('rejects direct public creation of an unverified MoMo order', async () => {
-    const { prisma } = createPrismaMock();
-    const { service } = createService(prisma);
-
-    await expect(
-      service.createCheckoutOrder({
-        customerName: 'Khách hàng',
-        customerEmail: 'khach@example.com',
-        customerPhone: '0909000000',
-        address: 'TP. Hồ Chí Minh',
-        paymentMethod: 'MOMO_WALLET',
-        items: [{ productId: 7, quantity: 1 }],
-      }),
-    ).rejects.toThrow('Đơn MoMo phải được khởi tạo qua API thanh toán MoMo.');
-    expect(prisma.product.findMany).not.toHaveBeenCalled();
   });
 
   it('converts one sent quotation into an immutable linked COD order', async () => {
@@ -499,27 +523,5 @@ describe('OrdersService workflow', () => {
       fromStatus: OrderStatus.COMPLETED,
       toStatus: OrderStatus.RETURNED,
     });
-  });
-
-  it('does not allow manual completion of an unconfirmed MoMo refund', async () => {
-    const { prisma } = createPrismaMock();
-    const { service } = createService(prisma);
-    prisma.refund.findUnique.mockResolvedValue({
-      id: 'REF-MOMO',
-      orderId: 'CMID-TEST',
-      provider: 'MOMO',
-      providerResponse: JSON.stringify({ resultCode: 42 }),
-      status: RefundStatus.PROCESSING,
-      order: orderRecord(),
-    });
-
-    await expect(
-      service.updateRefundStatus(
-        'REF-MOMO',
-        RefundStatus.COMPLETED,
-        'admin@example.com',
-      ),
-    ).rejects.toThrow('phản hồi thành công từ cổng thanh toán');
-    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

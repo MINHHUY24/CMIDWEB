@@ -79,16 +79,13 @@ export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 export const PaymentMethod = {
   BANK_TRANSFER: 'BANK_TRANSFER',
-  COD: 'COD',
-  MOMO_WALLET: 'MOMO_WALLET',
-  MOMO_CARD: 'MOMO_CARD'
+  COD: 'COD'
 } as const
 
 export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 
 export const PaymentProvider = {
-  MOMO: 'MOMO',
   MANUAL: 'MANUAL'
 } as const
 

@@ -7,5 +7,6 @@ import { AdminWorkspaceService } from './admin-workspace.service';
   imports: [AuthModule],
   controllers: [AdminWorkspaceController],
   providers: [AdminWorkspaceService],
+  exports: [AdminWorkspaceService],
 })
 export class AdminWorkspaceModule {}

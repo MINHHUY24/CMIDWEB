@@ -1,5 +1,4 @@
 import {
-  BadGatewayException,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -12,8 +11,8 @@ import {
   PaymentStatus,
   RefundStatus,
 } from '../generated/prisma/client';
-import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PromotionsService } from '../promotions/promotions.service';
 import {
   WarehouseReservationStatus,
   type Prisma,
@@ -94,7 +93,7 @@ export type QuotationOrderInput = {
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly paymentsService: PaymentsService,
+    @Optional() private readonly promotions?: PromotionsService,
     @Optional() private readonly warehouse?: WarehouseService,
   ) {}
 
@@ -124,18 +123,8 @@ export class OrdersService {
 
   async createCheckoutOrder(
     input: CreateCheckoutOrderDto,
-    allowUnverifiedMomo = false,
     customer?: CheckoutCustomer,
   ) {
-    const isMomo =
-      input.paymentMethod === PaymentMethod.MOMO_WALLET ||
-      input.paymentMethod === PaymentMethod.MOMO_CARD;
-    if (isMomo && !allowUnverifiedMomo) {
-      throw new BadRequestException(
-        'Đơn MoMo phải được khởi tạo qua API thanh toán MoMo.',
-      );
-    }
-
     const requestedItems = combineItems(input.items);
     const productIds = [...requestedItems.keys()];
     const products = await this.prisma.product.findMany({
@@ -177,8 +166,13 @@ export class OrdersService {
       };
     });
     const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
-    const vat = Math.round(subtotal * 0.1);
-    const total = subtotal + vat;
+    const promotion = input.promotionCode?.trim()
+      ? await this.getPromotion(input.promotionCode, subtotal, customer)
+      : null;
+    const discount = promotion?.discount ?? 0;
+    const taxableSubtotal = subtotal - discount;
+    const vat = Math.round(taxableSubtotal * 0.1);
+    const total = taxableSubtotal + vat;
     const status =
       input.paymentMethod === 'COD'
         ? OrderStatus.PENDING_CONFIRMATION
@@ -217,6 +211,8 @@ export class OrdersService {
         address: input.address.trim(),
         note: input.note?.trim() || null,
         subtotal,
+        discount,
+        promotionCode: promotion?.code ?? null,
         vat,
         total,
         paymentMethod: input.paymentMethod,
@@ -254,6 +250,18 @@ export class OrdersService {
       include: orderInclude,
     });
     return order;
+  }
+
+  private async getPromotion(
+    code: string,
+    subtotal: number,
+    customer?: CheckoutCustomer,
+  ) {
+    if (!this.promotions) {
+      throw new BadRequestException('Không thể kiểm tra mã giảm giá lúc này.');
+    }
+
+    return this.promotions.apply(code, subtotal, customer);
   }
 
   async createOrderFromQuotation(input: QuotationOrderInput, actor: string) {
@@ -439,18 +447,8 @@ export class OrdersService {
     id: string,
     status: 'PAID' | 'FAILED',
     actor: string,
-    allowProviderOverride = false,
   ) {
     const order = await this.getOrder(id);
-    if (
-      !allowProviderOverride &&
-      order.paymentMethod !== PaymentMethod.BANK_TRANSFER &&
-      order.paymentMethod !== PaymentMethod.COD
-    ) {
-      throw new BadRequestException(
-        'Trạng thái thanh toán MoMo chỉ được cập nhật bằng phản hồi từ MoMo.',
-      );
-    }
     if (
       order.paymentStatus === PaymentStatus.REFUNDED ||
       order.paymentStatus === PaymentStatus.PARTIALLY_REFUNDED
@@ -533,79 +531,20 @@ export class OrdersService {
       );
     }
 
-    const isMomo =
-      order.paymentMethod === PaymentMethod.MOMO_WALLET ||
-      order.paymentMethod === PaymentMethod.MOMO_CARD;
-    const originalPayment = isMomo
-      ? await this.prisma.paymentTransaction.findFirst({
-          where: { orderId: order.id, status: PaymentStatus.PAID },
-          orderBy: { createdAt: 'desc' },
-        })
-      : null;
-
-    if (isMomo && !originalPayment?.providerTransactionId) {
-      throw new BadRequestException(
-        'Không tìm thấy mã giao dịch MoMo thành công để hoàn tiền.',
-      );
-    }
-
     const refundId = createId('REF');
-    const requestId = createId(isMomo ? 'MOMO-REF' : 'MANUAL-REF');
-    const refund = await this.prisma.refund.create({
+    const requestId = createId('MANUAL-REF');
+    await this.prisma.refund.create({
       data: {
         id: refundId,
         orderId: order.id,
         amount: input.amount,
         reason: input.reason.trim(),
-        provider: isMomo ? 'MOMO' : 'MANUAL',
+        provider: 'MANUAL',
         providerRequestId: requestId,
-        status: isMomo ? RefundStatus.PROCESSING : RefundStatus.PENDING,
+        status: RefundStatus.PENDING,
         requestedBy: actor,
       },
     });
-
-    if (!isMomo || !originalPayment?.providerTransactionId) {
-      return this.getOrder(order.id);
-    }
-
-    let result: Awaited<ReturnType<PaymentsService['refundMomoPayment']>>;
-    try {
-      result = await this.paymentsService.refundMomoPayment({
-        refundId,
-        requestId,
-        originalTransactionId: originalPayment.providerTransactionId,
-        amount: input.amount,
-        description: input.reason.trim(),
-      });
-    } catch (error) {
-      await this.prisma.refund.update({
-        where: { id: refund.id },
-        data: {
-          status: RefundStatus.REJECTED,
-          providerResponse:
-            error instanceof Error ? error.message : 'MoMo refund failed',
-          processedBy: actor,
-          processedAt: new Date(),
-        },
-      });
-      if (error instanceof BadGatewayException) throw error;
-      throw new BadGatewayException(
-        'Không thể hoàn tiền qua MoMo. Vui lòng kiểm tra giao dịch và thử lại.',
-      );
-    }
-
-    // Once MoMo reports success the refund must never be downgraded to
-    // REJECTED. If a later database write fails, it stays PROCESSING so an
-    // administrator can safely reconcile it from the stored provider result.
-    await this.prisma.refund.update({
-      where: { id: refund.id },
-      data: {
-        providerRefundId: result.providerRefundId,
-        providerResponse: result.providerResponse,
-        processedBy: actor,
-      },
-    });
-    await this.completeRefund(refund.id, actor);
     return this.getOrder(order.id);
   }
 
@@ -618,17 +557,6 @@ export class OrdersService {
       throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền.');
     }
     if (refund.status === status) return this.getOrder(refund.orderId);
-    if (refund.provider === 'MOMO') {
-      const providerSucceeded =
-        refund.status === RefundStatus.PROCESSING &&
-        status === RefundStatus.COMPLETED &&
-        hasSuccessfulMomoResponse(refund.providerResponse);
-      if (!providerSucceeded) {
-        throw new BadRequestException(
-          'Hoàn tiền MoMo chỉ có thể đối soát hoàn tất sau phản hồi thành công từ cổng thanh toán.',
-        );
-      }
-    }
     if (!allowedRefundTransitions[refund.status].includes(status)) {
       throw new BadRequestException(
         `Không thể chuyển hoàn tiền từ ${refund.status} sang ${status}.`,
@@ -751,14 +679,4 @@ function getStatusAfterFullRefund(status: OrderStatus): OrderStatus {
   }
 
   return OrderStatus.CANCELLED;
-}
-
-function hasSuccessfulMomoResponse(value: string | null): boolean {
-  if (!value) return false;
-  try {
-    const response = JSON.parse(value) as { resultCode?: unknown };
-    return Number(response.resultCode) === 0;
-  } catch {
-    return false;
-  }
 }

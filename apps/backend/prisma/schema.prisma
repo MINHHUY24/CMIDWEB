@@ -58,12 +58,9 @@ enum PaymentStatus {
 enum PaymentMethod {
   BANK_TRANSFER
   COD
-  MOMO_WALLET
-  MOMO_CARD
 }
 
 enum PaymentProvider {
-  MOMO
   MANUAL
 }
 
@@ -806,6 +803,8 @@ model Order {
   address        String
   note           String?
   subtotal       Decimal       @db.Decimal(15, 0)
+  discount       Decimal       @default(0) @db.Decimal(15, 0)
+  promotionCode  String?       @map("promotion_code")
   vat            Decimal       @db.Decimal(15, 0)
   shippingFee    Decimal       @default(0) @db.Decimal(15, 0)
   total          Decimal       @db.Decimal(15, 0)

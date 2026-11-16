@@ -50,8 +50,13 @@ export class CreateCheckoutOrderDto {
   @MaxLength(1_000)
   note?: string;
 
-  @IsIn(['BANK_TRANSFER', 'COD', 'MOMO_WALLET', 'MOMO_CARD'])
-  paymentMethod!: 'BANK_TRANSFER' | 'COD' | 'MOMO_WALLET' | 'MOMO_CARD';
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  promotionCode?: string;
+
+  @IsIn(['BANK_TRANSFER', 'COD'])
+  paymentMethod!: 'BANK_TRANSFER' | 'COD';
 
   @ValidateNested({ each: true })
   @Type(() => CheckoutOrderItemDto)

@@ -40,7 +40,7 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     this.assertCustomerUser(user);
-    return this.ordersService.createCheckoutOrder(body, false, user);
+    return this.ordersService.createCheckoutOrder(body, user);
   }
 
   @Get('me')
@@ -154,7 +154,7 @@ export class OrdersController {
     @Body() body: CreateCheckoutOrderDto,
   ) {
     this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.createCheckoutOrder(body, true);
+    return this.ordersService.createCheckoutOrder(body);
   }
 
   @Patch('demo/:id/status')
@@ -178,7 +178,6 @@ export class OrdersController {
       id,
       body.status,
       'CMID Admin (demo)',
-      true,
     );
   }
 

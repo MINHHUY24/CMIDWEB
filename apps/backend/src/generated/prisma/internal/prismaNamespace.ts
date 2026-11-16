@@ -3978,6 +3978,8 @@ export const OrderScalarFieldEnum = {
   address: 'address',
   note: 'note',
   subtotal: 'subtotal',
+  discount: 'discount',
+  promotionCode: 'promotionCode',
   vat: 'vat',
   shippingFee: 'shippingFee',
   total: 'total',
