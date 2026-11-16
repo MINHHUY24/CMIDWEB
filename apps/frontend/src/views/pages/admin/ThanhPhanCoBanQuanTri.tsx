@@ -541,9 +541,12 @@ export interface AdminFieldConfig {
     | "password"
     | "textarea"
     | "select"
+    | "date"
+    | "promotionAudience"
     | "image"
     | "checkbox"
     | "permissions";
+  customerOptions?: Array<{ value: string; label: string }>;
   required?: boolean;
   requiredOnCreate?: boolean;
   placeholder?: string;
@@ -561,6 +564,67 @@ export interface AdminFieldConfig {
   options?: Array<{ value: string; label: string }>;
   helper?: string;
   readOnly?: boolean;
+}
+
+function formatAdminDate(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
+function parseAdminDate(value: string) {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const date = new Date(`${year}-${month}-${day}T12:00:00`);
+  return Number.isNaN(date.getTime()) || date.getDate() !== Number(day) || date.getMonth() + 1 !== Number(month)
+    ? null
+    : `${year}-${month}-${day}`;
+}
+
+function AdminPromotionAudienceField({
+  field,
+  initialAudience,
+  initialCustomerEmail,
+}: {
+  field: AdminFieldConfig;
+  initialAudience: string;
+  initialCustomerEmail: string;
+}) {
+  const [audience, setAudience] = useState(initialAudience);
+  const [search, setSearch] = useState("");
+  const [customerEmail, setCustomerEmail] = useState(initialCustomerEmail);
+  const customers = (field.customerOptions ?? []).filter((customer) =>
+    customer.label.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")),
+  );
+
+  return (
+    <fieldset className="admin-field admin-field--promotion-audience">
+      <legend>{field.label}</legend>
+      <div className="admin-promotion-audience__options">
+        {[
+          ["NEW_CUSTOMERS", "Toàn bộ khách hàng mới"],
+          ["ALL_CUSTOMERS", "Toàn bộ khách hàng"],
+          ["SPECIFIC_CUSTOMERS", "Chọn riêng khách hàng"],
+        ].map(([value, label]) => (
+          <label key={value}>
+            <input name={field.key} type="radio" value={value} checked={audience === value} onChange={() => setAudience(value)} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+      {audience === "SPECIFIC_CUSTOMERS" ? (
+        <div className="admin-promotion-audience__customers">
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm tên hoặc email khách hàng" />
+          <input name={`${field.key}CustomerEmail`} type="hidden" value={customerEmail} />
+          <div role="listbox" aria-label="Khách hàng nhận ưu đãi">
+            {customers.map((customer) => (
+              <button key={customer.value} className={customerEmail === customer.value ? "is-selected" : ""} type="button" onClick={() => setCustomerEmail(customer.value)}>{customer.label}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </fieldset>
+  );
 }
 
 function AdminPasswordInput({
@@ -842,22 +906,38 @@ export function AdminCollectionManager({
         ),
     };
 
-    fields.forEach((field) => {
-      if (field.type === "image") return;
+    for (const field of fields) {
+      if (field.type === "image") continue;
+      if (field.type === "promotionAudience") {
+        next[field.key] = formData.get(field.key) || "ALL_CUSTOMERS";
+        next.specificCustomerEmail = String(
+          formData.get(`${field.key}CustomerEmail`) ?? "",
+        );
+        continue;
+      }
       if (field.type === "checkbox") {
         next[field.key] = formData.get(field.key) === "on";
-        return;
+        continue;
       }
       if (field.type === "permissions") {
         next[field.key] = formData.getAll(field.key).map(String);
-        return;
+        continue;
       }
       const rawValue = String(formData.get(field.key) ?? "");
       const value = field.suffix
         ? `${rawValue.trim().split("@")[0]}${field.suffix}`
         : rawValue;
+      if (field.type === "date") {
+        const parsed = parseAdminDate(value);
+        if (!parsed) {
+          setEditorError(`${field.label} phải theo định dạng ngày/tháng/năm.`);
+          return;
+        }
+        next[field.key] = parsed;
+        continue;
+      }
       next[field.key] = field.type === "number" ? Number(value) : value;
-    });
+    }
 
     const missingImage = fields.find(
       (field) => field.type === "image" && field.required && !next[field.key],
@@ -1082,6 +1162,9 @@ export function AdminCollectionManager({
                         </label>
                       );
                     }
+                    if (field.type === "promotionAudience") {
+                      return <AdminPromotionAudienceField key={field.key} field={field} initialAudience={String(initialValue || "ALL_CUSTOMERS")} initialCustomerEmail={String(editing?.specificCustomerEmail ?? "")} />;
+                    }
                     if (field.type === "permissions") {
                       const rawPermissions = editing?.[field.key];
                       const selected = new Set(
@@ -1198,9 +1281,10 @@ export function AdminCollectionManager({
                         ) : (
                           <input
                             name={field.key}
-                            type={field.type ?? "text"}
-                            defaultValue={initialValue}
-                            placeholder={field.placeholder}
+                            type={field.type === "date" ? "text" : field.type ?? "text"}
+                            defaultValue={field.type === "date" ? formatAdminDate(String(initialValue ?? "")) : initialValue}
+                            placeholder={field.type === "date" ? "dd/mm/yyyy" : field.placeholder}
+                            inputMode={field.type === "date" ? "numeric" : undefined}
                             required={
                               field.required ||
                               (field.requiredOnCreate && !editing)

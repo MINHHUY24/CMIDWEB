@@ -33,6 +33,7 @@ import { useLanguage } from '../../controllers/state/NgonNguContext'
 import { type CustomerProfile, useUser } from '../../controllers/state/NguoiDungContext'
 import type { AdminOrder } from './admin/CoSoDuLieuQuanTri'
 import { getCustomerOrders } from '../../services/order.service'
+import { getAccountPromotions, type AccountPromotion } from '../../services/promotion.service'
 import { formatCurrency } from '../utils/formatCurrency'
 
 type AccountSection = 'overview' | 'information' | 'orders' | 'gifts'
@@ -153,6 +154,10 @@ export function TrangTaiKhoanPage() {
   const [isOrdersLoading, setIsOrdersLoading] = useState(false)
   const [hasOrdersLoadError, setHasOrdersLoadError] = useState(false)
   const [ordersReloadKey, setOrdersReloadKey] = useState(0)
+  const [gifts, setGifts] = useState<AccountPromotion[]>([])
+  const [isGiftsLoading, setIsGiftsLoading] = useState(false)
+  const [hasGiftsLoadError, setHasGiftsLoadError] = useState(false)
+  const [giftsReloadKey, setGiftsReloadKey] = useState(0)
   const customerId = user?.id
 
   const provinceOptions = useMemo(
@@ -254,6 +259,39 @@ export function TrangTaiKhoanPage() {
       isCurrent = false
     }
   }, [customerId, ordersReloadKey])
+
+  useEffect(() => {
+    if (!customerId) return undefined
+
+    let isCurrent = true
+    void Promise.resolve()
+      .then(() => {
+        if (!isCurrent) return null
+        setIsGiftsLoading(true)
+        setHasGiftsLoadError(false)
+        return getAccountPromotions()
+      })
+      .then((nextGifts) => {
+        if (isCurrent && nextGifts) {
+          setGifts(nextGifts)
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setGifts([])
+          setHasGiftsLoadError(true)
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsGiftsLoading(false)
+        }
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [customerId, giftsReloadKey])
 
   if (isAuthLoading) {
     return <AccountSessionSkeleton label={content.auth.restoringSession} />
@@ -484,7 +522,7 @@ export function TrangTaiKhoanPage() {
                       <span className="account-metrics__icon" aria-hidden="true"><GiftIcon size={24} weight="thin" /></span>
                       <span>
                         <small>{content.auth.giftCount}</small>
-                        <strong>0</strong>
+                        <strong>{gifts.length}</strong>
                       </span>
                     </article>
                     <article>
@@ -691,13 +729,93 @@ export function TrangTaiKhoanPage() {
                 />
               ) : null}
               {activeSection === 'gifts' ? (
-                <AccountEmpty icon={<GiftIcon size={34} weight="thin" />} title={content.auth.giftsTitle} description={content.auth.giftsDescription} />
+                <AccountGiftsState
+                  gifts={gifts}
+                  isLoading={isGiftsLoading}
+                  hasError={hasGiftsLoadError}
+                  language={language}
+                  title={content.auth.giftsTitle}
+                  copy={content.auth}
+                  onRetry={() => setGiftsReloadKey((currentKey) => currentKey + 1)}
+                />
               ) : null}
             </div>
           </section>
         </div>
       </div>
     </main>
+  )
+}
+
+function AccountGiftsState({
+  gifts,
+  isLoading,
+  hasError,
+  language,
+  title,
+  copy,
+  onRetry,
+}: {
+  gifts: AccountPromotion[]
+  isLoading: boolean
+  hasError: boolean
+  language: AppLanguage
+  title: string
+  copy: Pick<
+    SiteContent['auth'],
+    'giftsLoading' | 'giftsLoadError' | 'giftsRetry' | 'giftsEmpty' | 'giftExpires' | 'giftMinimumOrder'
+  >
+  onRetry: () => void
+}) {
+  if (isLoading) {
+    return (
+      <section className="account-gifts" aria-busy="true" aria-live="polite">
+        <h1>{title}</h1>
+        <p className="account-gifts__status">{copy.giftsLoading}</p>
+      </section>
+    )
+  }
+
+  if (hasError) {
+    return (
+      <section className="account-gifts">
+        <h1>{title}</h1>
+        <p className="account-gifts__status account-gifts__status--error" role="alert">{copy.giftsLoadError}</p>
+        <button className="button button--outline" type="button" onClick={onRetry}>{copy.giftsRetry}</button>
+      </section>
+    )
+  }
+
+  if (!gifts.length) {
+    return <AccountEmpty icon={<GiftIcon size={34} weight="thin" />} title={title} description={copy.giftsEmpty} />
+  }
+
+  return (
+    <section className="account-gifts">
+      <h1>{title}</h1>
+      <div className="account-gifts__list">
+        {gifts.map((gift) => {
+          const expiresAt = new Date(`${gift.endAt}T12:00:00`)
+          const expiresLabel = Number.isNaN(expiresAt.getTime())
+            ? gift.endAt
+            : new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(expiresAt)
+          const isExpired = gift.message.includes('hết hạn') || gift.message.includes('expired')
+
+          return (
+            <article key={gift.code} className={gift.isEligible ? 'account-gift-card account-gift-card--available' : 'account-gift-card'}>
+              <div>
+                <span className="account-gift-card__code">{gift.code}</span>
+                <h2>{gift.name}</h2>
+              </div>
+              <strong>{gift.type === 'PERCENT' ? `${gift.value}%` : formatCurrency(gift.value, language)}</strong>
+              <p>{copy.giftMinimumOrder(formatCurrency(gift.minimumOrder, language))}</p>
+              <small>{copy.giftExpires(expiresLabel)}</small>
+              <em className={isExpired ? 'account-gift-card__reason account-gift-card__reason--expired' : 'account-gift-card__reason'}>{gift.message}</em>
+            </article>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 

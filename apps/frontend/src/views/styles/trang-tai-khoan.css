@@ -611,6 +611,108 @@
   font-size: calc(0.75rem + 2px);
 }
 
+.account-gifts {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  max-width: var(--account-content-width);
+  box-sizing: border-box;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 0;
+  padding: 28px;
+  border: 1px solid var(--cmid-palette-rgb-189-143-73-alpha-25p);
+  border-radius: 16px;
+  color: var(--site-text, var(--cmid-palette-332f2a));
+  background: var(--cmid-palette-rgb-255-253-249-alpha-84p);
+  box-shadow: 0 18px 40px var(--cmid-palette-rgb-91-61-25-alpha-8p);
+}
+
+.account-gifts h1 {
+  margin: 0;
+  color: var(--site-heading, var(--cmid-palette-302a24));
+  font-size: calc(1.35rem + 2px);
+  font-weight: 650;
+}
+
+.account-gifts__status {
+  margin: 8px 0 0;
+  color: var(--site-muted, var(--cmid-palette-746b61));
+  font-size: calc(0.84rem + 2px);
+  line-height: 1.5;
+}
+
+.account-gifts__status--error,
+.account-gift-card__reason--expired {
+  color: var(--cmid-palette-b55d4b);
+}
+
+.account-gifts > .button {
+  margin-top: 16px;
+}
+
+.account-gifts__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.account-gift-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  padding: 18px;
+  border: 1px solid var(--cmid-palette-e8e1d7);
+  border-radius: 12px;
+  color: var(--site-muted, var(--cmid-palette-746b61));
+  background: color-mix(in srgb, var(--cmid-palette-f1efea) 58%, transparent);
+}
+
+.account-gift-card--available {
+  border-color: color-mix(in srgb, var(--cmid-palette-397a4c) 45%, var(--cmid-palette-e8e1d7));
+  background: color-mix(in srgb, var(--cmid-palette-397a4c) 8%, var(--cmid-palette-fffefa));
+}
+
+.account-gift-card__code {
+  color: var(--site-gold, var(--cmid-palette-956b2f));
+  font-size: calc(0.69rem + 2px);
+  font-weight: 750;
+  letter-spacing: 0.06em;
+}
+
+.account-gift-card h2 {
+  margin: 5px 0 0;
+  color: var(--site-heading, var(--cmid-palette-302a24));
+  font-size: calc(0.9rem + 2px);
+  line-height: 1.35;
+}
+
+.account-gift-card > strong {
+  align-self: start;
+  color: var(--site-gold, var(--cmid-palette-956b2f));
+  font-size: calc(1rem + 2px);
+}
+
+.account-gift-card p,
+.account-gift-card small,
+.account-gift-card em {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: calc(0.72rem + 2px);
+  font-style: normal;
+  line-height: 1.45;
+}
+
+.account-gift-card small {
+  color: var(--site-muted, var(--cmid-palette-746b61));
+}
+
+.account-gift-card__reason {
+  color: var(--cmid-palette-857d73);
+}
+
 .account-empty-state--full {
   height: 100%;
   min-height: 420px;
@@ -1820,6 +1922,10 @@ html[data-theme='dark'] .account-nav__item--active:hover {
 
   .account-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-gifts__list {
+    grid-template-columns: 1fr;
   }
 
   .account-orders--full {

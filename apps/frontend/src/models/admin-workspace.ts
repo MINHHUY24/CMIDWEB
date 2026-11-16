@@ -153,7 +153,10 @@ export interface AdminGift {
   type: "PERCENT" | "FIXED" | "GIFT";
   value: number;
   minimumOrder: number;
-  expiresAt: string;
+  startAt: string;
+  endAt: string;
+  audience: "NEW_CUSTOMERS" | "ALL_CUSTOMERS" | "SPECIFIC_CUSTOMERS";
+  specificCustomerEmail?: string;
   status: "ACTIVE" | "INACTIVE";
 }
 

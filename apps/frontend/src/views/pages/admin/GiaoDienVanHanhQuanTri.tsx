@@ -591,7 +591,8 @@ export function AdminOperationalView({
                 ? `${String(row.value)}%`
                 : formatCurrency(Number(row.value)),
           },
-          { key: "expiresAt", label: "Hết hạn" },
+          { key: "startAt", label: "Ngày bắt đầu" },
+          { key: "endAt", label: "Ngày kết thúc" },
           {
             key: "status",
             label: "Trạng thái",
@@ -614,11 +615,16 @@ export function AdminOperationalView({
           { key: "value", label: "Giá trị", type: "number" },
           { key: "minimumOrder", label: "Đơn tối thiểu", type: "number" },
           {
-            key: "expiresAt",
-            label: "Ngày hết hạn",
-            type: "text",
-            placeholder: "YYYY-MM-DD",
+            key: "audience",
+            label: "Đối tượng áp dụng",
+            type: "promotionAudience",
+            customerOptions: database.customers.map((customer) => ({
+              value: customer.email,
+              label: `${customer.name} · ${customer.email}`,
+            })),
           },
+          { key: "startAt", label: "Ngày bắt đầu", type: "date", required: true },
+          { key: "endAt", label: "Ngày kết thúc", type: "date", required: true },
           {
             key: "status",
             label: "Trạng thái",
@@ -627,6 +633,12 @@ export function AdminOperationalView({
           },
         ]}
         onSave={(record) => {
+          if (record.audience === "SPECIFIC_CUSTOMERS" && !record.specificCustomerEmail) {
+            throw new Error("Vui lòng chọn khách hàng nhận ưu đãi.");
+          }
+          if (String(record.endAt) < String(record.startAt)) {
+            throw new Error("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.");
+          }
           upsertRecord("gifts", record, "Ưu đãi");
           complete("Đã lưu chương trình ưu đãi.");
         }}

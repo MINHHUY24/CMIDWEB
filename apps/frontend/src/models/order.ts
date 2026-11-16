@@ -9,15 +9,18 @@ export function getProductPrice(price: string | null): number {
 }
 
 /* Tính các thành phần đơn hàng hiện hành từ giá trị tạm tính. */
-export function getOrderCosts(subtotal: number) {
+export function getOrderCosts(subtotal: number, discount = 0) {
   /* Chính sách hiện tại miễn phí giao hàng và áp dụng VAT 10%. */
   const delivery = 0
-  const vat = Math.round(subtotal * 0.1)
+  const appliedDiscount = Math.min(subtotal, Math.max(0, Math.round(discount)))
+  const taxableSubtotal = subtotal - appliedDiscount
+  const vat = Math.round(taxableSubtotal * 0.1)
 
   /* Trả object đã tách từng loại chi phí để View hiển thị minh bạch. */
   return {
     delivery,
+    discount: appliedDiscount,
     vat,
-    total: subtotal + delivery + vat,
+    total: taxableSubtotal + delivery + vat,
   }
 }

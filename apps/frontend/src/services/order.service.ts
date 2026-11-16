@@ -38,6 +38,8 @@ type ServerOrder = {
   address: string;
   note: string | null;
   subtotal: number | string;
+  discount: number | string;
+  promotionCode: string | null;
   vat: number | string;
   shippingFee: number | string;
   total: number | string;
@@ -83,6 +85,7 @@ export type CreateCheckoutOrderInput = {
   customerPhone: string;
   address: string;
   note?: string;
+  promotionCode?: string;
   paymentMethod: "BANK_TRANSFER" | "COD";
   items: Array<{ productId: number; quantity: number }>;
 };

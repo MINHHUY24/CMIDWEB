@@ -2712,6 +2712,64 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
   line-height: 1.4;
 }
 
+.admin-field--promotion-audience {
+  margin: 0;
+  border: 0;
+}
+
+.admin-field--promotion-audience legend {
+  padding: 0;
+  font: inherit;
+}
+
+.admin-promotion-audience__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.admin-promotion-audience__options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.admin-promotion-audience__options input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--admin-gold);
+}
+
+.admin-promotion-audience__customers {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-promotion-audience__customers > div {
+  display: grid;
+  max-height: 138px;
+  overflow: auto;
+  border: 1px solid var(--cmid-palette-ddd5c9);
+  border-radius: 5px;
+}
+
+.admin-promotion-audience__customers button {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--cmid-palette-eee8df);
+  color: var(--cmid-palette-4d4841);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: calc(0.69rem + 2px);
+  cursor: pointer;
+}
+
+.admin-promotion-audience__customers button:last-child { border-bottom: 0; }
+.admin-promotion-audience__customers button.is-selected { color: var(--cmid-palette-fff); background: var(--admin-gold); }
+
 .admin-field__action {
   justify-self: start;
   display: inline-flex;

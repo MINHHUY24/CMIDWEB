@@ -270,7 +270,9 @@ const seedDatabase: AdminDatabase = {
       type: "PERCENT",
       value: 5,
       minimumOrder: 3000000,
-      expiresAt: "2026-12-31",
+      startAt: "2026-01-01",
+      endAt: "2026-12-31",
+      audience: "NEW_CUSTOMERS",
       status: "ACTIVE",
     },
     {
@@ -280,7 +282,9 @@ const seedDatabase: AdminDatabase = {
       type: "FIXED",
       value: 500000,
       minimumOrder: 10000000,
-      expiresAt: "2026-10-31",
+      startAt: "2026-01-01",
+      endAt: "2026-10-31",
+      audience: "ALL_CUSTOMERS",
       status: "ACTIVE",
     },
   ],
@@ -626,9 +630,20 @@ export function mutateAdminDatabase(
 
 function normalizeAdminDatabase(parsed: Partial<AdminDatabase>): AdminDatabase {
   const seed = cloneSeed();
+  const gifts = (parsed.gifts ?? seed.gifts).map((gift) => {
+    const legacyGift = gift as typeof gift & { expiresAt?: string };
+    return {
+      ...gift,
+      startAt: gift.startAt || "2026-01-01",
+      endAt: gift.endAt || legacyGift.expiresAt || "2026-12-31",
+      audience: gift.audience || "ALL_CUSTOMERS",
+      specificCustomerEmail: gift.specificCustomerEmail || "",
+    };
+  });
   return {
     ...seed,
     ...parsed,
+    gifts,
     settings: { ...seed.settings, ...(parsed.settings ?? {}) },
   };
 }

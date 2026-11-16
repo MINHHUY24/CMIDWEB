@@ -15,7 +15,6 @@ import { useUser } from '../../controllers/state/NguoiDungContext'
 import { useSiteSettings } from '../../controllers/state/ThongTinWebsiteContext'
 import { createCheckoutOrder, updateAdminPaymentStatus } from '../../services/order.service'
 import { formatCurrency } from '../utils/formatCurrency'
-import { getOrderCosts, getProductPrice } from '../../models/order'
 import { getPaymentErrorMessage } from './TrangThanhToan.helpers'
 
 type PaymentMethod = 'bank' | 'cod'
@@ -80,7 +79,10 @@ function normalizeSearchText(value: string) {
 }
 
 function compareAdministrativeLabels(left: string, right: string) {
-  return left.localeCompare(right, 'vi', { numeric: true, sensitivity: 'base' })
+  return left.localeCompare(right, 'vi', {
+    numeric: true,
+    sensitivity: 'base',
+  })
 }
 
 function getAdministrativeDisplayName(value: string) {
@@ -90,9 +92,8 @@ function getAdministrativeDisplayName(value: string) {
 function matchesAdministrativeValue(name: string, value: string) {
   const normalizedValue = normalizeSearchText(getAdministrativeDisplayName(value))
 
-  return Boolean(normalizedValue) && (
-    normalizeSearchText(name) === normalizedValue ||
-    normalizeSearchText(getAdministrativeDisplayName(name)) === normalizedValue
+  return (
+    Boolean(normalizedValue) && (normalizeSearchText(name) === normalizedValue || normalizeSearchText(getAdministrativeDisplayName(name)) === normalizedValue)
   )
 }
 
@@ -149,18 +150,12 @@ export function TrangThanhToanPage() {
   const hasEditedCustomerDetailsRef = useRef(false)
   const hasEditedDeliveryLocationRef = useRef(false)
   const [locationError, setLocationError] = useState('')
-  const siteToastRoot = typeof document !== 'undefined'
-    ? document.getElementById('site-toast-root')
-    : null
+  const siteToastRoot = typeof document !== 'undefined' ? document.getElementById('site-toast-root') : null
 
   useEffect(() => {
     let isCurrent = true
 
-    void Promise.all([
-      import('vietnam-divisions-js/provinces'),
-      import('vietnam-divisions-js/districts'),
-      import('vietnam-divisions-js/communes'),
-    ])
+    void Promise.all([import('vietnam-divisions-js/provinces'), import('vietnam-divisions-js/districts'), import('vietnam-divisions-js/communes')])
       .then(async ([provinceModule, districtModule, communeModule]) => {
         const [provinces, districts, wards] = await Promise.all([
           provinceModule.getAllProvince() as Promise<AdministrativeProvince[]>,
@@ -236,36 +231,36 @@ export function TrangThanhToanPage() {
     return () => window.clearTimeout(noticeTimer)
   }, [paymentNotice])
 
-  const completePendingPayment = useCallback(async (isSuccessful: boolean) => {
-    if (!pendingPayment) return
+  const completePendingPayment = useCallback(
+    async (isSuccessful: boolean) => {
+      if (!pendingPayment) return
 
-    setPendingPayment(null)
-    setPaymentCountdown(0)
+      setPendingPayment(null)
+      setPaymentCountdown(0)
 
-    if (!isSuccessful) {
-      setPaymentNotice(checkout.paymentCancelled)
-      return
-    }
+      if (!isSuccessful) {
+        setPaymentNotice(checkout.paymentCancelled)
+        return
+      }
 
-    try {
-      if (!pendingPayment.serverBacked) throw new Error('Đơn thử nghiệm chưa được lưu trên máy chủ.')
-      await updateAdminPaymentStatus(pendingPayment.orderCode, 'PAID', true)
-      setIsSubmitted(true)
-      clearCart()
-    } catch (error) {
-      setPaymentError(getPaymentErrorMessage(error))
-    }
-  }, [checkout.paymentCancelled, clearCart, pendingPayment])
+      try {
+        if (!pendingPayment.serverBacked) throw new Error('Đơn thử nghiệm chưa được lưu trên máy chủ.')
+        await updateAdminPaymentStatus(pendingPayment.orderCode, 'PAID', true)
+        setIsSubmitted(true)
+        clearCart()
+      } catch (error) {
+        setPaymentError(getPaymentErrorMessage(error))
+      }
+    },
+    [checkout.paymentCancelled, clearCart, pendingPayment],
+  )
 
   useEffect(() => {
     if (!isMockPaymentMode || pendingPayment?.paymentMethod !== 'bank') {
       return undefined
     }
 
-    const paymentConfirmationTimer = window.setTimeout(
-      () => void completePendingPayment(true),
-      paymentTimeoutSeconds * 1_000,
-    )
+    const paymentConfirmationTimer = window.setTimeout(() => void completePendingPayment(true), paymentTimeoutSeconds * 1_000)
 
     return () => window.clearTimeout(paymentConfirmationTimer)
   }, [completePendingPayment, paymentTimeoutSeconds, pendingPayment])
@@ -294,9 +289,7 @@ export function TrangThanhToanPage() {
   }, [checkout.paymentQrExpired, paymentTimeoutSeconds, pendingPayment])
 
   const provinceOptions = useMemo(
-    () => administrativeData?.provinces
-      .map(toAdministrativeOption)
-      .sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? [],
+    () => administrativeData?.provinces.map(toAdministrativeOption).sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? [],
     [administrativeData],
   )
   const selectedProvince = useMemo(
@@ -304,36 +297,34 @@ export function TrangThanhToanPage() {
     [administrativeData, deliveryLocation.city],
   )
   const districtOptions = useMemo(
-    () => selectedProvince
-      ? administrativeData?.districts
-          .filter((district) => district.idProvince === selectedProvince.idProvince)
-          .map(toAdministrativeOption)
-          .sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? []
-      : [],
+    () =>
+      selectedProvince
+        ? (administrativeData?.districts
+            .filter((district) => district.idProvince === selectedProvince.idProvince)
+            .map(toAdministrativeOption)
+            .sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? [])
+        : [],
     [administrativeData, selectedProvince],
   )
   const selectedDistrict = useMemo(
-    () => selectedProvince
-      ? administrativeData?.districts.find(
-          (district) => district.idProvince === selectedProvince.idProvince && matchesAdministrativeValue(district.name, deliveryLocation.district),
-        ) ?? null
-      : null,
+    () =>
+      selectedProvince
+        ? (administrativeData?.districts.find(
+            (district) => district.idProvince === selectedProvince.idProvince && matchesAdministrativeValue(district.name, deliveryLocation.district),
+          ) ?? null)
+        : null,
     [administrativeData, deliveryLocation.district, selectedProvince],
   )
   const wardOptions = useMemo(
-    () => selectedDistrict
-      ? administrativeData?.wards
-          .filter((ward) => ward.idDistrict === selectedDistrict.idDistrict)
-          .map(toAdministrativeOption)
-          .sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? []
-      : [],
+    () =>
+      selectedDistrict
+        ? (administrativeData?.wards
+            .filter((ward) => ward.idDistrict === selectedDistrict.idDistrict)
+            .map(toAdministrativeOption)
+            .sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? [])
+        : [],
     [administrativeData, selectedDistrict],
   )
-  const checkoutTotal = useMemo(
-    () => getOrderCosts(items.reduce((total, item) => total + getProductPrice(item.product.price) * item.quantity, 0)).total,
-    [items],
-  )
-
   function handleProvinceChange(city: string) {
     hasEditedDeliveryLocationRef.current = true
     setDeliveryLocation({ city, district: '', ward: '' })
@@ -342,7 +333,11 @@ export function TrangThanhToanPage() {
 
   function handleDistrictChange(district: string) {
     hasEditedDeliveryLocationRef.current = true
-    setDeliveryLocation((currentLocation) => ({ ...currentLocation, district, ward: '' }))
+    setDeliveryLocation((currentLocation) => ({
+      ...currentLocation,
+      district,
+      ward: '',
+    }))
     setLocationError('')
   }
 
@@ -354,7 +349,10 @@ export function TrangThanhToanPage() {
 
   function handleCustomerDetailChange(field: keyof typeof customerDetails, value: string) {
     hasEditedCustomerDetailsRef.current = true
-    setCustomerDetails((currentDetails) => ({ ...currentDetails, [field]: value }))
+    setCustomerDetails((currentDetails) => ({
+      ...currentDetails,
+      [field]: value,
+    }))
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -380,8 +378,7 @@ export function TrangThanhToanPage() {
     setPaymentNotice('')
 
     const formData = new FormData(event.currentTarget)
-    const getFieldValue = (fieldName: string) =>
-      String(formData.get(fieldName) ?? '').trim()
+    const getFieldValue = (fieldName: string) => String(formData.get(fieldName) ?? '').trim()
     const submittedPaymentMethod = getFieldValue('payment') as PaymentMethod
     const paymentMethodLabels: Record<PaymentMethod, string> = {
       bank: checkout.bank,
@@ -391,14 +388,7 @@ export function TrangThanhToanPage() {
     const fullName = getFieldValue('name') || profile.fullName || user.name
     const phone = getFieldValue('phone')
     const address = getFieldValue('address')
-    const submittedAddress = [
-      address,
-      deliveryLocation.ward,
-      deliveryLocation.district,
-      deliveryLocation.city,
-    ]
-      .filter(Boolean)
-      .join(', ')
+    const submittedAddress = [address, deliveryLocation.ward, deliveryLocation.district, deliveryLocation.city].filter(Boolean).join(', ')
 
     const shouldSaveAddress = formData.get('save-address') === 'on'
 
@@ -425,13 +415,20 @@ export function TrangThanhToanPage() {
       customerPhone: phone,
       address: submittedAddress,
       note: getFieldValue('note') || undefined,
-      items: items.map((item) => ({ productId: item.product.id, quantity: item.quantity })),
+      promotionCode: getFieldValue('promotionCode') || undefined,
+      items: items.map((item) => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+      })),
     }
 
     if (submittedPaymentMethod === 'cod') {
       setIsPaymentStarting(true)
       try {
-        await createCheckoutOrder({ ...checkoutOrderInput, paymentMethod: 'COD' })
+        await createCheckoutOrder({
+          ...checkoutOrderInput,
+          paymentMethod: 'COD',
+        })
         await Promise.resolve(updateProfile(nextProfile))
         setIsSubmitted(true)
         clearCart()
@@ -446,7 +443,10 @@ export function TrangThanhToanPage() {
     if (submittedPaymentMethod === 'bank') {
       setIsPaymentStarting(true)
       try {
-        const order = await createCheckoutOrder({ ...checkoutOrderInput, paymentMethod: 'BANK_TRANSFER' })
+        const order = await createCheckoutOrder({
+          ...checkoutOrderInput,
+          paymentMethod: 'BANK_TRANSFER',
+        })
         await Promise.resolve(updateProfile(nextProfile))
         setPaymentCountdown(paymentTimeoutSeconds)
         setPendingPayment({
@@ -458,7 +458,7 @@ export function TrangThanhToanPage() {
           paymentMethodLabel: paymentMethodLabels[submittedPaymentMethod],
           note: getFieldValue('note'),
           items,
-          amount: checkoutTotal,
+          amount: order.total,
           orderCode: order.id,
           serverBacked: true,
         })
@@ -494,31 +494,69 @@ export function TrangThanhToanPage() {
             <CheckCircleIcon size={48} weight="thin" aria-hidden="true" />
             <h2>{checkout.successTitle}</h2>
             <p>{checkout.successDescription}</p>
-            <Link className="button button--gold" to="/products">{checkout.continueShopping}</Link>
+            <Link className="button button--gold" to="/products">
+              {checkout.continueShopping}
+            </Link>
           </section>
         ) : items.length === 0 ? (
           <section className="commerce-empty">
             <h2>{checkout.noItemsTitle}</h2>
             <p>{checkout.noItemsDescription}</p>
-            <Link className="button button--gold" to="/products">{content.cart.browseProducts}</Link>
+            <Link className="button button--gold" to="/products">
+              {content.cart.browseProducts}
+            </Link>
           </section>
         ) : (
           <div className="commerce-layout checkout-page__layout">
             <form id="checkout-form" className="checkout-form" onSubmit={handleSubmit}>
               <fieldset>
-                <legend><span>1</span> {checkout.customerTitle}</legend>
+                <legend>
+                  <span>1</span> {checkout.customerTitle}
+                </legend>
                 <div className="checkout-form__grid checkout-form__grid--three">
-                  <label><span className="form-label-text">{checkout.fullName} <b>*</b></span><input name="name" autoComplete="name" value={customerDetails.fullName} onChange={(event) => handleCustomerDetailChange('fullName', event.target.value)} required /></label>
-                  <label><span className="form-label-text">{checkout.phone} <b>*</b></span><input name="phone" type="tel" autoComplete="tel" value={customerDetails.phone} onChange={(event) => handleCustomerDetailChange('phone', event.target.value)} required /></label>
-                  <label><span className="form-label-text">{checkout.email} <b>*</b></span><input name="email" type="email" autoComplete="email" value={user?.email ?? ''} readOnly required /></label>
+                  <label>
+                    <span className="form-label-text">
+                      {checkout.fullName} <b>*</b>
+                    </span>
+                    <input
+                      name="name"
+                      autoComplete="name"
+                      value={customerDetails.fullName}
+                      onChange={(event) => handleCustomerDetailChange('fullName', event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span className="form-label-text">
+                      {checkout.phone} <b>*</b>
+                    </span>
+                    <input
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={customerDetails.phone}
+                      onChange={(event) => handleCustomerDetailChange('phone', event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span className="form-label-text">
+                      {checkout.email} <b>*</b>
+                    </span>
+                    <input name="email" type="email" autoComplete="email" value={user?.email ?? ''} readOnly required />
+                  </label>
                 </div>
               </fieldset>
 
               <fieldset>
-                <legend><span>2</span> {checkout.deliveryTitle}</legend>
+                <legend>
+                  <span>2</span> {checkout.deliveryTitle}
+                </legend>
                 <div className="checkout-form__grid checkout-form__grid--three">
                   <div className={locationError ? 'checkout-form__location-field checkout-form__location-field--invalid' : 'checkout-form__location-field'}>
-                    <span id="checkout-city-label" className="form-label-text">{checkout.province} <b>*</b></span>
+                    <span id="checkout-city-label" className="form-label-text">
+                      {checkout.province} <b>*</b>
+                    </span>
                     <CheckoutLocationDropdown
                       id="checkout-city"
                       value={deliveryLocation.city}
@@ -537,7 +575,9 @@ export function TrangThanhToanPage() {
                     <input type="hidden" name="city" value={deliveryLocation.city} />
                   </div>
                   <div className={locationError ? 'checkout-form__location-field checkout-form__location-field--invalid' : 'checkout-form__location-field'}>
-                    <span id="checkout-district-label" className="form-label-text">{checkout.district} <b>*</b></span>
+                    <span id="checkout-district-label" className="form-label-text">
+                      {checkout.district} <b>*</b>
+                    </span>
                     <CheckoutLocationDropdown
                       id="checkout-district"
                       value={deliveryLocation.district}
@@ -556,7 +596,9 @@ export function TrangThanhToanPage() {
                     <input type="hidden" name="district" value={deliveryLocation.district} />
                   </div>
                   <div className={locationError ? 'checkout-form__location-field checkout-form__location-field--invalid' : 'checkout-form__location-field'}>
-                    <span id="checkout-ward-label" className="form-label-text">{checkout.ward} <b>*</b></span>
+                    <span id="checkout-ward-label" className="form-label-text">
+                      {checkout.ward} <b>*</b>
+                    </span>
                     <CheckoutLocationDropdown
                       id="checkout-ward"
                       value={deliveryLocation.ward}
@@ -575,35 +617,69 @@ export function TrangThanhToanPage() {
                     <input type="hidden" name="ward" value={deliveryLocation.ward} />
                   </div>
                 </div>
-                {locationError ? <p id="checkout-location-error" className="checkout-form__location-error" role="alert">{locationError}</p> : null}
-                <label className="checkout-form__full"><span className="form-label-text">{checkout.address} <b>*</b></span><input name="address" autoComplete="street-address" value={customerDetails.address} onChange={(event) => handleCustomerDetailChange('address', event.target.value)} required /></label>
+                {locationError ? (
+                  <p id="checkout-location-error" className="checkout-form__location-error" role="alert">
+                    {locationError}
+                  </p>
+                ) : null}
+                <label className="checkout-form__full">
+                  <span className="form-label-text">
+                    {checkout.address} <b>*</b>
+                  </span>
+                  <input
+                    name="address"
+                    autoComplete="street-address"
+                    value={customerDetails.address}
+                    onChange={(event) => handleCustomerDetailChange('address', event.target.value)}
+                    required
+                  />
+                </label>
                 <label className="checkout-form__save-address">
                   <input name="save-address" type="checkbox" defaultChecked />
-                  <span className="checkout-form__save-address-box" aria-hidden="true"><CheckIcon size={13} weight="bold" /></span>
+                  <span className="checkout-form__save-address-box" aria-hidden="true">
+                    <CheckIcon size={13} weight="bold" />
+                  </span>
                   <span>{checkout.saveAddress}</span>
                 </label>
               </fieldset>
 
               <fieldset>
-                <legend><span>3</span> {checkout.paymentTitle}</legend>
+                <legend>
+                  <span>3</span> {checkout.paymentTitle}
+                </legend>
                 <div className="payment-options">
                   <label className="payment-option">
                     <input type="radio" name="payment" value="bank" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} />
                     <BankIcon size={26} weight="thin" aria-hidden="true" />
-                    <span><strong>{checkout.bank}</strong><small>{checkout.bankDescription}</small></span>
+                    <span>
+                      <strong>{checkout.bank}</strong>
+                      <small>{checkout.bankDescription}</small>
+                    </span>
                   </label>
                   <label className="payment-option">
                     <input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
                     <TruckIcon size={26} weight="thin" aria-hidden="true" />
-                    <span><strong>{checkout.cod}</strong><small>{checkout.codDescription}</small></span>
+                    <span>
+                      <strong>{checkout.cod}</strong>
+                      <small>{checkout.codDescription}</small>
+                    </span>
                   </label>
                 </div>
-                {paymentError ? <p className="checkout-form__payment-error" role="alert">{paymentError}</p> : null}
+                {paymentError ? (
+                  <p className="checkout-form__payment-error" role="alert">
+                    {paymentError}
+                  </p>
+                ) : null}
               </fieldset>
 
               <fieldset>
-                <legend><span>4</span> {checkout.noteTitle}</legend>
-                <label className="checkout-form__full"><span className="sr-only">{checkout.noteTitle}</span><textarea name="note" rows={4} placeholder={checkout.notePlaceholder} /></label>
+                <legend>
+                  <span>4</span> {checkout.noteTitle}
+                </legend>
+                <label className="checkout-form__full">
+                  <span className="sr-only">{checkout.noteTitle}</span>
+                  <textarea name="note" rows={4} placeholder={checkout.notePlaceholder} />
+                </label>
               </fieldset>
             </form>
 
@@ -655,12 +731,12 @@ export function TrangThanhToanPage() {
             amount: checkout.paymentQrAmount,
             orderCode: checkout.paymentQrOrderCode,
             recipient: checkout.paymentQrRecipient,
-          waiting: checkout.paymentQrWaiting,
-          waitingDescription: checkout.paymentQrWaitingDescription,
-          timeRemaining: checkout.paymentQrTimeRemaining,
-          cancel: checkout.paymentQrCancel,
-          testSuccess: checkout.paymentQrTestSuccess,
-          close: checkout.paymentQrClose,
+            waiting: checkout.paymentQrWaiting,
+            waitingDescription: checkout.paymentQrWaitingDescription,
+            timeRemaining: checkout.paymentQrTimeRemaining,
+            cancel: checkout.paymentQrCancel,
+            testSuccess: checkout.paymentQrTestSuccess,
+            close: checkout.paymentQrClose,
           }}
           remainingSeconds={paymentCountdown}
           onCancel={() => completePendingPayment(false)}
@@ -688,20 +764,22 @@ export function TrangThanhToanPage() {
           </section>
         </div>
       ) : null}
-      {paymentNotice && siteToastRoot ? createPortal(
-        <div className="checkout-payment-toast" role="status" aria-live="polite">
-          <span className="checkout-payment-toast__icon" aria-hidden="true">
-            <WarningCircleIcon size={27} weight="fill" />
-          </span>
-          <div className="checkout-payment-toast__content">
-            <strong>{checkout.paymentNoticeTitle}</strong>
-          </div>
-          <button type="button" aria-label={content.cart.closeNotification} onClick={() => setPaymentNotice('')}>
-            <XIcon size={22} weight="bold" aria-hidden="true" />
-          </button>
-        </div>,
-        siteToastRoot,
-      ) : null}
+      {paymentNotice && siteToastRoot
+        ? createPortal(
+            <div className="checkout-payment-toast" role="status" aria-live="polite">
+              <span className="checkout-payment-toast__icon" aria-hidden="true">
+                <WarningCircleIcon size={27} weight="fill" />
+              </span>
+              <div className="checkout-payment-toast__content">
+                <strong>{checkout.paymentNoticeTitle}</strong>
+              </div>
+              <button type="button" aria-label={content.cart.closeNotification} onClick={() => setPaymentNotice('')}>
+                <XIcon size={22} weight="bold" aria-hidden="true" />
+              </button>
+            </div>,
+            siteToastRoot,
+          )
+        : null}
     </main>
   )
 }
@@ -744,9 +822,7 @@ function CheckoutLocationDropdown({
   const menuId = useId()
   const isDropdownOpen = isOpen && !disabled
   const displayOptions = useMemo(
-    () => value && !options.some((option) => option.value === value)
-      ? [{ value, label: value }, ...options]
-      : options,
+    () => (value && !options.some((option) => option.value === value) ? [{ value, label: value }, ...options] : options),
     [options, value],
   )
   const selectedOption = displayOptions.find((option) => option.value === value)
@@ -757,9 +833,7 @@ function CheckoutLocationDropdown({
       return displayOptions
     }
 
-    return displayOptions.filter((option) =>
-      normalizeSearchText(`${option.label} ${option.searchText ?? ''}`).includes(normalizedQuery),
-    )
+    return displayOptions.filter((option) => normalizeSearchText(`${option.label} ${option.searchText ?? ''}`).includes(normalizedQuery))
   }, [displayOptions, searchQuery])
 
   function closeDropdown(returnFocus = false) {
@@ -815,10 +889,7 @@ function CheckoutLocationDropdown({
   }
 
   return (
-    <div
-      ref={dropdownRef}
-      className={isDropdownOpen ? 'checkout-location-dropdown checkout-location-dropdown--open' : 'checkout-location-dropdown'}
-    >
+    <div ref={dropdownRef} className={isDropdownOpen ? 'checkout-location-dropdown checkout-location-dropdown--open' : 'checkout-location-dropdown'}>
       <button
         ref={triggerRef}
         id={id}
@@ -916,54 +987,60 @@ function CheckoutLocationDropdown({
               {!value ? <CheckIcon size={16} weight="bold" aria-hidden="true" /> : <span aria-hidden="true" />}
               <span>{placeholder}</span>
             </button>
-            {filteredOptions.length ? filteredOptions.map((option, index) => {
-              const isSelected = option.value === value
-              const optionIndex = index + 1
+            {filteredOptions.length ? (
+              filteredOptions.map((option, index) => {
+                const isSelected = option.value === value
+                const optionIndex = index + 1
 
-              return (
-                <button
-                  key={option.value}
-                  ref={(element) => {
-                    optionRefs.current[optionIndex] = element
-                  }}
-                  className={isSelected ? 'checkout-location-dropdown__option checkout-location-dropdown__option--selected' : 'checkout-location-dropdown__option'}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => selectOption(option.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'ArrowUp') {
-                      event.preventDefault()
-                      optionRefs.current[optionIndex - 1]?.focus()
+                return (
+                  <button
+                    key={option.value}
+                    ref={(element) => {
+                      optionRefs.current[optionIndex] = element
+                    }}
+                    className={
+                      isSelected ? 'checkout-location-dropdown__option checkout-location-dropdown__option--selected' : 'checkout-location-dropdown__option'
                     }
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => selectOption(option.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowUp') {
+                        event.preventDefault()
+                        optionRefs.current[optionIndex - 1]?.focus()
+                      }
 
-                    if (event.key === 'ArrowDown' && optionIndex < filteredOptions.length) {
-                      event.preventDefault()
-                      optionRefs.current[optionIndex + 1]?.focus()
-                    }
+                      if (event.key === 'ArrowDown' && optionIndex < filteredOptions.length) {
+                        event.preventDefault()
+                        optionRefs.current[optionIndex + 1]?.focus()
+                      }
 
-                    if (event.key === 'Home') {
-                      event.preventDefault()
-                      optionRefs.current[0]?.focus()
-                    }
+                      if (event.key === 'Home') {
+                        event.preventDefault()
+                        optionRefs.current[0]?.focus()
+                      }
 
-                    if (event.key === 'End') {
-                      event.preventDefault()
-                      optionRefs.current[filteredOptions.length]?.focus()
-                    }
+                      if (event.key === 'End') {
+                        event.preventDefault()
+                        optionRefs.current[filteredOptions.length]?.focus()
+                      }
 
-                    if (event.key === 'Escape') {
-                      event.preventDefault()
-                      closeDropdown(true)
-                    }
-                  }}
-                >
-                  {isSelected ? <CheckIcon size={16} weight="bold" aria-hidden="true" /> : <span aria-hidden="true" />}
-                  <span>{option.label}</span>
-                </button>
-              )
-            }) : (
-              <p className="checkout-location-dropdown__empty" role="status">{emptyMessage}</p>
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        closeDropdown(true)
+                      }
+                    }}
+                  >
+                    {isSelected ? <CheckIcon size={16} weight="bold" aria-hidden="true" /> : <span aria-hidden="true" />}
+                    <span>{option.label}</span>
+                  </button>
+                )
+              })
+            ) : (
+              <p className="checkout-location-dropdown__empty" role="status">
+                {emptyMessage}
+              </p>
             )}
           </div>
         </div>
