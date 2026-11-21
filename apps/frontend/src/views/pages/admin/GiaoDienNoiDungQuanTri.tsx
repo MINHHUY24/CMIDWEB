@@ -31,7 +31,6 @@ import {
   AdminPanel,
   AdminSelect,
 } from "./ThanhPhanCoBanQuanTri";
-import { isAdminDemoEnabled } from "./XacThucMauQuanTri";
 import {
   deleteProject,
   getAdminProjects as getAdminProjectsFromApi,
@@ -153,7 +152,7 @@ export function AdminNewsView({ onToast }: AdminContentViewProps) {
     setLoadError(null);
 
     try {
-      setArticles(await getAdminNewsArticlesFromApi(isAdminDemoEnabled));
+      setArticles(await getAdminNewsArticlesFromApi());
     } catch (error: unknown) {
       setLoadError(
         error instanceof Error
@@ -259,7 +258,6 @@ export function AdminNewsView({ onToast }: AdminContentViewProps) {
             `${form.publishedAt}T00:00:00.000Z`,
           ).toISOString(),
         },
-        isAdminDemoEnabled,
       );
 
       await loadNews();
@@ -276,7 +274,7 @@ export function AdminNewsView({ onToast }: AdminContentViewProps) {
   async function confirmDelete() {
     if (!deletingArticle) return;
     try {
-      await deleteNewsArticle(deletingArticle.id, isAdminDemoEnabled);
+      await deleteNewsArticle(deletingArticle.id);
       await loadNews();
       setDeletingArticle(null);
       onToast("Đã xóa bài viết khỏi dữ liệu quản trị.");
@@ -318,7 +316,6 @@ export function AdminNewsView({ onToast }: AdminContentViewProps) {
           publishedAt: article.publishedAt,
           sortOrder: article.sortOrder,
         },
-        isAdminDemoEnabled,
       );
       await loadNews();
       onToast(successMessage);
@@ -643,7 +640,7 @@ export function AdminProjectsView({ onToast }: AdminContentViewProps) {
     setLoadError(null);
 
     try {
-      setProjects(await getAdminProjectsFromApi(isAdminDemoEnabled));
+      setProjects(await getAdminProjectsFromApi());
     } catch (error: unknown) {
       setLoadError(
         error instanceof Error
@@ -735,7 +732,6 @@ export function AdminProjectsView({ onToast }: AdminContentViewProps) {
           isFeatured: form.featured,
           sortOrder: existingProject?.sortOrder ?? projects.length + 1,
         },
-        isAdminDemoEnabled,
       );
 
       await loadProjects();
@@ -750,7 +746,7 @@ export function AdminProjectsView({ onToast }: AdminContentViewProps) {
   async function confirmDelete() {
     if (!deletingProject) return;
     try {
-      await deleteProject(deletingProject.id, isAdminDemoEnabled);
+      await deleteProject(deletingProject.id);
       await loadProjects();
       setDeletingProject(null);
       onToast("Đã xóa dự án khỏi dữ liệu quản trị.");
@@ -785,7 +781,6 @@ export function AdminProjectsView({ onToast }: AdminContentViewProps) {
           isFeatured: updates.isFeatured,
           sortOrder: project.sortOrder,
         },
-        isAdminDemoEnabled,
       );
       await loadProjects();
       onToast(successMessage);

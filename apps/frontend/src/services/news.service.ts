@@ -89,45 +89,30 @@ export function getNewsArticleBySlug(slug: string): Promise<NewsArticleRecord> {
   });
 }
 
-export function getAdminNewsArticles(
-  useDemoAccess = false,
-): Promise<NewsArticleRecord[]> {
-  return apiFetch<NewsArticleRecord[]>(newsAdminListPath(useDemoAccess), {
-    headers: adminHeaders(useDemoAccess),
+export function getAdminNewsArticles(): Promise<NewsArticleRecord[]> {
+  return apiFetch<NewsArticleRecord[]>("/news/admin", {
     authScope: "admin",
-    skipAuth: useDemoAccess,
   });
 }
 
 export function saveNewsArticle(
   input: SaveNewsArticleInput,
-  useDemoAccess = false,
 ): Promise<NewsArticleRecord> {
-  return apiFetch<NewsArticleRecord>(newsWritePath(useDemoAccess), {
+  return apiFetch<NewsArticleRecord>("/news", {
     method: "POST",
     authScope: "admin",
     headers: {
       "Content-Type": "application/json",
-      ...adminHeaders(useDemoAccess),
     },
-    skipAuth: useDemoAccess,
     body: JSON.stringify(input),
   });
 }
 
-export function deleteNewsArticle(
-  id: string,
-  useDemoAccess = false,
-): Promise<void> {
-  return apiFetch<void>(
-    `${newsWritePath(useDemoAccess)}/${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
-      authScope: "admin",
-      headers: adminHeaders(useDemoAccess),
-      skipAuth: useDemoAccess,
-    },
-  );
+export function deleteNewsArticle(id: string): Promise<void> {
+  return apiFetch<void>(`/news/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    authScope: "admin",
+  });
 }
 
 export function localizeNewsArticle(
@@ -190,16 +175,4 @@ function formatNewsDate(value: string, language: AppLanguage) {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
-}
-
-function newsAdminListPath(useDemoAccess: boolean) {
-  return `/news/${useDemoAccess ? "demo" : "admin"}`;
-}
-
-function newsWritePath(useDemoAccess: boolean) {
-  return useDemoAccess ? "/news/demo" : "/news";
-}
-
-function adminHeaders(useDemoAccess: boolean) {
-  return useDemoAccess ? { "X-CMID-Demo-Admin": "true" } : undefined;
 }

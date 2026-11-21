@@ -43,7 +43,6 @@ import { AdminEmployeeProfileView } from "./HoSoNhanVienQuanTri";
 import { AdminProductEditor } from "./TrinhSuaSanPhamQuanTri";
 import { AdminBangKhungXuong, AdminToast } from "./ThanhPhanCoBanQuanTri";
 import { TrangDangNhapQuanTri } from "./TrangDangNhapQuanTri";
-import { isAdminDemoEnabled } from "./XacThucMauQuanTri";
 import {
   isAdminUser,
   toAdminSession,
@@ -320,7 +319,7 @@ function AuthenticatedAdmin({
     setOrdersLoading(true);
     setOrdersError(null);
     try {
-      replaceServerOrders(await getAdminOrders(isAdminDemoEnabled));
+      replaceServerOrders(await getAdminOrders());
     } catch (error) {
       setOrdersError(
         error instanceof Error
@@ -338,7 +337,7 @@ function AuthenticatedAdmin({
       return () => {
         isCurrent = false;
       };
-    void getAdminOrders(isAdminDemoEnabled)
+    void getAdminOrders()
       .then((orders) => {
         if (isCurrent) replaceServerOrders(orders);
       })
@@ -545,33 +544,21 @@ function AuthenticatedAdmin({
     orderId: string,
     status: AdminOrder["status"],
   ) {
-    const updatedOrder = await updateAdminOrderStatus(
-      orderId,
-      status,
-      isAdminDemoEnabled,
-    );
+    const updatedOrder = await updateAdminOrderStatus(orderId, status);
     applyServerOrder(updatedOrder);
     setToast(`Đã cập nhật trạng thái đơn ${orderId}.`);
     return updatedOrder;
   }
 
   async function markOrderPaid(orderId: string) {
-    const updatedOrder = await updateAdminPaymentStatus(
-      orderId,
-      "PAID",
-      isAdminDemoEnabled,
-    );
+    const updatedOrder = await updateAdminPaymentStatus(orderId, "PAID");
     applyServerOrder(updatedOrder);
     setToast(`Đã xác nhận thanh toán đơn ${orderId}.`);
     return updatedOrder;
   }
 
   async function refundOrder(orderId: string, amount: number, reason: string) {
-    const updatedOrder = await createAdminRefund(
-      orderId,
-      { amount, reason },
-      isAdminDemoEnabled,
-    );
+    const updatedOrder = await createAdminRefund(orderId, { amount, reason });
     applyServerOrder(updatedOrder);
     setToast(`Đã tạo yêu cầu hoàn tiền cho đơn ${orderId}.`);
     return updatedOrder;
@@ -581,11 +568,7 @@ function AuthenticatedAdmin({
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
   ) {
-    const updatedOrder = await updateAdminRefundStatus(
-      refundId,
-      status,
-      isAdminDemoEnabled,
-    );
+    const updatedOrder = await updateAdminRefundStatus(refundId, status);
     applyServerOrder(updatedOrder);
     setToast(`Đã cập nhật yêu cầu hoàn tiền ${refundId}.`);
     return updatedOrder;
@@ -606,16 +589,13 @@ function AuthenticatedAdmin({
   }
 
   async function removeProduct(product: Product) {
-    await deleteProduct(product.id, isAdminDemoEnabled);
+    await deleteProduct(product.id);
     removeProductFromList(product.id);
     setToast(`Đã xóa sản phẩm “${product.name}”.`);
   }
 
   async function changeProductStatus(product: Product, status: ProductStatus) {
-    const savedProduct = await saveProduct(
-      { ...product, status },
-      isAdminDemoEnabled,
-    );
+    const savedProduct = await saveProduct({ ...product, status });
     setEditingProduct((current) =>
       current?.id === savedProduct.id ? savedProduct : current,
     );

@@ -1466,12 +1466,6 @@ html[data-theme='light'] .payment-qr-dialog-backdrop {
   margin-top: 25px;
 }
 
-.payment-qr-dialog__test-success {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 10px;
-}
-
 @keyframes payment-qr-spin {
   to {
     transform: rotate(360deg);

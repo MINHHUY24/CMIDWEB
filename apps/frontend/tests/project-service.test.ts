@@ -40,13 +40,11 @@ describe('project service', () => {
     expect(apiFetch).toHaveBeenCalledWith('/projects', { skipAuth: true })
   })
 
-  it('uses the protected admin path outside of demo mode', () => {
-    void getAdminProjects(false)
+  it('uses the protected admin path', () => {
+    void getAdminProjects()
 
     expect(apiFetch).toHaveBeenCalledWith('/projects/admin', {
       authScope: 'admin',
-      headers: undefined,
-      skipAuth: false,
     })
   })
 

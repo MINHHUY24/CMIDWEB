@@ -47,7 +47,7 @@ describe('news service', () => {
   })
 
   it('uses separate protected read and write paths for administrators', () => {
-    void getAdminNewsArticles(false)
+    void getAdminNewsArticles()
     void saveNewsArticle({
       slug: article.slug,
       title: article.title,
@@ -61,16 +61,14 @@ describe('news service', () => {
       isFeatured: false,
       status: 'PUBLISHED',
       publishedAt: article.publishedAt,
-    }, false)
+    })
 
     expect(apiFetch).toHaveBeenCalledWith('/news/admin', {
       authScope: 'admin',
-      headers: undefined,
-      skipAuth: false,
     })
     expect(apiFetch).toHaveBeenLastCalledWith('/news', expect.objectContaining({
       method: 'POST',
-      skipAuth: false,
+      authScope: 'admin',
     }))
   })
 

@@ -188,6 +188,7 @@ export function AdminTrellisModel({
         images,
         presetKey,
         uploadController.current.signal,
+        productKey,
       );
       rememberJob(storageKey, next.id);
       setJob(next);
@@ -225,7 +226,7 @@ export function AdminTrellisModel({
       onSaved(saved);
       setJob({ ...job, savedUrl: saved.modelUrl });
       setNotice(
-        "Đã lưu tệp 3D. Bấm “Lưu sản phẩm” để áp dụng mô hình cho sản phẩm này.",
+        "Đã tải mô hình lên Supabase. Bấm “Lưu sản phẩm” để liên kết mô hình với sản phẩm này.",
       );
     } catch (caught) {
       setError(
@@ -366,7 +367,7 @@ export function AdminTrellisModel({
               >
                 <FloppyDiskIcon size={17} />{" "}
                 {isSaving
-                  ? "Đang lưu…"
+                  ? "Đang tải lên Supabase…"
                   : isAttached
                     ? "Đã chọn dùng cho sản phẩm"
                     : "Lưu mô hình để sử dụng"}

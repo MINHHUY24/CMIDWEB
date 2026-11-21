@@ -92,6 +92,6 @@ it('shows the project total at the toolbar edge and saves a featured change with
       isFeatured: true,
       status: targetProject.status,
       sortOrder: targetProject.sortOrder,
-    }), false)
+    }))
   })
 })

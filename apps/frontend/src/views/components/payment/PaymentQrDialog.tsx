@@ -14,7 +14,6 @@ type PaymentQrDialogLabels = {
   waitingDescription: string
   timeRemaining: string
   cancel: string
-  testSuccess: string
   close: string
 }
 
@@ -28,7 +27,6 @@ type PaymentQrDialogProps = {
   remainingSeconds: number
   labels: PaymentQrDialogLabels
   onCancel: () => void
-  onTestSuccess?: () => void
 }
 
 const QR_SIZE = 29
@@ -93,7 +91,6 @@ export function PaymentQrDialog({
   remainingSeconds,
   labels,
   onCancel,
-  onTestSuccess,
 }: PaymentQrDialogProps) {
   const qrValue = `${method}|${orderCode}|${amount}|${recipientName}|${recipientDetail}`
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -194,11 +191,6 @@ export function PaymentQrDialog({
           <button type="button" className="button button--ghost payment-qr-dialog__cancel" onClick={onCancel}>
             {labels.cancel}
           </button>
-          {onTestSuccess ? (
-            <button type="button" className="button button--gold payment-qr-dialog__test-success" onClick={onTestSuccess}>
-              {labels.testSuccess}
-            </button>
-          ) : null}
         </div>
       </section>
     </div>

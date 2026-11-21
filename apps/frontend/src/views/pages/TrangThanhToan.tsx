@@ -9,31 +9,21 @@ import { DonHangTomTat } from '../components/cart/DonHangTomTat'
 import { KhungXuong } from '../components/common/KhungXuong'
 import { TrangThaiPhienDangNhap } from '../components/common/TrangThaiPhienDangNhap'
 import { PaymentQrDialog } from '../components/payment/PaymentQrDialog'
-import { useCart, type CartItem } from '../../controllers/state/GioHangContext'
+import { useCart } from '../../controllers/state/GioHangContext'
 import { useLanguage } from '../../controllers/state/NgonNguContext'
 import { useUser } from '../../controllers/state/NguoiDungContext'
 import { useSiteSettings } from '../../controllers/state/ThongTinWebsiteContext'
-import { createCheckoutOrder, updateAdminPaymentStatus } from '../../services/order.service'
+import { createCheckoutOrder } from '../../services/order.service'
 import { formatCurrency } from '../utils/formatCurrency'
 import { getPaymentErrorMessage } from './TrangThanhToan.helpers'
 
 type PaymentMethod = 'bank' | 'cod'
 
 type PendingPayment = {
-  customer: string
-  email: string
-  phone: string
-  address: string
-  paymentMethod: PaymentMethod
-  paymentMethodLabel: string
-  note: string
-  items: CartItem[]
   amount: number
   orderCode: string
-  serverBacked: boolean
 }
 
-const isMockPaymentMode = import.meta.env.DEV && import.meta.env.VITE_PAYMENT_MODE === 'mock'
 const paymentRecipientName = import.meta.env.VITE_PAYMENT_RECIPIENT_NAME?.trim() || ''
 const vnpayBankId = import.meta.env.VITE_VNPAY_BANK_ID?.trim() || 'TCB'
 const vnpayBankName = import.meta.env.VITE_VNPAY_BANK_NAME?.trim() || 'Techcombank'
@@ -231,42 +221,16 @@ export function TrangThanhToanPage() {
     return () => window.clearTimeout(noticeTimer)
   }, [paymentNotice])
 
-  const completePendingPayment = useCallback(
-    async (isSuccessful: boolean) => {
-      if (!pendingPayment) return
+  const cancelPendingPayment = useCallback(() => {
+    if (!pendingPayment) return
 
-      setPendingPayment(null)
-      setPaymentCountdown(0)
-
-      if (!isSuccessful) {
-        setPaymentNotice(checkout.paymentCancelled)
-        return
-      }
-
-      try {
-        if (!pendingPayment.serverBacked) throw new Error('Đơn thử nghiệm chưa được lưu trên máy chủ.')
-        await updateAdminPaymentStatus(pendingPayment.orderCode, 'PAID', true)
-        setIsSubmitted(true)
-        clearCart()
-      } catch (error) {
-        setPaymentError(getPaymentErrorMessage(error))
-      }
-    },
-    [checkout.paymentCancelled, clearCart, pendingPayment],
-  )
+    setPendingPayment(null)
+    setPaymentCountdown(0)
+    setPaymentNotice(checkout.paymentCancelled)
+  }, [checkout.paymentCancelled, pendingPayment])
 
   useEffect(() => {
-    if (!isMockPaymentMode || pendingPayment?.paymentMethod !== 'bank') {
-      return undefined
-    }
-
-    const paymentConfirmationTimer = window.setTimeout(() => void completePendingPayment(true), paymentTimeoutSeconds * 1_000)
-
-    return () => window.clearTimeout(paymentConfirmationTimer)
-  }, [completePendingPayment, paymentTimeoutSeconds, pendingPayment])
-
-  useEffect(() => {
-    if (pendingPayment?.paymentMethod !== 'bank') {
+    if (!pendingPayment) {
       return undefined
     }
 
@@ -275,7 +239,7 @@ export function TrangThanhToanPage() {
       const nextCountdown = Math.max(0, Math.ceil((deadline - Date.now()) / 1_000))
       setPaymentCountdown(nextCountdown)
 
-      if (nextCountdown === 0 && !isMockPaymentMode) {
+      if (nextCountdown === 0) {
         window.clearInterval(countdownTimer)
         setPendingPayment(null)
         setPaymentNotice(checkout.paymentQrExpired)
@@ -380,11 +344,6 @@ export function TrangThanhToanPage() {
     const formData = new FormData(event.currentTarget)
     const getFieldValue = (fieldName: string) => String(formData.get(fieldName) ?? '').trim()
     const submittedPaymentMethod = getFieldValue('payment') as PaymentMethod
-    const paymentMethodLabels: Record<PaymentMethod, string> = {
-      bank: checkout.bank,
-      cod: checkout.cod,
-    }
-
     const fullName = getFieldValue('name') || profile.fullName || user.name
     const phone = getFieldValue('phone')
     const address = getFieldValue('address')
@@ -450,17 +409,8 @@ export function TrangThanhToanPage() {
         await Promise.resolve(updateProfile(nextProfile))
         setPaymentCountdown(paymentTimeoutSeconds)
         setPendingPayment({
-          customer: fullName,
-          email: user.email,
-          phone,
-          address: submittedAddress,
-          paymentMethod: submittedPaymentMethod,
-          paymentMethodLabel: paymentMethodLabels[submittedPaymentMethod],
-          note: getFieldValue('note'),
-          items,
           amount: order.total,
           orderCode: order.id,
-          serverBacked: true,
         })
       } catch (error) {
         setPaymentError(getPaymentErrorMessage(error))
@@ -718,14 +668,14 @@ export function TrangThanhToanPage() {
         </div>
       ) : null}
 
-      {pendingPayment?.paymentMethod === 'bank' ? (
+      {pendingPayment ? (
         <PaymentQrDialog
           method="bank"
           amount={formatCurrency(pendingPayment.amount, language)}
           orderCode={pendingPayment.orderCode}
           recipientName={paymentRecipientName}
           recipientDetail={`${vnpayBankName} • ${vnpayAccountNumber}`}
-          qrImageUrl={!isMockPaymentMode ? vnpayQrImageUrl || createVietQrQuickLink(pendingPayment.amount, pendingPayment.orderCode) : undefined}
+          qrImageUrl={vnpayQrImageUrl || createVietQrQuickLink(pendingPayment.amount, pendingPayment.orderCode)}
           labels={{
             title: checkout.vnpayQrTitle,
             amount: checkout.paymentQrAmount,
@@ -735,34 +685,11 @@ export function TrangThanhToanPage() {
             waitingDescription: checkout.paymentQrWaitingDescription,
             timeRemaining: checkout.paymentQrTimeRemaining,
             cancel: checkout.paymentQrCancel,
-            testSuccess: checkout.paymentQrTestSuccess,
             close: checkout.paymentQrClose,
           }}
           remainingSeconds={paymentCountdown}
-          onCancel={() => completePendingPayment(false)}
-          onTestSuccess={isMockPaymentMode ? () => completePendingPayment(true) : undefined}
+          onCancel={cancelPendingPayment}
         />
-      ) : pendingPayment ? (
-        <div className="auth-dialog-backdrop" role="presentation" onMouseDown={() => completePendingPayment(false)}>
-          <section
-            className="auth-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="payment-confirmation-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <h2 id="payment-confirmation-title">{checkout.paymentConfirmationTitle}</h2>
-            <p>{checkout.paymentConfirmationDescription}</p>
-            <div className="auth-dialog__actions">
-              <button type="button" className="button button--ghost" onClick={() => completePendingPayment(false)}>
-                {checkout.paymentConfirmationCancel}
-              </button>
-              <button type="button" className="button button--gold" onClick={() => completePendingPayment(true)}>
-                {checkout.paymentConfirmationSuccess}
-              </button>
-            </div>
-          </section>
-        </div>
       ) : null}
       {paymentNotice && siteToastRoot
         ? createPortal(

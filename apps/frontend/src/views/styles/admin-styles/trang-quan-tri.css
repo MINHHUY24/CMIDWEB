@@ -3744,29 +3744,6 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
   opacity: 0.68;
 }
 
-.admin-login-form__demo {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 14px;
-  margin-top: 20px;
-  padding: 14px 16px;
-  border: 1px solid var(--cmid-palette-e1d9cc);
-  border-radius: 7px;
-  color: var(--cmid-palette-756f65);
-  background: var(--cmid-palette-f2eee5);
-  font-size: 0.7rem;
-}
-
-.admin-login-form__demo strong {
-  grid-row: span 2;
-  align-self: center;
-}
-
-.admin-login-form__demo code {
-  color: var(--cmid-palette-5c5141);
-  font-family: var(--cmid-font);
-}
-
 .admin-login-email { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--cmid-palette-ddd5c9); border-radius: 5px; background: var(--cmid-palette-fffefd); }
 .admin-login-email input { min-width: 0; flex: 1; border: 0 !important; box-shadow: none !important; }
 .admin-login-email span { padding-right: 12px; color: var(--cmid-palette-776f64); }
@@ -5459,21 +5436,6 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
 .admin-login-form__submit--secondary:hover:not(:disabled) {
   border-color: var(--cmid-palette-aa752e);
   background: var(--cmid-palette-f3f3ef);
-}
-
-.admin-login-form__demo {
-  gap: 7px 15px;
-  margin-top: 22px;
-  padding: 15px 16px;
-  border-color: var(--cmid-palette-e2e1da);
-  border-radius: 10px;
-  color: var(--cmid-palette-6c6d67);
-  background: var(--cmid-palette-f3f3ef);
-  font-size: 0.71rem;
-}
-
-.admin-login-form__demo code {
-  color: var(--cmid-palette-4e4f49);
 }
 
 .admin-login-panel__footer {

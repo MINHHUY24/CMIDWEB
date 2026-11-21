@@ -34,7 +34,6 @@ import type {
   AdminShowroom,
 } from "./CoSoDuLieuQuanTri";
 import { saveProduct } from "../../../services/product.service";
-import { isAdminDemoEnabled } from "./XacThucMauQuanTri";
 
 interface AdminProductEditorProps {
   product?: Product;
@@ -285,7 +284,7 @@ export function AdminProductEditor({
 
     try {
       setIsSaving(true);
-      const savedProduct = await saveProduct(nextProduct, isAdminDemoEnabled);
+      const savedProduct = await saveProduct(nextProduct);
       onSaved(savedProduct);
     } catch (error) {
       setSaveError(

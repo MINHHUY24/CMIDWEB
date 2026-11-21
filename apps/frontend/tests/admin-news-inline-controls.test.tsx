@@ -100,6 +100,6 @@ it('shows the total at the toolbar edge and saves a featured change without losi
       isFeatured: true,
       status: targetArticle.status,
       sortOrder: targetArticle.sortOrder,
-    }), false)
+    }))
   })
 })

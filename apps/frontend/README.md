@@ -14,16 +14,9 @@ VITE_GOOGLE_CLIENT_ID=your-google-oauth-web-client-id.apps.googleusercontent.com
 
 Sau khi thay đổi `.env`, khởi động lại Vite. Phần nội dung hai ngôn ngữ của tài khoản nằm trong `src/content/site-content.ts`, ở hai nhánh `vi.auth` và `en.auth`.
 
-## CMID admin demo
+## Đăng nhập quản trị
 
-Mở `http://localhost:5173/admin` và đăng nhập bằng:
-
-```text
-Email: contact@example.test
-Mật khẩu: REDACTED
-```
-
-Admin hiện lưu các thay đổi demo trong trình duyệt để có thể thử toàn bộ màn hình trước khi bổ sung API bảo mật. Giữ `VITE_ADMIN_API_ENABLED=false` cho chế độ này. Sau khi triển khai auth, CRUD và upload theo `docs/admin-backend-supabase-report.md`, chuyển biến này thành `true` để gửi ảnh qua adapter backend.
+Khu vực `/admin` chỉ chấp nhận tài khoản nội bộ do quản trị viên có quyền tạo trên backend. Frontend không chứa tài khoản hoặc mật khẩu mẫu; mọi thao tác quản trị phải gửi access token hợp lệ và được backend kiểm tra quyền.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

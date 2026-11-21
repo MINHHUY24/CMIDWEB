@@ -1,5 +1,5 @@
 /*
- * Vai trò: Lấy/thay toàn bộ dữ liệu workspace Admin demo/quản trị.
+ * Vai trò: Lấy/thay toàn bộ dữ liệu workspace quản trị.
  */
 /* Cấu trúc workspace hoàn chỉnh và HTTP client yêu cầu quyền Admin. */
 import type { AdminDatabase } from "../models/admin-workspace";

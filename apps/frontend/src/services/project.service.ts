@@ -402,43 +402,28 @@ export function getProjectBySlug(slug: string): Promise<Project> {
   });
 }
 
-export function getAdminProjects(useDemoAccess = false): Promise<Project[]> {
-  return apiFetch<Project[]>(adminProjectPath(useDemoAccess), {
-    headers: adminHeaders(useDemoAccess),
+export function getAdminProjects(): Promise<Project[]> {
+  return apiFetch<Project[]>("/projects/admin", {
     authScope: "admin",
-    skipAuth: useDemoAccess,
   });
 }
 
-export function saveProject(
-  input: SaveProjectInput,
-  useDemoAccess = false,
-): Promise<Project> {
-  return apiFetch<Project>(adminProjectPath(useDemoAccess), {
+export function saveProject(input: SaveProjectInput): Promise<Project> {
+  return apiFetch<Project>("/projects", {
     method: "POST",
     authScope: "admin",
     headers: {
       "Content-Type": "application/json",
-      ...adminHeaders(useDemoAccess),
     },
-    skipAuth: useDemoAccess,
     body: JSON.stringify(input),
   });
 }
 
-export function deleteProject(
-  id: string,
-  useDemoAccess = false,
-): Promise<void> {
-  return apiFetch<void>(
-    `${adminProjectPath(useDemoAccess)}/${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
-      authScope: "admin",
-      headers: adminHeaders(useDemoAccess),
-      skipAuth: useDemoAccess,
-    },
-  );
+export function deleteProject(id: string): Promise<void> {
+  return apiFetch<void>(`/projects/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    authScope: "admin",
+  });
 }
 
 export function localizeProject(
@@ -473,12 +458,4 @@ export function localizeProject(
 
 export function resolveProjectImage(imageUrl: string) {
   return bundledProjectImages[imageUrl] ?? imageUrl;
-}
-
-function adminProjectPath(useDemoAccess: boolean) {
-  return `/projects/${useDemoAccess ? "demo" : "admin"}`;
-}
-
-function adminHeaders(useDemoAccess: boolean) {
-  return useDemoAccess ? { "X-CMID-Demo-Admin": "true" } : undefined;
 }

@@ -16,38 +16,27 @@ export function getProductById(id: number): Promise<Product> {
   return apiFetch<Product>(`/products/${id}`);
 }
 
-export function saveProduct(
-  product: Product,
-  useDemoAccess = false,
-): Promise<Product> {
-  return apiFetch<Product>(useDemoAccess ? "/products/demo" : "/products", {
+export function saveProduct(product: Product): Promise<Product> {
+  return apiFetch<Product>("/products", {
     method: "POST",
     authScope: "admin",
     headers: {
       "Content-Type": "application/json",
-      ...(useDemoAccess ? { "X-CMID-Demo-Admin": "true" } : {}),
     },
     body: JSON.stringify(toProductPayload(product)),
   });
 }
 
-export async function deleteProduct(
-  productId: number,
-  useDemoAccess = false,
-): Promise<void> {
+export async function deleteProduct(productId: number): Promise<void> {
   // Older browser-only products used Date.now() as their ID. They have no
   // matching PostgreSQL row and exceed the database's signed Int range.
   if (!isDatabaseProductId(productId)) return;
 
   try {
-    await apiFetch<void>(
-      useDemoAccess ? `/products/demo/${productId}` : `/products/${productId}`,
-      {
-        method: "DELETE",
-        authScope: "admin",
-        headers: useDemoAccess ? { "X-CMID-Demo-Admin": "true" } : undefined,
-      },
-    );
+    await apiFetch<void>(`/products/${productId}`, {
+      method: "DELETE",
+      authScope: "admin",
+    });
   } catch (error) {
     // DELETE is idempotent: a stale browser cache should still be removable
     // when its server-side record has already disappeared.

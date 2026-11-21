@@ -152,21 +152,13 @@ const refundStatusToServer: Record<AdminReturn["status"], ServerRefundStatus> =
     "Từ chối": "REJECTED",
   };
 
-function adminHeaders(useDemoAccess: boolean) {
-  return useDemoAccess ? { "X-CMID-Demo-Admin": "true" } : undefined;
+function adminOrderPath(suffix = "") {
+  return `/orders/admin${suffix}`;
 }
 
-function adminOrderPath(useDemoAccess: boolean, suffix = "") {
-  return `/orders/${useDemoAccess ? "demo" : "admin"}${suffix}`;
-}
-
-export async function getAdminOrders(
-  useDemoAccess = false,
-): Promise<AdminOrder[]> {
-  const orders = await apiFetch<ServerOrder[]>(adminOrderPath(useDemoAccess), {
-    headers: adminHeaders(useDemoAccess),
+export async function getAdminOrders(): Promise<AdminOrder[]> {
+  const orders = await apiFetch<ServerOrder[]>(adminOrderPath(), {
     authScope: "admin",
-    skipAuth: useDemoAccess,
   });
   return orders.map(toAdminOrder);
 }
@@ -186,19 +178,16 @@ export async function getCustomerOrders(): Promise<AdminOrder[]> {
 export async function updateAdminOrderStatus(
   orderId: string,
   status: AdminOrder["status"],
-  useDemoAccess = false,
 ) {
   const order = await apiFetch<ServerOrder>(
-    adminOrderPath(useDemoAccess, `/${encodeURIComponent(orderId)}/status`),
+    adminOrderPath(`/${encodeURIComponent(orderId)}/status`),
     {
       method: "PATCH",
       authScope: "admin",
       headers: {
         "Content-Type": "application/json",
-        ...adminHeaders(useDemoAccess),
       },
       body: JSON.stringify({ status: orderStatusToServer[status] }),
-      skipAuth: useDemoAccess,
     },
   );
   return toAdminOrder(order);
@@ -207,22 +196,16 @@ export async function updateAdminOrderStatus(
 export async function updateAdminPaymentStatus(
   orderId: string,
   status: "PAID" | "FAILED",
-  useDemoAccess = false,
 ) {
   const order = await apiFetch<ServerOrder>(
-    adminOrderPath(
-      useDemoAccess,
-      `/${encodeURIComponent(orderId)}/payment-status`,
-    ),
+    adminOrderPath(`/${encodeURIComponent(orderId)}/payment-status`),
     {
       method: "PATCH",
       authScope: "admin",
       headers: {
         "Content-Type": "application/json",
-        ...adminHeaders(useDemoAccess),
       },
       body: JSON.stringify({ status }),
-      skipAuth: useDemoAccess,
     },
   );
   return toAdminOrder(order);
@@ -231,19 +214,16 @@ export async function updateAdminPaymentStatus(
 export async function createAdminRefund(
   orderId: string,
   input: { amount: number; reason: string },
-  useDemoAccess = false,
 ) {
   const order = await apiFetch<ServerOrder>(
-    adminOrderPath(useDemoAccess, `/${encodeURIComponent(orderId)}/refunds`),
+    adminOrderPath(`/${encodeURIComponent(orderId)}/refunds`),
     {
       method: "POST",
       authScope: "admin",
       headers: {
         "Content-Type": "application/json",
-        ...adminHeaders(useDemoAccess),
       },
       body: JSON.stringify(input),
-      skipAuth: useDemoAccess,
     },
   );
   return toAdminOrder(order);
@@ -252,22 +232,16 @@ export async function createAdminRefund(
 export async function updateAdminRefundStatus(
   refundId: string,
   status: AdminReturn["status"],
-  useDemoAccess = false,
 ) {
   const order = await apiFetch<ServerOrder>(
-    adminOrderPath(
-      useDemoAccess,
-      `/refunds/${encodeURIComponent(refundId)}/status`,
-    ),
+    adminOrderPath(`/refunds/${encodeURIComponent(refundId)}/status`),
     {
       method: "PATCH",
       authScope: "admin",
       headers: {
         "Content-Type": "application/json",
-        ...adminHeaders(useDemoAccess),
       },
       body: JSON.stringify({ status: refundStatusToServer[status] }),
-      skipAuth: useDemoAccess,
     },
   );
   return toAdminOrder(order);

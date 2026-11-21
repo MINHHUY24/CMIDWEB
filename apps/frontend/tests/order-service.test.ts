@@ -82,21 +82,23 @@ describe('order service', () => {
       { ...serverOrder, id: 'CMID-DELIVERY', status: 'AWAITING_DELIVERY' },
     ])
 
-    await expect(service.getAdminOrders(true)).resolves.toEqual([
+    await expect(service.getAdminOrders()).resolves.toEqual([
       expect.objectContaining({ id: 'CMID-PICKUP', status: 'Chờ lấy hàng' }),
       expect.objectContaining({ id: 'CMID-DELIVERY', status: 'Chờ giao hàng' }),
     ])
   })
 
-  it('loads authoritative demo orders and maps payment, refunds, and history', async () => {
+  it('loads protected admin orders and maps payment, refunds, and history', async () => {
     const { service, fetchMock } = await setup([serverOrder])
+    const { setAccessToken } = await import('../src/services/auth-token')
+    setAccessToken('admin-access-token', 'admin')
 
-    const orders = await service.getAdminOrders(true)
+    const orders = await service.getAdminOrders()
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.example/api/orders/demo',
+      'https://api.example/api/orders/admin',
       expect.objectContaining({
-        headers: expect.objectContaining({ 'X-CMID-Demo-Admin': 'true' }),
+        headers: expect.objectContaining({ Authorization: 'Bearer admin-access-token' }),
       }),
     )
     expect(orders[0]).toMatchObject({
@@ -161,13 +163,18 @@ describe('order service', () => {
 
   it('sends only the allowed backend enum when updating order status', async () => {
     const { service, fetchMock } = await setup(serverOrder)
+    const { setAccessToken } = await import('../src/services/auth-token')
+    setAccessToken('admin-access-token', 'admin')
 
-    await service.updateAdminOrderStatus('CMID-1001', 'Đã trả hàng', true)
+    await service.updateAdminOrderStatus('CMID-1001', 'Đã trả hàng')
 
     const request = fetchMock.mock.calls[0]?.[1] as RequestInit
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://api.example/api/orders/demo/CMID-1001/status',
+      'https://api.example/api/orders/admin/CMID-1001/status',
     )
+    expect(request.headers).toEqual(expect.objectContaining({
+      Authorization: 'Bearer admin-access-token',
+    }))
     expect(JSON.parse(String(request.body))).toEqual({ status: 'RETURNED' })
   })
 

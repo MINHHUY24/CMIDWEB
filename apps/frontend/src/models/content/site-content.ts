@@ -126,10 +126,6 @@ export interface SiteContent {
     bankDescription: string;
     cod: string;
     codDescription: string;
-    paymentConfirmationTitle: string;
-    paymentConfirmationDescription: string;
-    paymentConfirmationSuccess: string;
-    paymentConfirmationCancel: string;
     paymentNoticeTitle: string;
     paymentCancelled: string;
     vnpayQrTitle: string;
@@ -141,7 +137,6 @@ export interface SiteContent {
     paymentQrTimeRemaining: string;
     paymentQrExpired: string;
     paymentQrCancel: string;
-    paymentQrTestSuccess: string;
     paymentQrClose: string;
     placeOrder: string;
     successTitle: string;
@@ -595,11 +590,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
         "Quét mã VNPAY-QR bằng ứng dụng ngân hàng để thanh toán.",
       cod: "Thanh toán khi nhận hàng",
       codDescription: "Thanh toán bằng tiền mặt khi nhận hàng.",
-      paymentConfirmationTitle: "Xác nhận thanh toán",
-      paymentConfirmationDescription:
-        "Vui lòng xác nhận để hoàn tất đơn hàng của bạn.",
-      paymentConfirmationSuccess: "Hoàn tất thanh toán",
-      paymentConfirmationCancel: "Quay lại",
       paymentNoticeTitle: "Thanh toán chưa hoàn tất",
       paymentCancelled:
         "Đơn hàng chưa được tạo. Bạn có thể thanh toán lại khi sẵn sàng.",
@@ -614,7 +604,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       paymentQrExpired:
         "Đã hết thời gian thanh toán. Vui lòng tạo lại đơn hàng để nhận mã QR mới.",
       paymentQrCancel: "Hủy",
-      paymentQrTestSuccess: "Thanh toán thành công (test)",
       paymentQrClose: "Đóng cửa sổ thanh toán",
       placeOrder: "Tiến hành đặt hàng",
       successTitle: "CMID đã nhận đơn hàng của bạn",
@@ -1308,10 +1297,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       bankDescription: "Scan a VNPAY-QR code with your banking app to pay.",
       cod: "Cash on delivery",
       codDescription: "Pay in cash when your order arrives.",
-      paymentConfirmationTitle: "Confirm payment",
-      paymentConfirmationDescription: "Please confirm to complete your order.",
-      paymentConfirmationSuccess: "Complete payment",
-      paymentConfirmationCancel: "Go back",
       paymentNoticeTitle: "Payment not completed",
       paymentCancelled:
         "No order was created. You can try the payment again when you are ready.",
@@ -1326,7 +1311,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       paymentQrExpired:
         "Payment time has expired. Please create a new order to receive a new QR code.",
       paymentQrCancel: "Cancel",
-      paymentQrTestSuccess: "Payment successful (test)",
       paymentQrClose: "Close payment window",
       placeOrder: "Place order",
       successTitle: "CMID has received your order",

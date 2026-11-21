@@ -151,6 +151,7 @@ export async function createTrellisJob(
   images: string[],
   preset: TrellisQualityPresetKey,
   signal: AbortSignal,
+  ownerKey: string,
 ) {
   const formData = new FormData();
   const views = ["front", "left", "right", "back"];
@@ -169,6 +170,7 @@ export async function createTrellisJob(
     }),
   );
   formData.set("preset", preset);
+  formData.set("ownerKey", ownerKey);
   return jobWithAssetUrls(
     await trellisFetch<TrellisJob>("/jobs", {
       method: "POST",
@@ -193,7 +195,12 @@ export function cancelTrellisJob(id: string) {
 export async function saveTrellisModel(id: string) {
   const saved = await trellisFetch<SavedTrellisModel>(
     `/jobs/${encodeURIComponent(id)}/save`,
-    { method: "POST" },
+    {
+      method: "POST",
+      // GLB files can be tens of megabytes; allow the local bridge enough time
+      // to finish its resumable Supabase upload through Cloudflare Tunnel.
+      signal: AbortSignal.timeout(10 * 60_000),
+    },
   );
   return { ...saved, modelUrl: assetUrl(saved.modelUrl) ?? saved.modelUrl };
 }

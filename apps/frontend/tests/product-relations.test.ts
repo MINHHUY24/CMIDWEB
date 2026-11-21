@@ -53,7 +53,7 @@ it('sends stable relation slugs instead of local numeric IDs', async () => {
   expect(payload).not.toHaveProperty('brandId')
 })
 
-it('uses the protected demo delete endpoint when demo access is active', async () => {
+it('uses the authenticated product delete endpoint', async () => {
   vi.stubEnv('VITE_API_URL', 'https://api.example/api')
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
@@ -62,14 +62,16 @@ it('uses the protected demo delete endpoint when demo access is active', async (
   })
   vi.stubGlobal('fetch', fetchMock)
   const { deleteProduct } = await import('../src/services/product.service')
+  const { setAccessToken } = await import('../src/services/auth-token')
+  setAccessToken('admin-access-token', 'admin')
 
-  await deleteProduct(5, true)
+  await deleteProduct(5)
 
   expect(fetchMock).toHaveBeenCalledWith(
-    'https://api.example/api/products/demo/5',
+    'https://api.example/api/products/5',
     expect.objectContaining({
       method: 'DELETE',
-      headers: expect.objectContaining({ 'X-CMID-Demo-Admin': 'true' }),
+      headers: expect.objectContaining({ Authorization: 'Bearer admin-access-token' }),
     }),
   )
 })
@@ -80,7 +82,7 @@ it('removes a legacy browser-only product without sending its timestamp ID to Po
   vi.stubGlobal('fetch', fetchMock)
   const { deleteProduct } = await import('../src/services/product.service')
 
-  await deleteProduct(1_757_000_000_000, true)
+  await deleteProduct(1_757_000_000_000)
 
   expect(fetchMock).not.toHaveBeenCalled()
 })
