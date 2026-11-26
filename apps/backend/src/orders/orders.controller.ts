@@ -6,18 +6,15 @@ import {
   Param,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { AuditService } from '../audit/audit.service';
-import { isTrustedBrowserOrigin } from '../config/runtime.config';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -139,82 +136,6 @@ export class OrdersController {
       afterData: { status: body.status },
     });
     return order;
-  }
-
-  @Get('demo')
-  findAllForDemo(@Req() request: Request) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.findAll();
-  }
-
-  @Post('demo')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  createCheckoutOrderForDemo(
-    @Req() request: Request,
-    @Body() body: CreateCheckoutOrderDto,
-  ) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.createCheckoutOrder(body);
-  }
-
-  @Patch('demo/:id/status')
-  updateStatusForDemo(
-    @Req() request: Request,
-    @Param('id') id: string,
-    @Body() body: UpdateOrderStatusDto,
-  ) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.updateStatus(id, body, 'CMID Admin (demo)');
-  }
-
-  @Patch('demo/:id/payment-status')
-  updatePaymentStatusForDemo(
-    @Req() request: Request,
-    @Param('id') id: string,
-    @Body() body: UpdatePaymentStatusDto,
-  ) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.updatePaymentStatus(
-      id,
-      body.status,
-      'CMID Admin (demo)',
-    );
-  }
-
-  @Post('demo/:id/refunds')
-  createRefundForDemo(
-    @Req() request: Request,
-    @Param('id') id: string,
-    @Body() body: CreateRefundDto,
-  ) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.createRefund(id, body, 'CMID Admin (demo)');
-  }
-
-  @Patch('demo/refunds/:id/status')
-  updateRefundStatusForDemo(
-    @Req() request: Request,
-    @Param('id') id: string,
-    @Body() body: UpdateRefundStatusDto,
-  ) {
-    this.assertDevelopmentDemoRequest(request);
-    return this.ordersService.updateRefundStatus(
-      id,
-      body.status,
-      'CMID Admin (demo)',
-    );
-  }
-
-  private assertDevelopmentDemoRequest(request: Request) {
-    if (
-      process.env.NODE_ENV === 'production' ||
-      request.get('x-cmid-demo-admin') !== 'true' ||
-      !isTrustedBrowserOrigin(request.get('origin'))
-    ) {
-      throw new ForbiddenException(
-        'Yêu cầu quản lý đơn hàng thử nghiệm không hợp lệ.',
-      );
-    }
   }
 
   private assertCustomerUser(user: AuthenticatedUser) {

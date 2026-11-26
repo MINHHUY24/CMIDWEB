@@ -44,7 +44,6 @@ export async function createApiApp() {
     allowedHeaders: [
       'Content-Type',
       'Authorization',
-      'X-CMID-Demo-Admin',
       'X-CMID-Auth-Tab',
     ],
     maxAge: 86_400,

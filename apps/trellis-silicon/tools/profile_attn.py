@@ -20,7 +20,7 @@ from collections import Counter
 
 # Importing core performs the backend/env setup (MPS fallback, ATTN/CONV
 # backends) and puts TRELLIS.2/ + stubs/ on sys.path. It MUST run before torch.
-from trellis_silicon import core  # noqa: F401
+from backups import core  # noqa: F401
 
 import torch
 from PIL import Image as PILImage

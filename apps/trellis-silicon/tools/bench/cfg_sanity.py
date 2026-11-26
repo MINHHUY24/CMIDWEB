@@ -4,7 +4,7 @@ import os
 import sys
 sys.path.insert(0, os.getcwd())
 
-from trellis_silicon import core as pipeline_core  # sets backends/env before torch
+from backups import core as pipeline_core  # sets backends/env before torch
 import torch
 from PIL import Image
 

@@ -35,6 +35,10 @@ dependencies = [
     "xatlas",
     "fast-simplification",
     "gradio",
+    "fastapi",
+    "httpx",
+    "python-multipart",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]

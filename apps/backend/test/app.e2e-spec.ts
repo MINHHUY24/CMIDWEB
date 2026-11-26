@@ -21,7 +21,6 @@ const TEST_ENV = {
   JWT_REFRESH_EXPIRES_IN: '7d',
   AUTH_COOKIE_SECURE: 'false',
   AUTH_COOKIE_SAME_SITE: 'lax',
-  DEMO_PRODUCT_WRITE_ENABLED: 'true',
 };
 
 const prismaMock = {
@@ -203,9 +202,9 @@ describe('API endpoints (e2e, isolated)', () => {
     };
   }
 
-  it.each(['/api/products', '/api/products/demo'])(
-    'saves a new product with four inline images and a model via %s',
-    async (path) => {
+  it(
+    'saves a new product with four inline images and a model through the authenticated API',
+    async () => {
       const payload = productWithImages();
       expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
         100 * 1024,
@@ -216,10 +215,9 @@ describe('API endpoints (e2e, isolated)', () => {
       prismaMock.product.create.mockResolvedValue({ id: 101, ...payload });
 
       const response = await request(getHttpServer(app))
-        .post(path)
+        .post('/api/products')
         .set('Authorization', `Bearer ${await createAccessToken()}`)
         .set('Origin', 'http://localhost:5173')
-        .set('X-CMID-Demo-Admin', 'true')
         .send(payload)
         .expect(201);
 
@@ -250,7 +248,20 @@ describe('API endpoints (e2e, isolated)', () => {
     expect(prismaMock.product.create).not.toHaveBeenCalled();
   });
 
-  it('accepts an inline project cover image through the demo project API', async () => {
+  it.each([
+    '/api/products/demo',
+    '/api/projects/demo',
+    '/api/news/demo',
+    '/api/orders/demo',
+  ])('does not expose the retired unauthenticated route %s', async (path) => {
+    await request(getHttpServer(app))
+      .post(path)
+      .set('X-CMID-Demo-Admin', 'true')
+      .send({})
+      .expect(404);
+  });
+
+  it('accepts an inline project cover image through the authenticated project API', async () => {
     const payload = projectWithCoverImage();
     expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
       100 * 1024,
@@ -259,11 +270,12 @@ describe('API endpoints (e2e, isolated)', () => {
       id: 'project-e2e',
       ...payload,
     });
+    prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
 
     const response = await request(getHttpServer(app))
-      .post('/api/projects/demo')
+      .post('/api/projects')
+      .set('Authorization', `Bearer ${await createAccessToken()}`)
       .set('Origin', 'http://localhost:5173')
-      .set('X-CMID-Demo-Admin', 'true')
       .send(payload)
       .expect(201);
 
@@ -275,10 +287,11 @@ describe('API endpoints (e2e, isolated)', () => {
     const payload = productWithImages();
     payload.images[0].imageUrl =
       'data:image/webp;base64,' + 'A'.repeat(2_000_000);
+    prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
     await request(getHttpServer(app))
-      .post('/api/products/demo')
+      .post('/api/products')
+      .set('Authorization', `Bearer ${await createAccessToken()}`)
       .set('Origin', 'http://localhost:5173')
-      .set('X-CMID-Demo-Admin', 'true')
       .send(payload)
       .expect(400);
     expect(prismaMock.product.create).not.toHaveBeenCalled();
@@ -286,7 +299,7 @@ describe('API endpoints (e2e, isolated)', () => {
 
   it('rejects product bodies above the bounded product limit', async () => {
     await request(getHttpServer(app))
-      .post('/api/products/demo')
+      .post('/api/products')
       .send({ image: 'A'.repeat(PRODUCT_JSON_LIMIT) })
       .expect(413);
     expect(prismaMock.product.create).not.toHaveBeenCalled();

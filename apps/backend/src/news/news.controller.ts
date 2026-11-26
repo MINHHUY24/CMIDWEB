@@ -2,24 +2,19 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuditService } from '../audit/audit.service';
-import { isTrustedBrowserOrigin } from '../config/runtime.config';
 import { SaveNewsArticleDto } from './dto/save-news-article.dto';
 import { NewsService } from './news.service';
 
@@ -30,12 +25,6 @@ export class NewsController {
   @Get()
   findPublished() {
     return this.newsService.findPublished();
-  }
-
-  @Get('demo')
-  findAllForDemo(@Req() request: Request) {
-    this.assertDemoRequest(request);
-    return this.newsService.findAllForAdmin();
   }
 
   @Get('admin')
@@ -59,21 +48,6 @@ export class NewsController {
     return article;
   }
 
-  @Post('demo')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  saveForDemo(@Req() request: Request, @Body() body: SaveNewsArticleDto) {
-    this.assertDemoRequest(request);
-    return this.newsService.save(body);
-  }
-
-  @Delete('demo/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async removeForDemo(@Req() request: Request, @Param('id') id: string) {
-    this.assertDemoRequest(request);
-    await this.newsService.remove(id);
-  }
-
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -83,15 +57,4 @@ export class NewsController {
     await this.audit.record(actor, { action: 'content.news.delete', module: 'news', entityType: 'news', entityId: id });
   }
 
-  private assertDemoRequest(request: Request) {
-    if (
-      process.env.NODE_ENV === 'production' ||
-      request.get('x-cmid-demo-admin') !== 'true' ||
-      !isTrustedBrowserOrigin(request.get('origin'))
-    ) {
-      throw new ForbiddenException(
-        'Yêu cầu quản lý tin tức thử nghiệm không hợp lệ.',
-      );
-    }
-  }
 }

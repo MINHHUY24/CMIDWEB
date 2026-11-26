@@ -4,7 +4,14 @@ services:
     runtime: node
     region: singapore
     plan: free
-    buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build && npm run db:migrate:deploy
+    buildCommand: >-
+      if [ -f ../../package-lock.json ]; then
+        (cd ../.. && npm ci --include=dev);
+      elif [ -f package-lock.json ]; then
+        npm ci --include=dev;
+      else
+        npm install --include=dev --no-package-lock;
+      fi && npm run build && npm run db:migrate:deploy
     startCommand: npm run start:prod
     healthCheckPath: /api
     autoDeployTrigger: commit
@@ -33,5 +40,3 @@ services:
         value: lax
       - key: FRONTEND_URL
         value: https://cmid-web.vercel.app
-      - key: DEMO_PRODUCT_WRITE_ENABLED
-        value: "true"

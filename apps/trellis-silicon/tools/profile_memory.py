@@ -49,7 +49,7 @@ import tempfile
 import threading
 import time
 
-from trellis_silicon import core  # noqa: F401 -- sets backends/env before torch
+from backups import core  # noqa: F401 -- sets backends/env before torch
 
 import psutil
 import torch

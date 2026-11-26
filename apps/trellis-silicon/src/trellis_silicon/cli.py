@@ -12,8 +12,8 @@ import os
 import sys
 import time
 
-from . import core
-from .core import WatchdogEmptyMeshError, generate_glb, load_pipeline
+from ...backups import core
+from ...backups.core import WatchdogEmptyMeshError, generate_glb, load_pipeline
 
 
 def main():

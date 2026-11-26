@@ -10,7 +10,7 @@ export function configureProductRequestBody(app: INestApplication) {
   const middleware: RequestHandler = (request, response, next) => {
     if (
       request.method === 'POST' &&
-      /^\/api\/(?:products|projects)(?:\/demo)?\/?$/i.test(request.path)
+      /^\/api\/(?:products|projects)\/?$/i.test(request.path)
     ) {
       return parseProductJson(request, response, next);
     }

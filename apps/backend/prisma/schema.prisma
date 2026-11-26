@@ -307,7 +307,7 @@ model Showroom {
   @@map("showrooms")
 }
 
-// Transitional store for admin demo collections that do not yet have a
+// Transitional store for admin workspace collections that do not yet have a
 // dedicated relational model. It replaces browser localStorage immediately;
 // each collection can be normalized into its own table without data loss.
 model AdminWorkspaceState {

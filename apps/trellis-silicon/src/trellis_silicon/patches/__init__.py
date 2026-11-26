@@ -15,6 +15,7 @@ Every patch is guarded by a marker string, so re-running is idempotent. Set
 import os
 
 from .attention import patch_sparse_attention, patch_sparse_config
+from .cascade import patch_cascade_token_cap
 from .cfg_batch import patch_cfg_batching
 from .common import TRELLIS_ROOT
 from .device import (
@@ -54,6 +55,7 @@ def main():
     patch_pipeline_base()
     patch_base_models_to_load()
     patch_pipeline_conditional_load()
+    patch_cascade_token_cap()
     patch_cfg_batching()
     patch_skip_init_on_load()
     install_conv_backend()

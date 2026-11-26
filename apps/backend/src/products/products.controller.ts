@@ -10,11 +10,8 @@ import {
   ParseIntPipe,
   Post,
   Query,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
@@ -23,7 +20,6 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuditService } from '../audit/audit.service';
 import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { isTrustedBrowserOrigin } from '../config/runtime.config';
 import { SaveProductDto } from './dto/save-product.dto';
 import { ProductsService } from './products.service';
 
@@ -67,17 +63,6 @@ export class ProductsController {
     return product;
   }
 
-  @Delete('demo/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  async removeForDemo(
-    @Req() request: Request,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
-    this.assertDemoWriteRequest(request);
-    await this.productsService.remove(id);
-  }
-
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -85,33 +70,6 @@ export class ProductsController {
   async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
     await this.productsService.remove(id);
     await this.audit.record(actor, { action: 'product.delete', module: 'products', entityType: 'product', entityId: String(id) });
-  }
-
-  @Post('demo')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  saveForDemo(@Req() request: Request, @Body() body: SaveProductDto) {
-    this.assertDemoWriteRequest(request);
-    return this.productsService.save(body);
-  }
-
-  private assertDemoWriteRequest(request: Request) {
-    if (
-      process.env.NODE_ENV === 'production' ||
-      process.env.DEMO_PRODUCT_WRITE_ENABLED?.trim().toLowerCase() === 'false'
-    ) {
-      throw new ForbiddenException(
-        'Chế độ lưu sản phẩm thử nghiệm hiện đã tắt.',
-      );
-    }
-
-    if (
-      request.get('x-cmid-demo-admin') !== 'true' ||
-      !isTrustedBrowserOrigin(request.get('origin'))
-    ) {
-      throw new ForbiddenException(
-        'Yêu cầu lưu sản phẩm thử nghiệm không hợp lệ.',
-      );
-    }
   }
 
   private async assertInventoryWriteAllowed(body: SaveProductDto, actor: AuthenticatedUser) {
