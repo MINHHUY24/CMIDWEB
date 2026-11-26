@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+TRELLIS.2/
+stubs/
+*.obj
+*.glb
+*.gltf
+gradio_outputs/
+.DS_Store
+progress-assets/
+PROGRESS.md
+deps/
+
+# Session-tool state
+.omc/
+.serena/
+outputs/
+
+# Local-only blog/experiment notes
+docs/
+CLAUDE.md
