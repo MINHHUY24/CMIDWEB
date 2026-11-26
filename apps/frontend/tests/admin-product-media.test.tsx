@@ -152,7 +152,12 @@ describe('product media', () => {
     await screen.findByText('TRELLIS đã kết nối')
     fireEvent.click(screen.getByRole('button', { name: 'Tạo mô hình 3D' }))
     await screen.findByTestId('model-preview')
-    expect(trellis.createTrellisJob).toHaveBeenCalledWith(['/front.png', '', '/right.png', '/back.png'], 'studio', expect.any(AbortSignal))
+    expect(trellis.createTrellisJob).toHaveBeenCalledWith(
+      ['/front.png', '', '/right.png', '/back.png'],
+      'studio',
+      expect.any(AbortSignal),
+      'product-77',
+    )
     expect(trellis.saveTrellisModel).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu mô hình để sử dụng' }))
     await screen.findByText('Đã chọn dùng cho sản phẩm')

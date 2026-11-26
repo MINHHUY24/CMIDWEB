@@ -1,4 +1,6 @@
-# React + TypeScript + Vite
+# CMID Frontend
+
+Cài dependency một lần tại thư mục gốc `cmid` theo [README của dự án](../../README.md). Từ `apps/frontend`, chạy `npm run dev` để phát triển hoặc `npm run test` để kiểm thử.
 
 ## Đăng nhập Google
 

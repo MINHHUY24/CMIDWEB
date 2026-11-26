@@ -1,0 +1,74 @@
+# JavaScript dependencies and package-manager logs
+node_modules/
+**/node_modules/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build, coverage, and tool caches
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+**/coverage/
+.cache/
+**/.cache/
+.turbo/
+*.tsbuildinfo
+
+# Environment files: examples remain versionable
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Python environments and caches
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+**/.ruff_cache/
+*.py[cod]
+
+# Editors, operating systems, and temporary files
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+.tmp/
+**/.tmp/
+temp/
+
+# Local tools, archives, vendor checkouts and operator data
+**/.agents/
+**/.claude/
+**/.windsurf/
+**/backups/
+**/deps/
+**/TRELLIS.2/
+**/outputs/
+**/gradio_outputs/
+*.bundle
+*.key
+*.pem
+*.p12
+*.sqlite
+*.db
+/apps/backend/data/
+/apps/frontend/docs/
+/apps/frontend/src/views/components/payment/momo-qr.png
+/apps/frontend/src/views/components/payment/vnpay-qr.png
+
+# Reviewed project notes are published separately from local reports and evidence.
+/report/*
+!/report/README.md

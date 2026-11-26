@@ -13,6 +13,11 @@ dist-ssr
 public/models/generated/*.glb
 *.local
 
+# Environment files (keep documented examples)
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -24,13 +24,17 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
-## Project setup
+## Cài đặt trong CMID
+
+Chạy lệnh sau một lần tại thư mục gốc `cmid`. Xem [README của dự án](../../README.md) để thiết lập biến môi trường và PostgreSQL.
 
 ```bash
-$ npm install
+npm install
 ```
 
 ## Compile and run the project
+
+Các lệnh dưới đây chạy từ `apps/backend` sau khi đã cài dependency ở root.
 
 ```bash
 # development
