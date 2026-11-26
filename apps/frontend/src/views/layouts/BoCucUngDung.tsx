@@ -1,6 +1,7 @@
 /*
  * Vai trò: Layout website công khai: header, footer, toast, action nổi và vùng render route.
  */
+import { Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { CartToast } from '../components/cart/ThongBaoGioHang'
 import { FloatingActions } from '../components/common/FloatingActions'
@@ -9,6 +10,7 @@ import { PullToRefresh } from '../components/common/PullToRefresh'
 import { SiteFooter } from '../components/layout/ChanTrang'
 import { SiteHeader } from '../components/layout/DauTrang'
 import { SiteSeo } from '../components/common/SiteSeo'
+import { TrangDangTaiRoute } from '../components/common/TrangDangTaiRoute'
 import { CartProvider } from '../../controllers/state/CartProvider'
 
 const heroPagePaths = new Set([
@@ -48,7 +50,9 @@ export function AppLayout() {
         <PullToRefresh />
         <SiteHeader />
         <div className="site-main">
-          <Outlet />
+          <Suspense fallback={<TrangDangTaiRoute />}>
+            <Outlet />
+          </Suspense>
         </div>
         <SiteFooter />
         <CartToast />

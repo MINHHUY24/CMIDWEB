@@ -12,27 +12,65 @@ import {
 } from "react-router-dom";
 import { AppLayout } from "../views/layouts/BoCucUngDung";
 import { TrangChuPage } from "../views/pages/TrangChu";
-import { TrangDichVuPage } from "../views/pages/TrangDichVu";
-import { TrangDuAnPage } from "../views/pages/TrangDuAn";
-import { TrangChiTietDuAnPage } from "../views/pages/TrangChiTietDuAn";
-import { TrangGiaiPhapPage } from "../views/pages/TrangGiaiPhap";
-import { TrangHeThongShowroomPage } from "../views/pages/TrangHeThongTrungBay";
-import { TrangLienHePage } from "../views/pages/TrangLienHe";
-import { TrangSanPhamPage } from "../views/pages/TrangSanPham";
-import { TrangChiTietSanPham } from "../views/pages/TrangChiTietSanPham";
-import { TrangTraiNghiem3D } from "../views/pages/TrangTraiNghiem3D";
-import { TrangGioHangPage } from "../views/pages/TrangGioHang";
-import { TrangThanhToanPage } from "../views/pages/TrangThanhToan";
-import { TrangTinTucSuKienPage } from "../views/pages/TrangTinTucSuKien";
-import { TrangChiTietTinTucPage } from "../views/pages/TrangChiTietTinTuc";
-import { TrangVeCmidPage } from "../views/pages/TrangVeCmid";
-import { TrangDangNhapPage } from "../views/pages/TrangDangNhap";
-import { TrangTaiKhoanPage } from "../views/pages/TrangTaiKhoan";
-import { TrangYeuCauBaoGiaPage } from "../views/pages/TrangYeuCauBaoGia";
-import { TrangBaoGiaCuaToiPage } from "../views/pages/TrangBaoGiaCuaToi";
 import { TrangBaoTriPage } from "../views/pages/TrangBaoTri";
 import { TrangKhongTimThayPage } from "../views/pages/TrangKhongTimThay";
+import { TrangDangTaiRoute } from "../views/components/common/TrangDangTaiRoute";
 import { useSiteSettings } from "../controllers/state/useThongTinWebsite";
+
+const TrangSanPhamPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangSanPham")).TrangSanPhamPage,
+}));
+const TrangChiTietSanPham = lazy(async () => ({
+  default: (await import("../views/pages/TrangChiTietSanPham")).TrangChiTietSanPham,
+}));
+const TrangTraiNghiem3D = lazy(async () => ({
+  default: (await import("../views/pages/TrangTraiNghiem3D")).TrangTraiNghiem3D,
+}));
+const TrangGioHangPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangGioHang")).TrangGioHangPage,
+}));
+const TrangThanhToanPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangThanhToan")).TrangThanhToanPage,
+}));
+const TrangDangNhapPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangDangNhap")).TrangDangNhapPage,
+}));
+const TrangTaiKhoanPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangTaiKhoan")).TrangTaiKhoanPage,
+}));
+const TrangYeuCauBaoGiaPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangYeuCauBaoGia")).TrangYeuCauBaoGiaPage,
+}));
+const TrangBaoGiaCuaToiPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangBaoGiaCuaToi")).TrangBaoGiaCuaToiPage,
+}));
+const TrangGiaiPhapPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangGiaiPhap")).TrangGiaiPhapPage,
+}));
+const TrangDuAnPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangDuAn")).TrangDuAnPage,
+}));
+const TrangChiTietDuAnPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangChiTietDuAn")).TrangChiTietDuAnPage,
+}));
+const TrangDichVuPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangDichVu")).TrangDichVuPage,
+}));
+const TrangVeCmidPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangVeCmid")).TrangVeCmidPage,
+}));
+const TrangLienHePage = lazy(async () => ({
+  default: (await import("../views/pages/TrangLienHe")).TrangLienHePage,
+}));
+const TrangTinTucSuKienPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangTinTucSuKien")).TrangTinTucSuKienPage,
+}));
+const TrangChiTietTinTucPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangChiTietTinTuc")).TrangChiTietTinTucPage,
+}));
+const TrangHeThongShowroomPage = lazy(async () => ({
+  default: (await import("../views/pages/TrangHeThongTrungBay")).TrangHeThongShowroomPage,
+}));
 
 const TrangQuanTriPage = lazy(() =>
   import("../views/pages/admin/TrangQuanTri").then(({ TrangQuanTriPage }) => ({
@@ -156,7 +194,12 @@ function ThreeDExperienceGate() {
   const { settings, isLoading } = useSiteSettings();
 
   if (isLoading) return null;
-  return settings.maintenanceMode ? <TrangBaoTriPage /> : <TrangTraiNghiem3D />;
+  if (settings.maintenanceMode) return <TrangBaoTriPage />;
+  return (
+    <Suspense fallback={<TrangDangTaiRoute />}>
+      <TrangTraiNghiem3D />
+    </Suspense>
+  );
 }
 
 const SCROLL_POSITION_PREFIX = "cmid-scroll-position:";

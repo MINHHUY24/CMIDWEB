@@ -12,7 +12,7 @@ import { PaymentQrDialog } from '../components/payment/PaymentQrDialog'
 import { useCart } from '../../controllers/state/GioHangContext'
 import { useLanguage } from '../../controllers/state/NgonNguContext'
 import { useUser } from '../../controllers/state/NguoiDungContext'
-import { useSiteSettings } from '../../controllers/state/ThongTinWebsiteContext'
+import { useSiteSettings } from '../../controllers/state/useThongTinWebsite'
 import { createCheckoutOrder } from '../../services/order.service'
 import { formatCurrency } from '../utils/formatCurrency'
 import { getPaymentErrorMessage } from './TrangThanhToan.helpers'
@@ -99,6 +99,7 @@ function toAdministrativeOption(unit: { name: string }): CheckoutDropdownOption 
 
 function createVietQrQuickLink(amount: number, orderCode: string) {
   const accountNumber = vnpayAccountNumber.replaceAll(/\s/g, '')
+  if (!accountNumber || !vnpayBankId || !paymentRecipientName) return undefined
   const parameters = new URLSearchParams({
     amount: String(amount),
     addInfo: orderCode.slice(0, 25),
