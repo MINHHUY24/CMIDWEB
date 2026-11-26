@@ -17,7 +17,7 @@ import { useCart } from '../../../controllers/state/GioHangContext'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import { useUser } from '../../../controllers/state/NguoiDungContext'
 import { useColorThemeController as useColorTheme } from '../../../controllers/ui/useColorThemeController'
-import { useSiteSettings } from '../../../controllers/state/ThongTinWebsiteContext'
+import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
 import logoImage from '../../../models/assets/images/logo.webp'
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }): string =>

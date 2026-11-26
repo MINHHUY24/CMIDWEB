@@ -404,7 +404,7 @@ function AuthenticatedAdmin({
     };
   }, []);
 
-  function closeToast() {
+  const closeToast = useCallback(() => {
     if (!toast || isToastClosing) return;
     setIsToastClosing(true);
     if (toastCloseTimerRef.current !== null)
@@ -414,7 +414,7 @@ function AuthenticatedAdmin({
       setIsToastClosing(false);
       toastCloseTimerRef.current = null;
     }, 190);
-  }
+  }, [isToastClosing, toast]);
 
   useEffect(() => {
     if (previousToastRef.current === toast) return;
@@ -429,7 +429,7 @@ function AuthenticatedAdmin({
     if (!toast || isToastClosing) return undefined;
     const timeout = window.setTimeout(closeToast, 3200);
     return () => window.clearTimeout(timeout);
-  }, [isToastClosing, toast]);
+  }, [closeToast, isToastClosing, toast]);
 
   useEffect(
     () => () => {

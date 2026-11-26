@@ -4,7 +4,7 @@
 import { EnvelopeSimpleIcon, MapPinIcon, PhoneIcon } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
-import { useSiteSettings } from '../../../controllers/state/ThongTinWebsiteContext'
+import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
 
 export function SiteFooter() {
   const { content } = useLanguage()

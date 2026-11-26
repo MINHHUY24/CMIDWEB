@@ -33,43 +33,43 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
   const [promotionError, setPromotionError] = useState('')
   const [isApplyingPromotion, setIsApplyingPromotion] = useState(false)
   const [isAccountPromotionsOpen, setIsAccountPromotionsOpen] = useState(false)
-  const [accountPromotions, setAccountPromotions] = useState<AccountPromotion[]>([])
-  const [isAccountPromotionsLoading, setIsAccountPromotionsLoading] = useState(false)
-  const [accountPromotionsError, setAccountPromotionsError] = useState('')
   const subtotal = items.reduce((total, item) => total + getProductPrice(item.product.price) * item.quantity, 0)
   const promotion = appliedPromotion?.subtotal === subtotal ? appliedPromotion.promotion : null
   const costs = getOrderCosts(subtotal, promotion?.discount)
   const customerId = user?.id
+  const emptyMessage = content.cart.accountPromotionsEmpty
+  const promotionQuery = customerId ? JSON.stringify([customerId, subtotal, emptyMessage]) : null
+  const [promotionResult, setPromotionResult] = useState<{
+    query: string
+    promotions: AccountPromotion[]
+    error: string
+  } | null>(null)
+  const currentResult = promotionResult?.query === promotionQuery ? promotionResult : null
+  const accountPromotions = currentResult?.promotions ?? []
+  const accountPromotionsError = currentResult?.error ?? ''
+  const isAccountPromotionsLoading = promotionQuery !== null && currentResult === null
 
   useEffect(() => {
-    if (!customerId) {
-      setAccountPromotions([])
-      setAccountPromotionsError('')
-      setIsAccountPromotionsLoading(false)
-      return undefined
-    }
+    if (!promotionQuery) return
 
     let isCurrent = true
-    setIsAccountPromotionsLoading(true)
-    setAccountPromotionsError('')
-
     void getAccountPromotions(subtotal)
       .then((promotions) => {
-        if (isCurrent) setAccountPromotions(promotions)
+        if (isCurrent) setPromotionResult({ query: promotionQuery, promotions, error: '' })
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (!isCurrent) return
-        setAccountPromotions([])
-        setAccountPromotionsError(error instanceof Error ? error.message : content.cart.accountPromotionsEmpty)
-      })
-      .finally(() => {
-        if (isCurrent) setIsAccountPromotionsLoading(false)
+        setPromotionResult({
+          query: promotionQuery,
+          promotions: [],
+          error: error instanceof Error ? error.message : emptyMessage,
+        })
       })
 
     return () => {
       isCurrent = false
     }
-  }, [content.cart.accountPromotionsEmpty, customerId, subtotal])
+  }, [emptyMessage, promotionQuery, subtotal])
 
   async function applyPromotion(codeValue = promotionCode) {
     const code = codeValue.trim()

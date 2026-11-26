@@ -1,3 +1,4 @@
+import { expect } from '@jest/globals';
 import { ForbiddenException } from '@nestjs/common';
 import type { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -70,7 +71,9 @@ function createPrismaMock() {
     delete: jest.fn(),
   };
   const helpdeskTicketCodeCounter = { upsert: jest.fn() };
-  const helpdeskMessage = { create: jest.fn().mockResolvedValue({ id: 'message-2' }) };
+  const helpdeskMessage = {
+    create: jest.fn().mockResolvedValue({ id: 'message-2' }),
+  };
   const helpdeskNotification = {
     create: jest.fn().mockResolvedValue({
       id: 'notification-1',
@@ -185,7 +188,9 @@ describe('HelpdeskService', () => {
     const body = new UpdateHelpdeskTicketDto();
     body.priority = 'HIGH';
 
-    await expect(service.updateTicket('ticket-1', body, staff)).resolves.toMatchObject({
+    await expect(
+      service.updateTicket('ticket-1', body, staff),
+    ).resolves.toMatchObject({
       ticket: { priority: 'HIGH' },
     });
     expect(prisma.helpdeskTicket.update).toHaveBeenCalledWith(
@@ -198,7 +203,9 @@ describe('HelpdeskService', () => {
   it('lets an employee update the workflow of their own request', async () => {
     const prisma = createPrismaMock();
     prisma.helpdeskTicket.findUnique.mockResolvedValue(ticket());
-    prisma.helpdeskTicket.update.mockResolvedValue(ticket({ status: 'CLOSED' }));
+    prisma.helpdeskTicket.update.mockResolvedValue(
+      ticket({ status: 'CLOSED' }),
+    );
     const auth = { hasPermission: jest.fn().mockResolvedValue(false) };
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
     const service = new HelpdeskService(
@@ -256,9 +263,9 @@ describe('HelpdeskService', () => {
     prisma.helpdeskTicket.findUnique.mockResolvedValueOnce(
       ticket({ requesterId: 18 }),
     );
-    await expect(service.deleteTicket('ticket-1', staff)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.deleteTicket('ticket-1', staff),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('keeps an active request in its current stage after IT replies', async () => {
@@ -380,7 +387,10 @@ describe('HelpdeskService', () => {
 
     expect(prisma.helpdeskNotification.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ recipientId: support.id, ticketId: 'ticket-1' }),
+        data: expect.objectContaining({
+          recipientId: support.id,
+          ticketId: 'ticket-1',
+        }),
       }),
     );
     expect(prisma.helpdeskTicket.update).toHaveBeenCalledWith(
@@ -418,7 +428,9 @@ describe('HelpdeskService', () => {
   it('numbers readable ticket codes independently for each department', async () => {
     const prisma = createPrismaMock();
     prisma.$queryRaw.mockResolvedValue([{ number: 128n }]);
-    prisma.helpdeskTicketCodeCounter.upsert.mockResolvedValue({ currentNumber: 1 });
+    prisma.helpdeskTicketCodeCounter.upsert.mockResolvedValue({
+      currentNumber: 1,
+    });
     prisma.helpdeskTicket.create.mockResolvedValue(
       ticket({
         number: 128,
@@ -468,7 +480,9 @@ describe('HelpdeskService', () => {
   it('uses the technical prefix from helpdesk management permission', async () => {
     const prisma = createPrismaMock();
     prisma.$queryRaw.mockResolvedValue([{ number: 129n }]);
-    prisma.helpdeskTicketCodeCounter.upsert.mockResolvedValue({ currentNumber: 1 });
+    prisma.helpdeskTicketCodeCounter.upsert.mockResolvedValue({
+      currentNumber: 1,
+    });
     prisma.helpdeskTicket.create.mockResolvedValue(
       ticket({ number: 129, code: 'IT-00001', messages: [] }),
     );

@@ -65,7 +65,7 @@ import {
 } from "./helpdesk-utils";
 import { useAdminCopy } from "./NguCanhNgonNguQuanTri";
 import { AdminModalPortal, AdminPageHeading } from "./ThanhPhanCoBanQuanTri";
-import { useHelpdeskNotifications } from "./BoCucQuanTri";
+import { useHelpdeskNotifications } from "./useHelpdeskNotifications";
 
 type TicketScope = "ALL" | "MINE" | "UNASSIGNED" | "OVERDUE";
 type HelpdeskViewMode = "KANBAN" | "LIST";

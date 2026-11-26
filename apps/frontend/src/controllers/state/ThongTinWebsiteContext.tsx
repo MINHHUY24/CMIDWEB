@@ -3,8 +3,7 @@
  */
 /* Hook React tạo Context và điều phối việc tải cấu hình website công khai. */
 import {
-  createContext,
-  useContext,
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -17,17 +16,7 @@ import {
   type PublicSiteSettings,
 } from "../../services/site-settings.service";
 
-/* Giá trị dùng chung cho Header, Footer, SEO và mọi View cần site settings. */
-type SiteSettingsContextValue = {
-  settings: PublicSiteSettings;
-  isLoading: boolean;
-  reload: () => Promise<void>;
-};
-
-/* Context để null mặc định nhằm phát hiện hook được dùng ngoài Provider. */
-const SiteSettingsContext = createContext<SiteSettingsContextValue | null>(
-  null,
-);
+import { SiteSettingsContext } from "./useThongTinWebsite";
 
 /* Provider tự tải settings công khai và làm mới định kỳ mỗi phút. */
 export function SiteSettingsProvider({ children }: { children: ReactNode }) {
@@ -37,10 +26,10 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   /* Hành động làm mới thủ công để View gọi sau khi cần đồng bộ dữ liệu. */
-  async function reload() {
+  const reload = useCallback(async () => {
     const next = await getPublicSiteSettings();
     setSettings(next);
-  }
+  }, []);
 
   /* Tải lần đầu và thiết lập polling; dọn interval khi Provider bị huỷ. */
   useEffect(() => {
@@ -68,7 +57,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   /* Memo hoá value, chỉ báo lại Consumer khi settings/loading thực sự đổi. */
   const value = useMemo(
     () => ({ settings, isLoading, reload }),
-    [isLoading, settings],
+    [isLoading, reload, settings],
   );
   /* Chia sẻ thiết lập website cho toàn bộ View phía dưới. */
   return (
@@ -76,14 +65,4 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
       {children}
     </SiteSettingsContext.Provider>
   );
-}
-
-/* Hook đọc settings với lỗi hướng dẫn khi thiếu SiteSettingsProvider. */
-export function useSiteSettings() {
-  const context = useContext(SiteSettingsContext);
-  if (!context)
-    throw new Error(
-      "useSiteSettings must be used inside SiteSettingsProvider.",
-    );
-  return context;
 }

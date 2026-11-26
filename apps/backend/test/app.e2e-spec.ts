@@ -202,43 +202,40 @@ describe('API endpoints (e2e, isolated)', () => {
     };
   }
 
-  it(
-    'saves a new product with four inline images and a model through the authenticated API',
-    async () => {
-      const payload = productWithImages();
-      expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
-        100 * 1024,
-      );
-      prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
-      prismaMock.category.findUnique.mockResolvedValue({ id: 1 });
-      prismaMock.brand.findUnique.mockResolvedValue({ id: 1 });
-      prismaMock.product.create.mockResolvedValue({ id: 101, ...payload });
+  it('saves a new product with four inline images and a model through the authenticated API', async () => {
+    const payload = productWithImages();
+    expect(Buffer.byteLength(JSON.stringify(payload))).toBeGreaterThan(
+      100 * 1024,
+    );
+    prismaMock.user.findUnique.mockResolvedValue(activeUser('SUPER_ADMIN'));
+    prismaMock.category.findUnique.mockResolvedValue({ id: 1 });
+    prismaMock.brand.findUnique.mockResolvedValue({ id: 1 });
+    prismaMock.product.create.mockResolvedValue({ id: 101, ...payload });
 
-      const response = await request(getHttpServer(app))
-        .post('/api/products')
-        .set('Authorization', `Bearer ${await createAccessToken()}`)
-        .set('Origin', 'http://localhost:5173')
-        .send(payload)
-        .expect(201);
+    const response = await request(getHttpServer(app))
+      .post('/api/products')
+      .set('Authorization', `Bearer ${await createAccessToken()}`)
+      .set('Origin', 'http://localhost:5173')
+      .send(payload)
+      .expect(201);
 
-      expect(response.body).toMatchObject({ id: 101, ...payload });
-      expect(prismaMock.product.create).toHaveBeenCalledTimes(1);
-      const createCalls = prismaMock.product.create.mock.calls as unknown[][];
-      expect(createCalls[0][0]).toMatchObject({
-        data: {
-          images: {
-            create: payload.images.map((image) => ({
-              ...image,
-              altText: null,
-            })),
-          },
-          models3D: {
-            create: payload.models3D,
-          },
+    expect(response.body).toMatchObject({ id: 101, ...payload });
+    expect(prismaMock.product.create).toHaveBeenCalledTimes(1);
+    const createCalls = prismaMock.product.create.mock.calls as unknown[][];
+    expect(createCalls[0][0]).toMatchObject({
+      data: {
+        images: {
+          create: payload.images.map((image) => ({
+            ...image,
+            altText: null,
+          })),
         },
-      });
-    },
-  );
+        models3D: {
+          create: payload.models3D,
+        },
+      },
+    });
+  });
 
   it('still requires authentication for a large product request', async () => {
     await request(getHttpServer(app))

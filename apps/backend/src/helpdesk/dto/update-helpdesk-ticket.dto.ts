@@ -39,7 +39,7 @@ export class UpdateHelpdeskTicketDto {
 
   @IsOptional()
   @Transform(({ value }: { value: unknown }): unknown =>
-    value === '' || value === null ? null : String(value).trim(),
+    typeof value === 'string' ? (value === '' ? null : value.trim()) : value,
   )
   @IsString({ message: 'helpdesk.validation.team.invalid' })
   @MaxLength(120, { message: 'helpdesk.validation.team.invalid' })

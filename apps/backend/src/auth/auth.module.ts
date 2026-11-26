@@ -13,7 +13,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 @Module({
   imports: [PrismaModule, PassportModule, JwtModule.register({})],
   controllers: [AuthController, AdminAccessController],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    JwtAuthGuard,
+    RolesGuard,
+    PermissionsGuard,
+  ],
   exports: [AuthService, JwtAuthGuard, RolesGuard, PermissionsGuard],
 })
 export class AuthModule {}

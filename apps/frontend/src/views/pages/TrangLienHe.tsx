@@ -19,7 +19,7 @@ import heroImage from "../../models/assets/images/hero-lien-he-cmid.png";
 import { CamKetDichVu } from "../components/common/CamKetDichVu";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
-import { useSiteSettings } from "../../controllers/state/ThongTinWebsiteContext";
+import { useSiteSettings } from "../../controllers/state/useThongTinWebsite";
 import { createContactInquiry } from "../../services/inquiry.service";
 import {
   getPublishedShowrooms,

@@ -1,16 +1,21 @@
 export interface CuratedNewsArticle {
-  slug: string
-  title: string
-  summary: string
-  body: string[]
-  highlights: string[]
-  tags: string[]
-  category: 'material-trends' | 'design-insights' | 'new-products' | 'featured-projects' | 'cmid-news'
-  imageFile: string
-  readingMinutes: number
-  isFeatured: boolean
-  publishedAt: string
-  sortOrder: number
+  slug: string;
+  title: string;
+  summary: string;
+  body: string[];
+  highlights: string[];
+  tags: string[];
+  category:
+    | 'material-trends'
+    | 'design-insights'
+    | 'new-products'
+    | 'featured-projects'
+    | 'cmid-news';
+  imageFile: string;
+  readingMinutes: number;
+  isFeatured: boolean;
+  publishedAt: string;
+  sortOrder: number;
 }
 
 export const legacyNewsSlugs = [
@@ -24,13 +29,15 @@ export const legacyNewsSlugs = [
   'phong-tam-toi-gian-voi-thiet-bi-dong-bo',
   'son-noi-that-chon-mau-theo-anh-sang',
   'da-marble-trong-sanh-don-tiep',
-] as const
+] as const;
 
 export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'thiet-ke-phong-khach-nho-chon-vat-lieu',
-    title: 'Thiết kế phòng khách nhỏ: Chọn vật liệu để không gian rộng và sáng hơn',
-    summary: 'Hướng dẫn chọn màu, bề mặt, kích thước gạch và cách phối vật liệu cho phòng khách nhỏ, giúp căn phòng sáng, gọn và có chiều sâu.',
+    title:
+      'Thiết kế phòng khách nhỏ: Chọn vật liệu để không gian rộng và sáng hơn',
+    summary:
+      'Hướng dẫn chọn màu, bề mặt, kích thước gạch và cách phối vật liệu cho phòng khách nhỏ, giúp căn phòng sáng, gọn và có chiều sâu.',
     body: [
       'Phòng khách nhỏ không cần được xử lý bằng quá nhiều đồ trang trí để trở nên ấn tượng. Điều tạo nên cảm giác rộng rãi thường bắt đầu từ những bề mặt chiếm diện tích lớn nhất: sàn, tường, trần và hệ nội thất chính. Khi các lớp vật liệu được chọn có chủ đích, căn phòng vẫn có cá tính nhưng không bị chia vụn hoặc nặng nề.',
       'Trước khi chọn mẫu gạch hay màu sơn, hãy quan sát hướng sáng, vị trí cửa sổ, chiều cao trần và lối đi thực tế. Những yếu tố này quyết định bề mặt nào nên sáng, nơi nào cần tạo điểm nhấn và mức độ tương phản phù hợp. Một phương án đẹp trên bảng mẫu có thể trở nên bí nếu đưa vào căn phòng thiếu sáng hoặc nhiều vách ngăn.',
@@ -49,7 +56,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Chỉ nên tạo một đến hai điểm nhấn vật liệu để phòng khách không bị nặng thị giác.',
       'Luôn xem mẫu vật liệu trong điều kiện ánh sáng thật trước khi đặt số lượng lớn.',
     ],
-    tags: ['phòng khách nhỏ', 'vật liệu nội thất', 'gạch lát nền', 'thiết kế không gian', 'phối màu nội thất'],
+    tags: [
+      'phòng khách nhỏ',
+      'vật liệu nội thất',
+      'gạch lát nền',
+      'thiết kế không gian',
+      'phối màu nội thất',
+    ],
     category: 'design-insights',
     imageFile: '01-phong-khach-nho-vat-lieu.webp',
     readingMinutes: 4,
@@ -59,8 +72,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'gach-kho-lon-cho-nha-pho-cach-chon',
-    title: 'Gạch khổ lớn cho nhà phố: Cách chọn kích thước, bề mặt và mạch gạch',
-    summary: 'Gạch khổ lớn có thể tạo cảm giác liền mạch cho nhà phố nếu được chọn đúng kích thước, bề mặt và phương án thi công phù hợp với không gian.',
+    title:
+      'Gạch khổ lớn cho nhà phố: Cách chọn kích thước, bề mặt và mạch gạch',
+    summary:
+      'Gạch khổ lớn có thể tạo cảm giác liền mạch cho nhà phố nếu được chọn đúng kích thước, bề mặt và phương án thi công phù hợp với không gian.',
     body: [
       'Gạch khổ lớn được nhiều gia chủ chọn vì khả năng tạo bề mặt rộng, ít mạch và có cảm giác hiện đại. Tuy nhiên, hiệu quả của vật liệu này không nằm ở kích thước trên catalogue mà ở cách nó được đặt vào mặt bằng thật. Nhà phố thường có chiều ngang hẹp, nhiều cửa, cầu thang và điểm chuyển không gian; nếu thiếu layout, gạch đẹp vẫn có thể tạo ra nhiều đường cắt khó xử lý.',
       'Bước đầu tiên là xác định khu vực sử dụng. Sảnh, phòng khách liên thông bếp và hành lang dài thường phù hợp với viên khổ lớn hơn vì mắt có thể cảm nhận được tính liên tục. Với phòng nhỏ, cần xem tỷ lệ để tránh quá nhiều phần cắt hoặc một viên gạch chiếm trọn chiều rộng khiến bố cục mất cân bằng.',
@@ -79,7 +94,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Chọn bề mặt theo mức độ sử dụng, ánh sáng và yêu cầu chống trượt của từng khu vực.',
       'Kiểm tra nền, cao độ và kỹ thuật cân bằng trước khi thi công gạch khổ lớn.',
     ],
-    tags: ['gạch khổ lớn', 'nhà phố', 'gạch lát nền', 'thi công nội thất', 'chà ron'],
+    tags: [
+      'gạch khổ lớn',
+      'nhà phố',
+      'gạch lát nền',
+      'thi công nội thất',
+      'chà ron',
+    ],
     category: 'material-trends',
     imageFile: '02-gach-kho-lon-nha-pho.webp',
     readingMinutes: 4,
@@ -90,7 +111,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'da-nung-ket-lam-mat-bep-cach-chon',
     title: 'Đá nung kết làm mặt bếp: Cách chọn đúng cho nhu cầu sử dụng',
-    summary: 'Tìm hiểu cách đánh giá đá nung kết làm mặt bếp theo công năng, màu sắc, độ dày, mép hoàn thiện và yêu cầu thi công để lựa chọn phù hợp.',
+    summary:
+      'Tìm hiểu cách đánh giá đá nung kết làm mặt bếp theo công năng, màu sắc, độ dày, mép hoàn thiện và yêu cầu thi công để lựa chọn phù hợp.',
     body: [
       'Mặt bếp là nơi vật liệu phải làm việc nhiều nhất trong nhà: chịu thao tác chuẩn bị, nước, dầu mỡ, nhiệt độ thay đổi và tần suất lau dọn hằng ngày. Đá nung kết thường được cân nhắc nhờ bề mặt hiện đại, nhiều lựa chọn vân và khả năng ứng dụng linh hoạt. Tuy vậy, mỗi bộ sưu tập, độ dày và cách gia công đều khác nhau; quyết định tốt cần dựa trên thói quen sử dụng thay vì chỉ chọn tấm đẹp trên giá trưng bày.',
       'Hãy bắt đầu bằng câu hỏi thực tế: gia đình nấu ăn nhiều hay ít, có cần mặt bàn thật dài, có đảo bếp hay không, mép bàn nào dễ va chạm và ai sẽ thi công phần cắt khoét. Những thông tin này giúp xác định độ dày, kết cấu đỡ, kiểu bo cạnh và chi tiết nối tấm phù hợp.',
@@ -119,8 +141,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'gach-chong-truot-cho-phong-tam',
-    title: 'Gạch chống trượt cho phòng tắm: 5 tiêu chí chọn an toàn và dễ vệ sinh',
-    summary: 'Cách chọn gạch chống trượt cho phòng tắm dựa trên bề mặt, độ dốc, kích thước, màu chà ron và giải pháp thi công để an toàn khi sử dụng.',
+    title:
+      'Gạch chống trượt cho phòng tắm: 5 tiêu chí chọn an toàn và dễ vệ sinh',
+    summary:
+      'Cách chọn gạch chống trượt cho phòng tắm dựa trên bề mặt, độ dốc, kích thước, màu chà ron và giải pháp thi công để an toàn khi sử dụng.',
     body: [
       'Phòng tắm đẹp cần tạo cảm giác thư giãn, nhưng an toàn luôn là yêu cầu đầu tiên. Sàn ướt, hơi nước, xà phòng và chênh cao giữa khu tắm với khu khô đều có thể làm tăng nguy cơ trơn trượt. Vì vậy, việc chọn gạch phòng tắm nên được xem như một bài toán tổng hợp giữa bề mặt, độ dốc, chi tiết thoát nước và cách sử dụng của từng thành viên trong gia đình.',
       'Một mẫu gạch có vẻ nhám khi chạm tay chưa đủ để kết luận phù hợp. Hãy hỏi rõ thông số kỹ thuật, khu vực ứng dụng được khuyến nghị và tham khảo mẫu trong điều kiện có nước. Đồng thời, thiết kế cần tính đến trẻ nhỏ, người lớn tuổi hoặc thói quen đi chân trần để đưa ra mức độ ưu tiên an toàn phù hợp.',
@@ -139,7 +163,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Tính độ dốc, phễu thoát và khu vực đọng nước trước khi bắt đầu lát gạch.',
       'Dùng gạch nhỏ hơn ở khu tắm đứng khi cần tạo dốc và tăng độ bám chân.',
     ],
-    tags: ['gạch chống trượt', 'phòng tắm', 'gạch nhà tắm', 'thoát nước sàn', 'an toàn nhà ở'],
+    tags: [
+      'gạch chống trượt',
+      'phòng tắm',
+      'gạch nhà tắm',
+      'thoát nước sàn',
+      'an toàn nhà ở',
+    ],
     category: 'design-insights',
     imageFile: '04-phong-tam-chong-truot.webp',
     readingMinutes: 4,
@@ -150,7 +180,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'chon-son-noi-that-theo-anh-sang',
     title: 'Chọn sơn nội thất theo ánh sáng: Cách thử màu trước khi thi công',
-    summary: 'Màu sơn thay đổi theo hướng nhà, ánh sáng tự nhiên và ánh sáng đèn. Đây là cách thử màu thực tế để chọn tông sơn phù hợp cho từng phòng.',
+    summary:
+      'Màu sơn thay đổi theo hướng nhà, ánh sáng tự nhiên và ánh sáng đèn. Đây là cách thử màu thực tế để chọn tông sơn phù hợp cho từng phòng.',
     body: [
       'Màu sơn là một trong những quyết định dễ thay đổi cảm xúc của căn nhà nhất, nhưng cũng dễ gây tiếc nuối nếu chỉ được chọn qua bảng màu nhỏ. Cùng một mã sơn có thể trông sáng, ấm hoặc lạnh đi đáng kể tùy hướng cửa sổ, thời điểm trong ngày, màu sàn và loại đèn sử dụng. Vì vậy, thử màu trong không gian thực là bước nên có trước khi đặt thi công toàn bộ.',
       'Đừng bắt đầu bằng câu hỏi màu nào đang được ưa chuộng. Hãy xác định phòng cần cảm giác gì: sáng thoáng, ấm cúng, tĩnh lặng hay có điểm nhấn. Sau đó nhìn vào các bề mặt cố định như sàn, đá bếp, tủ gỗ, cửa và rèm. Một màu sơn đẹp cần hỗ trợ những vật liệu này thay vì cạnh tranh với chúng.',
@@ -169,7 +200,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Xem màu sơn cùng sàn, tủ, đá và đèn thay vì nhìn riêng trên bảng màu.',
       'Xây bảng màu có liên kết cho các không gian liên thông để tổng thể bền vững hơn.',
     ],
-    tags: ['sơn nội thất', 'chọn màu sơn', 'ánh sáng nhà ở', 'phối màu', 'thi công hoàn thiện'],
+    tags: [
+      'sơn nội thất',
+      'chọn màu sơn',
+      'ánh sáng nhà ở',
+      'phối màu',
+      'thi công hoàn thiện',
+    ],
     category: 'design-insights',
     imageFile: '05-son-noi-that-anh-sang.webp',
     readingMinutes: 4,
@@ -179,8 +216,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'go-cong-nghiep-noi-that-cach-chon-be-mat',
-    title: 'Gỗ công nghiệp trong nội thất: Cách chọn bề mặt bền và đúng ngân sách',
-    summary: 'Tìm hiểu cách chọn gỗ công nghiệp cho tủ bếp, tủ áo và hệ trang trí theo cốt, bề mặt, vị trí sử dụng và ngân sách hoàn thiện thực tế.',
+    title:
+      'Gỗ công nghiệp trong nội thất: Cách chọn bề mặt bền và đúng ngân sách',
+    summary:
+      'Tìm hiểu cách chọn gỗ công nghiệp cho tủ bếp, tủ áo và hệ trang trí theo cốt, bề mặt, vị trí sử dụng và ngân sách hoàn thiện thực tế.',
     body: [
       'Gỗ công nghiệp được sử dụng rộng rãi trong nội thất hiện đại vì có nhiều lựa chọn bề mặt, màu sắc và mức chi phí. Nhưng cụm từ “gỗ công nghiệp” không nói lên toàn bộ chất lượng của một hạng mục. Độ bền cuối cùng phụ thuộc vào loại cốt, lớp phủ, cạnh dán, vị trí sử dụng, cách lắp đặt và điều kiện ẩm của ngôi nhà.',
       'Thay vì hỏi loại nào tốt nhất, hãy bắt đầu bằng nhu cầu của từng khu vực. Một hệ tủ áo trong phòng khô, tủ bếp sát chậu rửa, kệ tivi, tủ lavabo và vách trang trí không cần cùng một cấu hình vật liệu. Chia đúng công năng sẽ giúp phân bổ ngân sách hợp lý hơn và tránh chi quá mức cho nơi không cần thiết.',
@@ -199,7 +238,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Yêu cầu báo giá nêu rõ cốt, bề mặt, xử lý cạnh và phụ kiện để dễ so sánh.',
       'Ưu tiên chi tiết chống ẩm ở tủ bếp, lavabo và các vị trí gần nguồn nước.',
     ],
-    tags: ['gỗ công nghiệp', 'nội thất gỗ', 'tủ bếp', 'bề mặt nội thất', 'thiết kế tủ'],
+    tags: [
+      'gỗ công nghiệp',
+      'nội thất gỗ',
+      'tủ bếp',
+      'bề mặt nội thất',
+      'thiết kế tủ',
+    ],
     category: 'material-trends',
     imageFile: '06-go-cong-nghiep-noi-that.webp',
     readingMinutes: 4,
@@ -210,7 +255,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'gach-ngoai-troi-cho-ban-cong-chong-tron',
     title: 'Gạch ngoài trời cho ban công: Cách chọn chống trơn, thoát nước tốt',
-    summary: 'Chọn gạch ban công không chỉ dựa vào màu sắc. Bài viết hướng dẫn đánh giá bề mặt, độ dốc, mạch gạch và chi tiết thoát nước cho khu vực ngoài trời.',
+    summary:
+      'Chọn gạch ban công không chỉ dựa vào màu sắc. Bài viết hướng dẫn đánh giá bề mặt, độ dốc, mạch gạch và chi tiết thoát nước cho khu vực ngoài trời.',
     body: [
       'Ban công là vùng chuyển tiếp giữa không gian trong nhà và thời tiết bên ngoài. Nắng, mưa, bụi, nước tưới cây và thay đổi nhiệt độ khiến yêu cầu vật liệu tại đây khác với sàn phòng khách. Một lựa chọn phù hợp cần đáp ứng đồng thời ba điều: bề mặt an toàn khi ướt, hệ thoát nước hiệu quả và màu sắc không quá khó bảo dưỡng.',
       'Đừng chỉ chọn theo ảnh mẫu. Hãy xác định ban công có mái che hay không, có trồng cây, có máy giặt, có lối ra vào thường xuyên hay chỉ dùng để ngắm cảnh. Cường độ sử dụng và lượng nước tiếp xúc sẽ quyết định bề mặt gạch, chiều rộng mạch và chi tiết thoát nước cần có.',
@@ -229,7 +275,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Kiểm tra độ dốc, phễu thoát và thử nước trước khi nghiệm thu lớp lát.',
       'Chọn màu có liên hệ với nội thất nhưng thực tế với bụi, nước và cây xanh.',
     ],
-    tags: ['gạch ngoài trời', 'gạch ban công', 'gạch chống trơn', 'thoát nước ban công', 'vật liệu sân vườn'],
+    tags: [
+      'gạch ngoài trời',
+      'gạch ban công',
+      'gạch chống trơn',
+      'thoát nước ban công',
+      'vật liệu sân vườn',
+    ],
     category: 'material-trends',
     imageFile: '07-ban-cong-gach-ngoai-troi.webp',
     readingMinutes: 4,
@@ -239,8 +291,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'lap-ngan-sach-hoan-thien-can-ho',
-    title: 'Lập ngân sách hoàn thiện căn hộ: Chia chi phí vật liệu thế nào cho hợp lý',
-    summary: 'Hướng dẫn lập ngân sách hoàn thiện căn hộ theo khu vực và mức độ ưu tiên để kiểm soát chi phí, vẫn giữ chất lượng ở các hạng mục quan trọng.',
+    title:
+      'Lập ngân sách hoàn thiện căn hộ: Chia chi phí vật liệu thế nào cho hợp lý',
+    summary:
+      'Hướng dẫn lập ngân sách hoàn thiện căn hộ theo khu vực và mức độ ưu tiên để kiểm soát chi phí, vẫn giữ chất lượng ở các hạng mục quan trọng.',
     body: [
       'Ngân sách hoàn thiện căn hộ thường vượt kế hoạch không phải vì một món đồ quá đắt, mà vì quá nhiều quyết định nhỏ được đưa ra muộn. Thay đổi gạch sau khi đã chốt tủ bếp, bổ sung ổ cắm khi trần đã đóng, hoặc chọn vật liệu không phù hợp rồi phải sửa lại đều làm chi phí tăng theo cách khó kiểm soát. Một kế hoạch tốt giúp bạn biết khoản nào cần đầu tư, khoản nào có thể linh hoạt và khoản nào cần dự phòng.',
       'Trước khi hỏi giá từng sản phẩm, hãy khóa phạm vi công việc: căn hộ bàn giao ở mức nào, phần nào giữ nguyên, phần nào cải tạo, số lượng khu vực ướt, hệ tủ cần làm và thiết bị nào đã có. Danh sách này là nền tảng để báo giá từ các bên có thể được so sánh trên cùng một mặt bằng.',
@@ -259,7 +313,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Ưu tiên ngân sách cho phần kỹ thuật, khu ướt và hạng mục dùng hằng ngày.',
       'Theo dõi mọi thay đổi bằng bảng chi phí để kiểm soát phát sinh.',
     ],
-    tags: ['ngân sách hoàn thiện', 'cải tạo căn hộ', 'chi phí nội thất', 'vật liệu hoàn thiện', 'lập kế hoạch nhà ở'],
+    tags: [
+      'ngân sách hoàn thiện',
+      'cải tạo căn hộ',
+      'chi phí nội thất',
+      'vật liệu hoàn thiện',
+      'lập kế hoạch nhà ở',
+    ],
     category: 'design-insights',
     imageFile: '08-ngan-sach-hoan-thien-can-ho.webp',
     readingMinutes: 4,
@@ -269,8 +329,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'chon-vat-lieu-hoan-thien-nha-o-2026',
-    title: 'Chọn vật liệu hoàn thiện nhà ở 2026: 6 tiêu chí cho quyết định bền vững',
-    summary: 'Sáu tiêu chí giúp chọn vật liệu hoàn thiện nhà ở có chủ đích: công năng, độ bền, cảm quan, bảo trì, nguồn gốc và khả năng phối hợp lâu dài.',
+    title:
+      'Chọn vật liệu hoàn thiện nhà ở 2026: 6 tiêu chí cho quyết định bền vững',
+    summary:
+      'Sáu tiêu chí giúp chọn vật liệu hoàn thiện nhà ở có chủ đích: công năng, độ bền, cảm quan, bảo trì, nguồn gốc và khả năng phối hợp lâu dài.',
     body: [
       'Chọn vật liệu hoàn thiện không chỉ là chọn thứ đang đẹp ở thời điểm hiện tại. Một ngôi nhà được sử dụng trong nhiều năm cần các bề mặt phù hợp với nếp sống, ánh sáng, khí hậu, ngân sách bảo trì và khả năng thay đổi nội thất về sau. Thay vì tìm một “xu hướng” để sao chép, hãy xây dựng bộ tiêu chí rõ ràng cho chính không gian của mình.',
       'Năm 2026, sự quan tâm đến vật liệu có chiều sâu, bề mặt chân thực và lựa chọn có tuổi thọ dài vẫn là một định hướng đáng cân nhắc cho nhà ở. Nhưng các thuật ngữ như bền vững, tự nhiên hay cao cấp chỉ có ý nghĩa khi đi cùng dữ liệu kỹ thuật, quy trình cung ứng minh bạch và cách dùng phù hợp. Mỗi quyết định cần được kiểm tra ở cả góc độ thẩm mỹ lẫn vận hành.',
@@ -292,7 +354,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Xem quy cách, lô hàng và hướng dẫn kỹ thuật trước khi đặt số lượng lớn.',
       'Xây dựng bảng vật liệu đồng bộ để tổng thể vẫn linh hoạt khi nội thất thay đổi.',
     ],
-    tags: ['vật liệu hoàn thiện', 'thiết kế nhà ở', 'xu hướng vật liệu 2026', 'nội thất bền vững', 'chọn vật liệu'],
+    tags: [
+      'vật liệu hoàn thiện',
+      'thiết kế nhà ở',
+      'xu hướng vật liệu 2026',
+      'nội thất bền vững',
+      'chọn vật liệu',
+    ],
     category: 'material-trends',
     imageFile: '09-xu-huong-vat-lieu-2026.webp',
     readingMinutes: 4,
@@ -303,7 +371,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'cai-tao-nha-quy-trinh-chon-vat-lieu',
     title: 'Cải tạo nhà: Quy trình chọn vật liệu để tránh phát sinh chi phí',
-    summary: 'Quy trình chọn vật liệu khi cải tạo nhà từ khảo sát hiện trạng, lập bảng mẫu, chốt kỹ thuật đến đặt hàng nhằm hạn chế sửa đổi và chi phí phát sinh.',
+    summary:
+      'Quy trình chọn vật liệu khi cải tạo nhà từ khảo sát hiện trạng, lập bảng mẫu, chốt kỹ thuật đến đặt hàng nhằm hạn chế sửa đổi và chi phí phát sinh.',
     body: [
       'Cải tạo nhà thường phức tạp hơn xây mới vì mọi quyết định phải làm việc cùng hiện trạng: tường cũ, đường ống có sẵn, cao độ sàn, cửa, ánh sáng và đồ nội thất cần giữ lại. Vật liệu được chọn đẹp nhưng không tương thích với các điều kiện này có thể kéo theo việc tháo dỡ, xử lý nền hoặc đặt lại nhiều hạng mục. Vì vậy, quy trình chọn vật liệu nên bắt đầu bằng khảo sát chứ không phải bằng việc lướt mẫu.',
       'Hãy ghi lại hiện trạng theo từng phòng: kích thước, cao độ, vị trí ống nước, ổ điện, khu vực ẩm, hạng mục giữ lại và các lỗi đang cần khắc phục. Ảnh chụp, đo đạc và bản vẽ đơn giản giúp đội thiết kế, nhà cung cấp và thợ thi công cùng nhìn vào một thông tin thay vì dựa trên trí nhớ.',
@@ -322,7 +391,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Ghi rõ quy cách, vị trí, mạch, nẹp và cao độ trong bảng vật liệu thi công.',
       'Chốt kích thước thực tế cho các hạng mục gia công trước khi đặt sản xuất.',
     ],
-    tags: ['cải tạo nhà', 'quy trình chọn vật liệu', 'thi công nội thất', 'bảng vật liệu', 'chi phí phát sinh'],
+    tags: [
+      'cải tạo nhà',
+      'quy trình chọn vật liệu',
+      'thi công nội thất',
+      'bảng vật liệu',
+      'chi phí phát sinh',
+    ],
     category: 'design-insights',
     imageFile: '10-cai-tao-nha-chon-vat-lieu.webp',
     readingMinutes: 4,
@@ -332,8 +407,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'da-marble-cho-sanh-don-tiep',
-    title: 'Đá marble cho sảnh đón: Cách tạo điểm nhấn sang trọng nhưng cân bằng',
-    summary: 'Hướng dẫn chọn đá marble cho sảnh đón theo màu nền, hướng vân, khả năng bảo trì và chi tiết thi công để không gian sang trọng mà vẫn hài hòa.',
+    title:
+      'Đá marble cho sảnh đón: Cách tạo điểm nhấn sang trọng nhưng cân bằng',
+    summary:
+      'Hướng dẫn chọn đá marble cho sảnh đón theo màu nền, hướng vân, khả năng bảo trì và chi tiết thi công để không gian sang trọng mà vẫn hài hòa.',
     body: [
       'Sảnh đón là nơi tạo ấn tượng đầu tiên nhưng cũng là khu vực chịu nhiều tác động: bụi từ lối vào, bánh xe hành lý, giày dép, ánh sáng thay đổi trong ngày và lưu lượng di chuyển cao. Đá marble được yêu thích nhờ sắc độ tự nhiên cùng hệ vân không lặp lại, song vẻ đẹp của nó chỉ bền vững khi lựa chọn được đặt trong một tổng thể có chủ đích. Một tấm đá đẹp không tự động tạo nên một sảnh đẹp nếu tỷ lệ, cách chia mạch và ánh sáng chưa được tính đến.',
       'Trước khi chọn mẫu, hãy xác định vai trò của sảnh. Đây là không gian chuyển tiếp nhỏ của nhà ở, khu đón khách trong văn phòng hay tiền sảnh có mật độ sử dụng cao? Câu trả lời sẽ ảnh hưởng đến loại bề mặt, diện tích ốp, mức độ tương phản và giải pháp bảo vệ đá. Marble có thể làm nền yên tĩnh hoặc trở thành điểm nhấn mạnh; điều quan trọng là chọn một vai trò rõ ràng thay vì phủ vật liệu lên mọi bề mặt.',
@@ -352,7 +429,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Ưu tiên bề mặt phù hợp với lưu lượng sử dụng, không chỉ dựa trên độ bóng.',
       'Bảo vệ khu vực cửa vào và dùng dung dịch trung tính để giữ đá bền đẹp.',
     ],
-    tags: ['đá marble', 'sảnh đón', 'đá tự nhiên', 'thiết kế nội thất', 'bảo trì bề mặt đá'],
+    tags: [
+      'đá marble',
+      'sảnh đón',
+      'đá tự nhiên',
+      'thiết kế nội thất',
+      'bảo trì bề mặt đá',
+    ],
     category: 'design-insights',
     imageFile: '11-da-marble-sanh-don.webp',
     readingMinutes: 5,
@@ -363,7 +446,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'chieu-sang-va-vat-lieu-trong-khong-gian-song',
     title: 'Chiếu sáng và vật liệu: Cách làm nổi bề mặt trong không gian sống',
-    summary: 'Cách phối hợp ánh sáng tự nhiên, đèn nền, đèn nhấn và vật liệu để bề mặt gỗ, đá, gạch và vải có chiều sâu mà không gây chói mắt.',
+    summary:
+      'Cách phối hợp ánh sáng tự nhiên, đèn nền, đèn nhấn và vật liệu để bề mặt gỗ, đá, gạch và vải có chiều sâu mà không gây chói mắt.',
     body: [
       'Vật liệu không có một màu cố định; cảm nhận về nó thay đổi theo hướng sáng, nhiệt độ màu của đèn, độ phản xạ và khoảng cách quan sát. Một mặt đá có thể trông mềm vào buổi sáng nhưng lạnh hơn vào buổi tối, còn gỗ tông ấm có thể mất chiều sâu khi đặt dưới nguồn sáng quá trắng. Vì vậy, bảng vật liệu và phương án chiếu sáng cần được phát triển song song, thay vì chốt từng phần riêng lẻ.',
       'Mục tiêu của chiếu sáng nội thất không phải là làm mọi vị trí đều sáng nhất có thể. Một không gian dễ chịu thường có lớp sáng nền để di chuyển, lớp sáng chức năng cho hoạt động hằng ngày và lớp sáng nhấn để kể câu chuyện về vật liệu hoặc đồ nội thất. Khi các lớp này có thứ bậc, căn phòng có chiều sâu ngay cả khi sử dụng bảng màu trung tính.',
@@ -383,7 +467,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Xây ba lớp sáng: nền, chức năng và nhấn để không gian có thứ bậc rõ ràng.',
       'Chọn nhiệt độ màu, chỉ số hoàn màu và góc chiếu theo vật liệu cùng công năng.',
     ],
-    tags: ['chiếu sáng nội thất', 'vật liệu nội thất', 'nhiệt độ màu', 'đèn trang trí', 'thiết kế không gian sống'],
+    tags: [
+      'chiếu sáng nội thất',
+      'vật liệu nội thất',
+      'nhiệt độ màu',
+      'đèn trang trí',
+      'thiết kế không gian sống',
+    ],
     category: 'design-insights',
     imageFile: '12-chieu-sang-vat-lieu.webp',
     readingMinutes: 5,
@@ -394,7 +484,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'chon-thiet-bi-ve-sinh-dong-bo',
     title: 'Thiết bị vệ sinh đồng bộ: Cách chọn cho phòng tắm đẹp và tiện dụng',
-    summary: 'Hướng dẫn chọn lavabo, vòi, bồn cầu, sen tắm và phụ kiện đồng bộ theo kích thước, áp lực nước, phong cách và nhu cầu sử dụng hằng ngày.',
+    summary:
+      'Hướng dẫn chọn lavabo, vòi, bồn cầu, sen tắm và phụ kiện đồng bộ theo kích thước, áp lực nước, phong cách và nhu cầu sử dụng hằng ngày.',
     body: [
       'Phòng tắm đẹp không chỉ đến từ một chiếc lavabo hay bộ vòi bắt mắt. Đây là không gian có nhiều chi tiết kỹ thuật liên quan chặt chẽ với nhau: đường cấp thoát nước, cao độ, khoảng mở cửa, vùng tắm ướt, khả năng vệ sinh và thói quen của từng thành viên. Chọn thiết bị vệ sinh đồng bộ giúp tổng thể gọn gàng hơn, nhưng sự đồng bộ hiệu quả phải bắt đầu từ công năng chứ không chỉ từ việc cùng màu hay cùng thương hiệu.',
       'Trước khi xem catalogue, hãy vẽ sơ đồ mặt bằng với kích thước thực, vị trí ống chờ, cửa, ô thoáng và các khu cần di chuyển. Những số liệu đơn giản này giúp loại bỏ sớm các lựa chọn không phù hợp. Một bồn cầu, vách tắm hoặc tủ lavabo quá lớn có thể khiến phòng tắm thiếu khoảng trống cần thiết, dù từng sản phẩm nhìn riêng lẻ đều đẹp.',
@@ -414,7 +505,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Tạo sự đồng bộ bằng hình khối, màu hoàn thiện và chi tiết lặp lại có chủ đích.',
       'Đối chiếu áp lực nước, tâm ống và phụ kiện âm tường với hiện trường trước khi ốp lát.',
     ],
-    tags: ['thiết bị vệ sinh', 'thiết kế phòng tắm', 'lavabo', 'vòi sen', 'nội thất phòng tắm'],
+    tags: [
+      'thiết bị vệ sinh',
+      'thiết kế phòng tắm',
+      'lavabo',
+      'vòi sen',
+      'nội thất phòng tắm',
+    ],
     category: 'new-products',
     imageFile: '13-thiet-bi-ve-sinh-dong-bo.webp',
     readingMinutes: 5,
@@ -424,8 +521,10 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   },
   {
     slug: 'chong-tham-san-ngoai-troi-truoc-khi-lat-gach',
-    title: 'Chống thấm sân ngoài trời: Những điểm cần kiểm tra trước khi lát gạch',
-    summary: 'Checklist chống thấm sân ngoài trời trước khi lát gạch, gồm khảo sát bề mặt, tạo dốc, xử lý cổ ống, lựa chọn vật liệu và thử nước đúng cách.',
+    title:
+      'Chống thấm sân ngoài trời: Những điểm cần kiểm tra trước khi lát gạch',
+    summary:
+      'Checklist chống thấm sân ngoài trời trước khi lát gạch, gồm khảo sát bề mặt, tạo dốc, xử lý cổ ống, lựa chọn vật liệu và thử nước đúng cách.',
     body: [
       'Một sân ngoài trời đẹp cần chịu được nhiều điều kiện khó hơn không gian trong nhà: nắng gắt, mưa lớn, nước đọng, bụi bẩn và sự giãn nở do nhiệt độ thay đổi. Gạch bề mặt đẹp chỉ là lớp hoàn thiện cuối cùng. Nếu nền, độ dốc hoặc lớp chống thấm bên dưới có vấn đề, nước có thể thấm xuống kết cấu, làm bong gạch, xuất hiện ố mốc hoặc ảnh hưởng đến trần của tầng dưới. Vì vậy, chống thấm cần được xem là một công đoạn thiết kế và thi công quan trọng, không phải phần việc có thể làm nhanh ở cuối dự án.',
       'Trước khi chọn gạch, hãy khảo sát hiện trạng: sân nằm trên mái bê tông hay nền đất, có khu vực giáp tường, chân cửa, cổ ống, bồn cây hay rãnh thoát nào, và nước mưa sẽ chảy về đâu. Những điểm chuyển tiếp là nơi dễ phát sinh sự cố nhất. Bản vẽ đơn giản thể hiện cao độ và hướng thoát nước giúp các bên cùng hiểu yêu cầu thay vì xử lý theo cảm tính tại công trường.',
@@ -445,7 +544,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Gia cường cẩn thận chân tường, cổ ống, khe tiếp giáp và bồn cây.',
       'Thử nước sau khi chống thấm đạt yêu cầu rồi mới chuyển sang lát gạch hoàn thiện.',
     ],
-    tags: ['chống thấm sân ngoài trời', 'lát gạch sân', 'gạch chống trượt', 'thi công chống thấm', 'cải tạo nhà'],
+    tags: [
+      'chống thấm sân ngoài trời',
+      'lát gạch sân',
+      'gạch chống trượt',
+      'thi công chống thấm',
+      'cải tạo nhà',
+    ],
     category: 'design-insights',
     imageFile: '14-chong-tham-san-ngoai-troi.webp',
     readingMinutes: 5,
@@ -456,7 +561,8 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
   {
     slug: 'bao-duong-be-mat-da-va-gach',
     title: 'Bảo dưỡng bề mặt đá và gạch: Lịch chăm sóc để giữ vẻ đẹp lâu dài',
-    summary: 'Hướng dẫn vệ sinh và bảo dưỡng đá, gạch theo loại bề mặt, khu vực sử dụng và lịch chăm sóc, giúp hạn chế ố bẩn, trầy xước và chi phí sửa chữa.',
+    summary:
+      'Hướng dẫn vệ sinh và bảo dưỡng đá, gạch theo loại bề mặt, khu vực sử dụng và lịch chăm sóc, giúp hạn chế ố bẩn, trầy xước và chi phí sửa chữa.',
     body: [
       'Vật liệu hoàn thiện được chọn tốt vẫn cần một chế độ chăm sóc phù hợp để giữ đúng vẻ đẹp ban đầu. Đá, gạch, chà ron và các lớp phủ bảo vệ có cấu tạo khác nhau; dùng một loại dung dịch hoặc một cách lau cho mọi bề mặt có thể làm chúng xuống cấp nhanh hơn. Bảo dưỡng không cần phức tạp, nhưng cần được thực hiện đều đặn và dựa trên hướng dẫn của loại vật liệu cụ thể.',
       'Bước đầu tiên là xác định chính xác bề mặt trong nhà đang có: đá tự nhiên hay đá nhân tạo, gạch men hay gạch porcelain, bề mặt bóng, matt hay nhám, chà ron gốc xi măng hay epoxy. Nếu chưa có thông tin, hãy hỏi lại đơn vị cung cấp hoặc kiểm tra hồ sơ vật liệu. Biết đúng vật liệu giúp bạn chọn được cách vệ sinh an toàn thay vì xử lý vết bẩn theo mẹo truyền miệng.',
@@ -476,7 +582,13 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
       'Xử lý vết bẩn sớm bằng dụng cụ mềm, dung dịch phù hợp và lịch chăm sóc đều đặn.',
       'Kiểm tra chuyên sâu khi có dấu hiệu thấm, nứt hoặc bề mặt thay đổi bất thường.',
     ],
-    tags: ['bảo dưỡng đá', 'vệ sinh gạch', 'chăm sóc bề mặt', 'đá tự nhiên', 'nội thất bền đẹp'],
+    tags: [
+      'bảo dưỡng đá',
+      'vệ sinh gạch',
+      'chăm sóc bề mặt',
+      'đá tự nhiên',
+      'nội thất bền đẹp',
+    ],
     category: 'material-trends',
     imageFile: '15-bao-duong-be-mat-da-gach.webp',
     readingMinutes: 5,
@@ -484,4 +596,4 @@ export const curatedNewsArticles: CuratedNewsArticle[] = [
     publishedAt: '2026-09-02T02:00:00.000Z',
     sortOrder: 14,
   },
-]
+];

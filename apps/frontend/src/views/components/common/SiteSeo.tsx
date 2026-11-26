@@ -13,7 +13,7 @@ import heroShowroomImage from '../../../models/assets/images/hero-showroom-cmid.
 import heroSolutionImage from '../../../models/assets/images/hero-giai-phap-cmid.png'
 import logoImage from '../../../models/assets/images/logo.webp'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
-import { useSiteSettings } from '../../../controllers/state/ThongTinWebsiteContext'
+import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
 import type { PublicSiteSettings } from '../../../services/site-settings.service'
 import { getAbsoluteUrl, siteUrl } from '../../utils/seo'
 import { Seo, type SeoProps } from './Seo'

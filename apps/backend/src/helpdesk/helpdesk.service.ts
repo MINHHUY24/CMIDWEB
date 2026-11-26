@@ -25,7 +25,8 @@ const DEFAULT_HELPDESK_TEAM_ID = 'helpdesk-team-internal';
  * to resolve the ticket.  Permissions are checked first so custom roles get a
  * correct code without the role name having to be hard-coded.
  */
-type TicketCodePrefix = 'AD' | 'IT' | 'KD' | 'MKT' | 'KHO' | 'TC' | 'QL' | 'KH' | 'NB';
+type TicketCodePrefix =
+  'AD' | 'IT' | 'KD' | 'MKT' | 'KHO' | 'TC' | 'QL' | 'KH' | 'NB';
 
 const TICKET_CODE_PREFIX_BY_ROLE: Record<string, TicketCodePrefix> = {
   SUPER_ADMIN: 'AD',
@@ -510,43 +511,48 @@ export class HelpdeskService {
           ? ticket.requesterId !== null && ticket.requesterId !== actor.id
             ? ticket.requesterId
             : null
-          : await this.getSupportNotificationRecipient(ticket.assigneeId, actor.id);
-    const { updated, notification } = await this.prisma.$transaction(async (transaction) => {
-      const message = await transaction.helpdeskMessage.create({
-        data: {
-          ticketId: ticket.id,
-          senderId: actor.id,
-          senderName: actor.fullName,
-          type,
-          content,
-        },
-      });
+          : await this.getSupportNotificationRecipient(
+              ticket.assigneeId,
+              actor.id,
+            );
+    const { updated, notification } = await this.prisma.$transaction(
+      async (transaction) => {
+        const message = await transaction.helpdeskMessage.create({
+          data: {
+            ticketId: ticket.id,
+            senderId: actor.id,
+            senderName: actor.fullName,
+            type,
+            content,
+          },
+        });
 
-      const notification =
-        notificationRecipientId !== null
-          ? await transaction.helpdeskNotification.create({
-              data: {
-                recipientId: notificationRecipientId,
-                ticketId: ticket.id,
-                messageId: message.id,
-                title: canManage
-                  ? 'IT đã phản hồi yêu cầu hỗ trợ'
-                  : `${actor.fullName} đã phản hồi yêu cầu hỗ trợ`,
-                body: content,
-              },
-            })
-          : null;
+        const notification =
+          notificationRecipientId !== null
+            ? await transaction.helpdeskNotification.create({
+                data: {
+                  recipientId: notificationRecipientId,
+                  ticketId: ticket.id,
+                  messageId: message.id,
+                  title: canManage
+                    ? 'IT đã phản hồi yêu cầu hỗ trợ'
+                    : `${actor.fullName} đã phản hồi yêu cầu hỗ trợ`,
+                  body: content,
+                },
+              })
+            : null;
 
-      const updated = await transaction.helpdeskTicket.update({
-        where: { id: ticket.id },
-        data: {
-          lastMessageAt: new Date(),
-        },
-        include: this.ticketInclude(true, canManage),
-      });
+        const updated = await transaction.helpdeskTicket.update({
+          where: { id: ticket.id },
+          data: {
+            lastMessageAt: new Date(),
+          },
+          include: this.ticketInclude(true, canManage),
+        });
 
-      return { updated, notification };
-    });
+        return { updated, notification };
+      },
+    );
 
     await this.audit.record(actor, {
       action:
@@ -702,7 +708,10 @@ export class HelpdeskService {
       select: { currentNumber: true },
     });
 
-    if (!Number.isSafeInteger(counter.currentNumber) || counter.currentNumber < 1) {
+    if (
+      !Number.isSafeInteger(counter.currentNumber) ||
+      counter.currentNumber < 1
+    ) {
       throw new BadRequestException('Không thể tạo mã yêu cầu hỗ trợ.');
     }
 
@@ -762,7 +771,8 @@ export class HelpdeskService {
     }
 
     if (hasPermissionGroup('payment.')) return 'TC';
-    if (hasPermissionGroup('dashboard.') || hasPermissionGroup('report.')) return 'QL';
+    if (hasPermissionGroup('dashboard.') || hasPermissionGroup('report.'))
+      return 'QL';
 
     return TICKET_CODE_PREFIX_BY_ROLE[actor.role] ?? 'NB';
   }

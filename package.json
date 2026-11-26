@@ -25,5 +25,26 @@
   "packageManager": "npm@10.9.2",
   "devDependencies": {
     "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    },
+    "@nestjs/cli@11.0.24": {
+      "glob": "14.0.2"
+    },
+    "@jest/reporters@30.5.2": {
+      "glob": "14.0.2"
+    },
+    "jest-config@30.5.2": {
+      "glob": "14.0.2"
+    },
+    "jest-runtime@30.5.2": {
+      "glob": "14.0.2"
+    },
+    "test-exclude@7.0.2": {
+      "glob": "14.0.2",
+      "minimatch": "11.0.9"
+    }
   }
 }

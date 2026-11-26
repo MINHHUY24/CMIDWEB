@@ -1,3 +1,4 @@
+import { expect } from '@jest/globals';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   OrderStatus,
@@ -78,24 +79,34 @@ describe('ProductsService relation references', () => {
       { id: 5, name: 'Sofa thử nghiệm', models3D: [], has3DModel: true },
       { id: 6, name: 'Bàn thử nghiệm', models3D: [], has3DModel: false },
     ]);
-    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      include: expect.objectContaining({
-        _count: { select: { models3D: true } },
-        images: expect.objectContaining({ take: 1 }),
+    expect(prisma.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          _count: { select: { models3D: true } },
+          images: expect.objectContaining({ take: 1 }),
+        }),
       }),
-    }));
+    );
   });
 
   it('loads a product with its model only when its detail is requested', async () => {
     const prisma = createPrismaMock();
-    prisma.product.findUnique.mockResolvedValue({ id: 5, models3D: [{ modelUrl: '/models/sofa.glb' }] });
+    prisma.product.findUnique.mockResolvedValue({
+      id: 5,
+      models3D: [{ modelUrl: '/models/sofa.glb' }],
+    });
     const service = new ProductsService(prisma as unknown as PrismaService);
 
-    await expect(service.findOne(5)).resolves.toEqual({ id: 5, models3D: [{ modelUrl: '/models/sofa.glb' }] });
-    expect(prisma.product.findUnique).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 5 },
-      include: expect.objectContaining({ models3D: true }),
-    }));
+    await expect(service.findOne(5)).resolves.toEqual({
+      id: 5,
+      models3D: [{ modelUrl: '/models/sofa.glb' }],
+    });
+    expect(prisma.product.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 5 },
+        include: expect.objectContaining({ models3D: true }),
+      }),
+    );
   });
 
   it('resolves category and brand slugs to their real database IDs', async () => {
@@ -153,12 +164,14 @@ describe('ProductsService relation references', () => {
     prisma.brand.findUnique.mockResolvedValue(null);
     const service = new ProductsService(prisma as unknown as PrismaService);
 
-    await service.save(productInput({
-      stockByStore: [
-        { storeId: 'showroom-quan-1', quantity: 10 },
-        { storeId: 'showroom-quan-2', quantity: 5 },
-      ],
-    }));
+    await service.save(
+      productInput({
+        stockByStore: [
+          { storeId: 'showroom-quan-1', quantity: 10 },
+          { storeId: 'showroom-quan-2', quantity: 5 },
+        ],
+      }),
+    );
 
     const createInput = prisma.createdProductInputs[0] as {
       data: { stock: number | null; stockByStore: unknown };

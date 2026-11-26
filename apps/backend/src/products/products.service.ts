@@ -34,10 +34,7 @@ export class ProductsService {
         // Product cards render a single cover image. The rest of the gallery
         // belongs to the detail response, where it is requested on demand.
         images: {
-          orderBy: [
-            { isPrimary: 'desc' },
-            { sortOrder: 'asc' },
-          ],
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
           take: 1,
         },
         _count: {
@@ -82,10 +79,19 @@ export class ProductsService {
     if (stockByStore?.some((storeStock) => !storeStock.storeId)) {
       throw new BadRequestException('Cửa hàng có tồn kho không hợp lệ.');
     }
-    if (stockByStore && new Set(stockByStore.map((storeStock) => storeStock.storeId)).size !== stockByStore.length) {
-      throw new BadRequestException('Mỗi cửa hàng chỉ được khai báo tồn kho một lần.');
+    if (
+      stockByStore &&
+      new Set(stockByStore.map((storeStock) => storeStock.storeId)).size !==
+        stockByStore.length
+    ) {
+      throw new BadRequestException(
+        'Mỗi cửa hàng chỉ được khai báo tồn kho một lần.',
+      );
     }
-    const totalStock = stockByStore?.reduce((total, storeStock) => total + storeStock.quantity, 0);
+    const totalStock = stockByStore?.reduce(
+      (total, storeStock) => total + storeStock.quantity,
+      0,
+    );
     if (totalStock != null && totalStock > 2_147_483_647) {
       throw new BadRequestException('Tổng tồn kho vượt quá giới hạn cho phép.');
     }

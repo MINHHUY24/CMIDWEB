@@ -47,8 +47,8 @@ describe('RolesGuard', () => {
   it('allows an authorized admin role', () => {
     getAllAndOverride.mockReturnValue(['SALES_STAFF', 'SUPER_ADMIN']);
 
-    expect(
-      guard.canActivate(contextFor(userWithRole('SUPER_ADMIN'))),
-    ).toBe(true);
+    expect(guard.canActivate(contextFor(userWithRole('SUPER_ADMIN')))).toBe(
+      true,
+    );
   });
 });

@@ -18,7 +18,9 @@ function contextFor(): ExecutionContext {
   return {
     getHandler: jest.fn(),
     getClass: jest.fn(),
-    switchToHttp: () => ({ getRequest: () => ({ user }) as AuthenticatedRequest }),
+    switchToHttp: () => ({
+      getRequest: () => ({ user }) as AuthenticatedRequest,
+    }),
   } as unknown as ExecutionContext;
 }
 
@@ -35,7 +37,9 @@ describe('PermissionsGuard', () => {
   it('rejects an endpoint when the permission is not granted', async () => {
     getAllAndOverride.mockReturnValue(['payment.update']);
     findMany.mockResolvedValue([{ permission: { code: 'order.update' } }]);
-    await expect(guard.canActivate(contextFor())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard.canActivate(contextFor())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('allows the wildcard permission without checking a role name', async () => {

@@ -21,7 +21,6 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import {
-  useEffect,
   useMemo,
   useState,
   type CSSProperties,
@@ -1064,15 +1063,18 @@ export function AdminOrdersView({
   const [activeTab, setActiveTab] = useState<OrderFilter>("ALL");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("ALL");
   const [search, setSearch] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const requestedOrder = selectedOrderId
+    ? database.orders.find((item) => item.id === selectedOrderId)
+    : undefined;
+  const [lastRequestedOrder, setLastRequestedOrder] = useState(requestedOrder);
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(requestedOrder ?? null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
-  useEffect(() => {
-    if (!selectedOrderId) return;
-    const order = database.orders.find((item) => item.id === selectedOrderId);
-    if (order) setSelectedOrder(order);
-  }, [database.orders, selectedOrderId]);
+  if (requestedOrder !== lastRequestedOrder) {
+    setLastRequestedOrder(requestedOrder);
+    if (requestedOrder) setSelectedOrder(requestedOrder);
+  }
 
   function closeOrderDetail() {
     setSelectedOrder(null);

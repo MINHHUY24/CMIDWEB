@@ -11,9 +11,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import {
-  createContext,
   useEffect,
-  useContext,
   useRef,
   useState,
   type FocusEvent,
@@ -37,23 +35,15 @@ import {
   type HelpdeskNotification,
 } from "../../../services/helpdesk.service";
 import { subscribeToHelpdeskEvents } from "../../../services/helpdesk-realtime.service";
+import { HelpdeskNotificationContext } from "./useHelpdeskNotifications";
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "cmid-admin-sidebar-collapsed";
 
-type HelpdeskNotificationContextValue = {
-  unreadTicketIds: string[];
-  markTicketAsRead: (ticketId: string) => void;
+type NotificationFeed = {
+  owner: string;
+  notifications: HelpdeskNotification[];
+  unreadCount: number;
 };
-
-const HelpdeskNotificationContext =
-  createContext<HelpdeskNotificationContextValue>({
-    unreadTicketIds: [],
-    markTicketAsRead: () => undefined,
-  });
-
-export function useHelpdeskNotifications() {
-  return useContext(HelpdeskNotificationContext);
-}
 
 function getProfileInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -106,15 +96,16 @@ export function AdminLayout({
     top: number;
   } | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [helpdeskNotifications, setHelpdeskNotifications] = useState<
-    HelpdeskNotification[]
-  >([]);
-  const [unreadHelpdeskCount, setUnreadHelpdeskCount] = useState(0);
+  const [notificationFeed, setNotificationFeed] = useState<NotificationFeed | null>(null);
   const { language, t } = useAdminCopy();
   const canAccessHelpdesk = hasPermission(
     session.permissions,
     "helpdesk.access",
   );
+  const notificationOwner = canAccessHelpdesk ? session.email : null;
+  const visibleFeed = notificationFeed?.owner === notificationOwner ? notificationFeed : null;
+  const helpdeskNotifications = visibleFeed?.notifications ?? [];
+  const unreadHelpdeskCount = visibleFeed?.unreadCount ?? 0;
 
   function navigate(view: AdminView) {
     onNavigate(view);
@@ -127,28 +118,33 @@ export function AdminLayout({
   }
 
   function markTicketAsRead(ticketId: string) {
-    const unreadForTicket = helpdeskNotifications.filter(
-      (notification) =>
-        notification.ticketId === ticketId && !notification.readAt,
-    );
-    if (!unreadForTicket.length) return;
+    if (!notificationOwner || !helpdeskNotifications.some(
+      (notification) => notification.ticketId === ticketId && !notification.readAt,
+    )) return;
 
     const readAt = new Date().toISOString();
-    setHelpdeskNotifications((current) =>
-      current.map((notification) =>
-        notification.ticketId === ticketId && !notification.readAt
-          ? { ...notification, readAt }
-          : notification,
-      ),
-    );
-    setUnreadHelpdeskCount((current) =>
-      Math.max(0, current - unreadForTicket.length),
-    );
+    setNotificationFeed((current) => {
+      if (current?.owner !== notificationOwner) return current;
+      const unreadForTicket = current.notifications.filter(
+        (notification) => notification.ticketId === ticketId && !notification.readAt,
+      );
+      return {
+        ...current,
+        notifications: current.notifications.map((notification) =>
+          notification.ticketId === ticketId && !notification.readAt
+            ? { ...notification, readAt }
+            : notification,
+        ),
+        unreadCount: Math.max(0, current.unreadCount - unreadForTicket.length),
+      };
+    });
     void markHelpdeskNotificationsRead(ticketId).catch(() => {
       void getHelpdeskNotifications()
         .then((result) => {
-          setHelpdeskNotifications(result.notifications);
-          setUnreadHelpdeskCount(result.unreadCount);
+          setNotificationFeed((current) => current?.owner === notificationOwner
+            ? { ...result, owner: notificationOwner }
+            : current,
+          );
         })
         .catch(() => undefined);
     });
@@ -183,47 +179,43 @@ export function AdminLayout({
   }, [notificationsOpen]);
 
   useEffect(() => {
-    if (!canAccessHelpdesk) {
-      setHelpdeskNotifications([]);
-      setUnreadHelpdeskCount(0);
-      return undefined;
-    }
+    if (!notificationOwner) return;
 
     let isCurrent = true;
     void getHelpdeskNotifications()
       .then((result) => {
         if (!isCurrent) return;
-        setHelpdeskNotifications(result.notifications);
-        setUnreadHelpdeskCount(result.unreadCount);
+        setNotificationFeed({ ...result, owner: notificationOwner });
       })
       .catch(() => {
         if (!isCurrent) return;
-        setHelpdeskNotifications([]);
-        setUnreadHelpdeskCount(0);
+        setNotificationFeed({ owner: notificationOwner, notifications: [], unreadCount: 0 });
       });
     return () => {
       isCurrent = false;
     };
-  }, [canAccessHelpdesk, session.email]);
+  }, [notificationOwner]);
 
   useEffect(() => {
-    if (!canAccessHelpdesk) return undefined;
+    if (!notificationOwner) return;
 
     return subscribeToHelpdeskEvents((event) => {
-      if (event.type !== "notification.created" || !event.notification) return;
-      setHelpdeskNotifications((current) =>
-        [
-          event.notification!,
-          ...current.filter(
-            (notification) => notification.id !== event.notification!.id,
-          ),
-        ].slice(0, 20),
-      );
-      setUnreadHelpdeskCount(
-        (current) => current + (event.notification!.readAt ? 0 : 1),
-      );
+      const incoming = event.notification;
+      if (event.type !== "notification.created" || !incoming) return;
+      setNotificationFeed((current) => {
+        const existing = current?.owner === notificationOwner ? current : null;
+        const notifications = existing?.notifications ?? [];
+        const previous = notifications.find((notification) => notification.id === incoming.id);
+        const newUnread = incoming.readAt ? 0 : 1;
+        const previousUnread = previous && !previous.readAt ? 1 : 0;
+        return {
+          owner: notificationOwner,
+          notifications: [incoming, ...notifications.filter((notification) => notification.id !== incoming.id)].slice(0, 20),
+          unreadCount: (existing?.unreadCount ?? 0) + newUnread - previousUnread,
+        };
+      });
     });
-  }, [canAccessHelpdesk]);
+  }, [notificationOwner]);
 
   useEffect(() => {
     try {
@@ -564,49 +556,29 @@ function AdminPageTransition({
   children: ReactNode;
 }) {
   const [renderedPage, setRenderedPage] = useState({ view, children });
-  const [phase, setPhase] = useState<"is-entering" | "is-leaving">(
-    "is-entering",
-  );
   const latestChildrenRef = useRef(children);
-  const transitionTimerRef = useRef<number | null>(null);
+  const isLeaving = view !== renderedPage.view;
+
+  // Keep a snapshot of the current view for its exit animation.
+  if (!isLeaving && children !== renderedPage.children) {
+    setRenderedPage({ view, children });
+  }
 
   useEffect(() => {
     latestChildrenRef.current = children;
-    if (view !== renderedPage.view) return;
-    setRenderedPage((current) =>
-      current.children === children ? current : { view, children },
-    );
-  }, [children, renderedPage.view, view]);
+  }, [children]);
 
   useEffect(() => {
-    if (view === renderedPage.view) return undefined;
-
-    setPhase("is-leaving");
-    if (transitionTimerRef.current !== null)
-      window.clearTimeout(transitionTimerRef.current);
-    transitionTimerRef.current = window.setTimeout(() => {
+    if (!isLeaving) return;
+    const timer = window.setTimeout(() => {
       setRenderedPage({ view, children: latestChildrenRef.current });
-      setPhase("is-entering");
-      transitionTimerRef.current = null;
     }, 130);
-
-    return () => {
-      if (transitionTimerRef.current !== null)
-        window.clearTimeout(transitionTimerRef.current);
-    };
-  }, [renderedPage.view, view]);
-
-  useEffect(
-    () => () => {
-      if (transitionTimerRef.current !== null)
-        window.clearTimeout(transitionTimerRef.current);
-    },
-    [],
-  );
+    return () => window.clearTimeout(timer);
+  }, [isLeaving, view]);
 
   return (
-    <div className={`admin-page-transition ${phase}`} key={renderedPage.view}>
-      {renderedPage.children}
+    <div className={`admin-page-transition ${isLeaving ? "is-leaving" : "is-entering"}`} key={renderedPage.view}>
+      {isLeaving ? renderedPage.children : children}
     </div>
   );
 }

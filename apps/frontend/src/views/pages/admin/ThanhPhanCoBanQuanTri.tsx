@@ -311,7 +311,7 @@ export function AdminSelect({
       width: minimumWidth,
       opensAbove,
     });
-  }, [options.length]);
+  }, [options.length, showAllOptions]);
 
   function openMenu() {
     if (disabled) return;
@@ -323,7 +323,7 @@ export function AdminSelect({
     requestAnimationFrame(updateMenuPosition);
   }
 
-  function closeMenu(shouldRestoreFocus = false) {
+  const closeMenu = useCallback((shouldRestoreFocus = false) => {
     if (!isOpen && !isClosing) return;
     setIsOpen(false);
     setIsClosing(true);
@@ -336,7 +336,7 @@ export function AdminSelect({
     }, 180);
     if (shouldRestoreFocus)
       requestAnimationFrame(() => triggerRef.current?.focus());
-  }
+  }, [isClosing, isOpen]);
 
   function selectOption(nextValue: string) {
     if (!isControlled) setInternalValue(nextValue);
@@ -406,7 +406,7 @@ export function AdminSelect({
         true,
       );
     };
-  }, [isOpen, updateMenuPosition]);
+  }, [closeMenu, isOpen, updateMenuPosition]);
 
   useEffect(() => {
     if (!isOpen || !menuPosition) return;

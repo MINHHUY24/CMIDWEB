@@ -2,7 +2,7 @@
  * Vai trò: Dropdown select có type generic dùng trong Admin.
  */
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface AdminDropdownOption<T extends string> {
   value: T;
@@ -41,7 +41,7 @@ export function AdminDropdown<T extends string>({
     setIsOpen(true);
   }
 
-  function closeMenu(shouldRestoreFocus = false) {
+  const closeMenu = useCallback((shouldRestoreFocus = false) => {
     if (!isOpen && !isClosing) return;
     setIsOpen(false);
     setIsClosing(true);
@@ -53,7 +53,7 @@ export function AdminDropdown<T extends string>({
     }, 180);
     if (shouldRestoreFocus)
       requestAnimationFrame(() => triggerRef.current?.focus());
-  }
+  }, [isClosing, isOpen]);
 
   useEffect(
     () => () => {
@@ -66,7 +66,7 @@ export function AdminDropdown<T extends string>({
   useEffect(() => {
     if (!isOpen) return;
     const closeWhenClickingOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) closeMenu();
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) closeMenu();
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeMenu(true);
@@ -77,7 +77,7 @@ export function AdminDropdown<T extends string>({
       document.removeEventListener("pointerdown", closeWhenClickingOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [isOpen]);
+  }, [closeMenu, isOpen]);
 
   return (
     <div className="admin-dropdown" ref={rootRef}>

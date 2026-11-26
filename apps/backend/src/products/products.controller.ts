@@ -49,7 +49,10 @@ export class ProductsController {
   @Post()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('product.update')
-  async save(@Body() body: SaveProductDto, @CurrentUser() actor: AuthenticatedUser) {
+  async save(
+    @Body() body: SaveProductDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
     await this.assertInventoryWriteAllowed(body, actor);
     await this.assertPublicationAllowed(body, actor);
     const product = await this.productsService.save(body);
@@ -58,7 +61,11 @@ export class ProductsController {
       module: 'products',
       entityType: 'product',
       entityId: String(product.id),
-      afterData: { sku: product.sku, price: String(product.price ?? ''), status: product.status },
+      afterData: {
+        sku: product.sku,
+        price: String(product.price ?? ''),
+        status: product.status,
+      },
     });
     return product;
   }
@@ -67,19 +74,35 @@ export class ProductsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('product.delete')
-  async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() actor: AuthenticatedUser) {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
     await this.productsService.remove(id);
-    await this.audit.record(actor, { action: 'product.delete', module: 'products', entityType: 'product', entityId: String(id) });
+    await this.audit.record(actor, {
+      action: 'product.delete',
+      module: 'products',
+      entityType: 'product',
+      entityId: String(id),
+    });
   }
 
-  private async assertInventoryWriteAllowed(body: SaveProductDto, actor: AuthenticatedUser) {
+  private async assertInventoryWriteAllowed(
+    body: SaveProductDto,
+    actor: AuthenticatedUser,
+  ) {
     if (await this.auth.hasPermission(actor.role, 'inventory.update')) return;
 
     const requestedStocks = normalizeStockByStore(body.stockByStore);
-    const requestedTotal = requestedStocks.reduce((total, item) => total + item.quantity, 0);
+    const requestedTotal = requestedStocks.reduce(
+      (total, item) => total + item.quantity,
+      0,
+    );
     if (!body.id) {
       if (requestedStocks.length || (body.stock ?? 0) !== 0) {
-        throw new ForbiddenException('Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.');
+        throw new ForbiddenException(
+          'Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.',
+        );
       }
       return;
     }
@@ -90,33 +113,61 @@ export class ProductsController {
     });
     if (!existing) return;
     const existingStocks = normalizeStockByStore(existing.stockByStore);
-    const existingTotal = existingStocks.reduce((total, item) => total + item.quantity, 0);
-    const stockChanged = JSON.stringify(requestedStocks) !== JSON.stringify(existingStocks)
-      || (requestedStocks.length === 0 && (body.stock ?? null) !== (existing.stock ?? null))
-      || (requestedStocks.length > 0 && requestedTotal !== (existing.stock ?? null));
+    const stockChanged =
+      JSON.stringify(requestedStocks) !== JSON.stringify(existingStocks) ||
+      (requestedStocks.length === 0 &&
+        (body.stock ?? null) !== (existing.stock ?? null)) ||
+      (requestedStocks.length > 0 &&
+        requestedTotal !== (existing.stock ?? null));
     if (stockChanged) {
-      throw new ForbiddenException('Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.');
+      throw new ForbiddenException(
+        'Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.',
+      );
     }
   }
 
-  private async assertPublicationAllowed(body: SaveProductDto, actor: AuthenticatedUser) {
+  private async assertPublicationAllowed(
+    body: SaveProductDto,
+    actor: AuthenticatedUser,
+  ) {
     if (await this.auth.hasPermission(actor.role, 'product.publish')) return;
     if (!body.id) {
-      if (body.status !== 'DRAFT') throw new ForbiddenException('Tài khoản này không có quyền xuất bản sản phẩm.');
+      if (body.status !== 'DRAFT')
+        throw new ForbiddenException(
+          'Tài khoản này không có quyền xuất bản sản phẩm.',
+        );
       return;
     }
-    const existing = await this.prisma.product.findUnique({ where: { id: body.id }, select: { status: true } });
+    const existing = await this.prisma.product.findUnique({
+      where: { id: body.id },
+      select: { status: true },
+    });
     if (existing && existing.status !== body.status) {
-      throw new ForbiddenException('Tài khoản này không có quyền thay đổi trạng thái xuất bản sản phẩm.');
+      throw new ForbiddenException(
+        'Tài khoản này không có quyền thay đổi trạng thái xuất bản sản phẩm.',
+      );
     }
   }
 }
 
-function normalizeStockByStore(value: unknown) {
-  if (!Array.isArray(value)) return [] as Array<{ storeId: string; quantity: number }>;
+function normalizeStockByStore(
+  value: unknown,
+): Array<{ storeId: string; quantity: number }> {
+  if (!Array.isArray(value)) return [];
   return value
-    .filter((item): item is { storeId: unknown; quantity: unknown } => Boolean(item && typeof item === 'object'))
-    .map((item) => ({ storeId: String(item.storeId ?? '').trim(), quantity: Number(item.quantity ?? 0) }))
+    .filter(
+      (
+        item: unknown,
+      ): item is { storeId: string | number; quantity?: unknown } =>
+        typeof item === 'object' &&
+        item !== null &&
+        'storeId' in item &&
+        (typeof item.storeId === 'string' || typeof item.storeId === 'number'),
+    )
+    .map((item) => ({
+      storeId: String(item.storeId).trim(),
+      quantity: Number(item.quantity ?? 0),
+    }))
     .filter((item) => item.storeId)
     .sort((left, right) => left.storeId.localeCompare(right.storeId));
 }

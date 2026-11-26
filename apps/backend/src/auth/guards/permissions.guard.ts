@@ -10,8 +10,10 @@ import type { AuthenticatedRequest } from '../auth.types';
 import { PERMISSIONS_KEY } from '../decorators/permissions.decorator';
 
 function grantsPermission(granted: string, required: string) {
-  return granted === '*' || granted === required || (
-    granted.endsWith('.*') && required.startsWith(granted.slice(0, -1))
+  return (
+    granted === '*' ||
+    granted === required ||
+    (granted.endsWith('.*') && required.startsWith(granted.slice(0, -1)))
   );
 }
 
@@ -32,7 +34,9 @@ export class PermissionsGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (!request.user) {
-      throw new ForbiddenException('Bạn chưa được xác thực để thực hiện thao tác này.');
+      throw new ForbiddenException(
+        'Bạn chưa được xác thực để thực hiện thao tác này.',
+      );
     }
 
     const rows = await this.prisma.rolePermission.findMany({
@@ -45,7 +49,9 @@ export class PermissionsGuard implements CanActivate {
     );
 
     if (!isAllowed) {
-      throw new ForbiddenException('Bạn không có quyền thực hiện thao tác này.');
+      throw new ForbiddenException(
+        'Bạn không có quyền thực hiện thao tác này.',
+      );
     }
 
     return true;

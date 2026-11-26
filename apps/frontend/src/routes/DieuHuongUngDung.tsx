@@ -32,7 +32,7 @@ import { TrangYeuCauBaoGiaPage } from "../views/pages/TrangYeuCauBaoGia";
 import { TrangBaoGiaCuaToiPage } from "../views/pages/TrangBaoGiaCuaToi";
 import { TrangBaoTriPage } from "../views/pages/TrangBaoTri";
 import { TrangKhongTimThayPage } from "../views/pages/TrangKhongTimThay";
-import { useSiteSettings } from "../controllers/state/ThongTinWebsiteContext";
+import { useSiteSettings } from "../controllers/state/useThongTinWebsite";
 
 const TrangQuanTriPage = lazy(() =>
   import("../views/pages/admin/TrangQuanTri").then(({ TrangQuanTriPage }) => ({

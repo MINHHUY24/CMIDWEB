@@ -26,8 +26,12 @@ export class AuditService {
         module: entry.module,
         entityType: entry.entityType,
         entityId: entry.entityId,
-        ...(entry.beforeData ? { beforeData: entry.beforeData as Prisma.InputJsonValue } : {}),
-        ...(entry.afterData ? { afterData: entry.afterData as Prisma.InputJsonValue } : {}),
+        ...(entry.beforeData
+          ? { beforeData: entry.beforeData as Prisma.InputJsonValue }
+          : {}),
+        ...(entry.afterData
+          ? { afterData: entry.afterData as Prisma.InputJsonValue }
+          : {}),
       },
     });
   }

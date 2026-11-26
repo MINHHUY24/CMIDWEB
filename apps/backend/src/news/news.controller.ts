@@ -20,7 +20,10 @@ import { NewsService } from './news.service';
 
 @Controller('news')
 export class NewsController {
-  constructor(private readonly newsService: NewsService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly newsService: NewsService,
+    private readonly audit: AuditService,
+  ) {}
 
   @Get()
   findPublished() {
@@ -42,9 +45,18 @@ export class NewsController {
   @Post()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('content.manage')
-  async save(@Body() body: SaveNewsArticleDto, @CurrentUser() actor: AuthenticatedUser) {
+  async save(
+    @Body() body: SaveNewsArticleDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
     const article = await this.newsService.save(body);
-    await this.audit.record(actor, { action: body.id ? 'content.news.update' : 'content.news.create', module: 'news', entityType: 'news', entityId: article.id, afterData: { status: article.status, slug: article.slug } });
+    await this.audit.record(actor, {
+      action: body.id ? 'content.news.update' : 'content.news.create',
+      module: 'news',
+      entityType: 'news',
+      entityId: article.id,
+      afterData: { status: article.status, slug: article.slug },
+    });
     return article;
   }
 
@@ -52,9 +64,16 @@ export class NewsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('content.manage')
-  async remove(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
     await this.newsService.remove(id);
-    await this.audit.record(actor, { action: 'content.news.delete', module: 'news', entityType: 'news', entityId: id });
+    await this.audit.record(actor, {
+      action: 'content.news.delete',
+      module: 'news',
+      entityType: 'news',
+      entityId: id,
+    });
   }
-
 }
