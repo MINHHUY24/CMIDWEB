@@ -1,0 +1,3 @@
+ALTER TABLE "orders"
+ADD COLUMN "discount" DECIMAL(15, 0) NOT NULL DEFAULT 0,
+ADD COLUMN "promotion_code" TEXT;

@@ -1,0 +1,296 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { OrderStatus, Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SaveProductDto } from './dto/save-product.dto';
+
+const productRemovalOrderStatuses = new Set<OrderStatus>([
+  OrderStatus.CANCELLED,
+  OrderStatus.RETURNED,
+]);
+
+@Injectable()
+export class ProductsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(includeModels = false) {
+    if (includeModels) {
+      return this.prisma.product.findMany({
+        include: productRelations,
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+    }
+
+    const products = await this.prisma.product.findMany({
+      include: {
+        category: true,
+        brand: true,
+        // Product cards render a single cover image. The rest of the gallery
+        // belongs to the detail response, where it is requested on demand.
+        images: {
+          orderBy: [
+            { isPrimary: 'desc' },
+            { sortOrder: 'asc' },
+          ],
+          take: 1,
+        },
+        _count: {
+          select: {
+            models3D: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return products.map(({ _count, ...product }) => ({
+      ...product,
+      // Keep the existing response shape stable for shared cart and card
+      // components. `has3DModel` tells the catalogue whether to show a 3D
+      // badge without serializing the model records themselves.
+      models3D: [],
+      has3DModel: _count.models3D > 0,
+    }));
+  }
+
+  async findOne(id: number) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: productRelations,
+    });
+
+    if (!product) throw new NotFoundException('Không tìm thấy sản phẩm.');
+
+    return product;
+  }
+
+  async save(input: SaveProductDto) {
+    const references = await this.resolveReferences(input);
+    await this.assertModelOwnership(input);
+    const stockByStore = input.stockByStore?.map((storeStock) => ({
+      storeId: storeStock.storeId.trim(),
+      quantity: storeStock.quantity,
+    }));
+    if (stockByStore?.some((storeStock) => !storeStock.storeId)) {
+      throw new BadRequestException('Cửa hàng có tồn kho không hợp lệ.');
+    }
+    if (stockByStore && new Set(stockByStore.map((storeStock) => storeStock.storeId)).size !== stockByStore.length) {
+      throw new BadRequestException('Mỗi cửa hàng chỉ được khai báo tồn kho một lần.');
+    }
+    const totalStock = stockByStore?.reduce((total, storeStock) => total + storeStock.quantity, 0);
+    if (totalStock != null && totalStock > 2_147_483_647) {
+      throw new BadRequestException('Tổng tồn kho vượt quá giới hạn cho phép.');
+    }
+
+    const data = {
+      sku: input.sku.trim(),
+      name: input.name.trim(),
+      nameEn: cleanText(input.nameEn),
+      slug: input.slug.trim(),
+      description: cleanText(input.description),
+      descriptionEn: cleanText(input.descriptionEn),
+      descriptionHighlights: toJson(input.descriptionHighlights),
+      technicalSpecifications: toJson(input.technicalSpecifications),
+      usageGuide: cleanText(input.usageGuide),
+      usageGuidePoints: toJson(input.usageGuidePoints),
+      salesPolicy: cleanText(input.salesPolicy),
+      salesPolicyPoints: toJson(input.salesPolicyPoints),
+      price: cleanText(input.price),
+      unit: cleanText(input.unit),
+      saleType: input.saleType,
+      status: input.status,
+      stock: totalStock ?? input.stock ?? null,
+      stockByStore: toJson(stockByStore),
+      isFeatured: input.isFeatured ?? false,
+      materialIds: toJson(input.materialIds),
+      supplierId: cleanText(input.supplierId),
+      categoryId: references.categoryId,
+      brandId: references.brandId,
+    };
+    const images = input.images.map((image) => ({
+      imageUrl: image.imageUrl,
+      altText: cleanText(image.altText),
+      isPrimary: image.isPrimary,
+      sortOrder: image.sortOrder,
+      view: cleanText(image.view),
+    }));
+    const models3D = input.models3D.map((model) => ({
+      modelUrl: model.modelUrl,
+      posterUrl: cleanText(model.posterUrl),
+      format: cleanText(model.format),
+      version: cleanText(model.version),
+      lodLevel: cleanText(model.lodLevel),
+      mobileReady: model.mobileReady,
+      isActive: model.isActive,
+    }));
+
+    if (input.id) {
+      const existing = await this.prisma.product.findUnique({
+        where: { id: input.id },
+        select: { id: true },
+      });
+
+      if (existing) {
+        return this.prisma.product.update({
+          where: { id: existing.id },
+          data: {
+            ...data,
+            images: { deleteMany: {}, create: images },
+            models3D: { deleteMany: {}, create: models3D },
+          },
+          include: productRelations,
+        });
+      }
+    }
+
+    return this.prisma.product.create({
+      data: {
+        ...data,
+        images: { create: images },
+        models3D: { create: models3D },
+      },
+      include: productRelations,
+    });
+  }
+
+  async remove(id: number) {
+    if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) {
+      throw new BadRequestException('Mã sản phẩm không hợp lệ.');
+    }
+
+    const existing = await this.prisma.product.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!existing) throw new NotFoundException('Không tìm thấy sản phẩm.');
+
+    const orderItems = await this.prisma.orderItem.findMany({
+      where: { productId: existing.id },
+      select: { order: { select: { status: true } } },
+    });
+
+    if (
+      orderItems.some(
+        (item) => !productRemovalOrderStatuses.has(item.order.status),
+      )
+    ) {
+      throw new ConflictException(
+        'Không thể xóa sản phẩm vì vẫn còn đơn hàng chưa kết thúc dùng sản phẩm này.',
+      );
+    }
+
+    try {
+      await this.prisma.$transaction([
+        // All related orders are cancelled or returned, so their item
+        // snapshots may be removed together with the discontinued product.
+        this.prisma.orderItem.deleteMany({
+          where: { productId: existing.id },
+        }),
+        this.prisma.product.delete({ where: { id: existing.id } }),
+      ]);
+    } catch (error) {
+      // An order can be created between the check above and the delete.
+      if (isProductOrderItemConstraintError(error)) {
+        throw new ConflictException(
+          'Không thể xóa sản phẩm vì vừa có đơn hàng mới dùng sản phẩm này.',
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  private async resolveReferences(input: SaveProductDto) {
+    const categorySlug = cleanText(input.categorySlug);
+    const brandSlug = cleanText(input.brandSlug);
+    const hasCategoryReference = Boolean(categorySlug || input.categoryId);
+    const hasBrandReference = Boolean(brandSlug || input.brandId);
+
+    const [category, brand] = await Promise.all([
+      categorySlug
+        ? this.prisma.category.findUnique({
+            where: { slug: categorySlug },
+            select: { id: true },
+          })
+        : input.categoryId
+          ? this.prisma.category.findUnique({
+              where: { id: input.categoryId },
+              select: { id: true },
+            })
+          : null,
+      brandSlug
+        ? this.prisma.brand.findUnique({
+            where: { slug: brandSlug },
+            select: { id: true },
+          })
+        : input.brandId
+          ? this.prisma.brand.findUnique({
+              where: { id: input.brandId },
+              select: { id: true },
+            })
+          : null,
+    ]);
+
+    if (hasCategoryReference && !category) {
+      throw new BadRequestException('Danh mục sản phẩm không tồn tại.');
+    }
+    if (hasBrandReference && !brand) {
+      throw new BadRequestException('Thương hiệu sản phẩm không tồn tại.');
+    }
+
+    return {
+      categoryId: category?.id ?? null,
+      brandId: brand?.id ?? null,
+    };
+  }
+
+  private async assertModelOwnership(input: SaveProductDto) {
+    const modelUrl = cleanText(input.models3D[0]?.modelUrl);
+    if (!modelUrl) return;
+
+    const existingModel = await this.prisma.product3DModel.findFirst({
+      where: { modelUrl },
+      select: { productId: true },
+    });
+
+    if (existingModel && existingModel.productId !== input.id) {
+      throw new BadRequestException(
+        'Mô hình 3D này đã thuộc về một sản phẩm khác. Hãy tạo mô hình riêng cho sản phẩm hiện tại.',
+      );
+    }
+  }
+}
+
+function isProductOrderItemConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2003'
+  );
+}
+
+const productRelations = {
+  category: true,
+  brand: true,
+  images: true,
+  models3D: true,
+} as const;
+
+function cleanText(value: string | null | undefined) {
+  const normalized = value?.trim();
+  return normalized || null;
+}
+
+function toJson(value: unknown): Prisma.InputJsonValue | undefined {
+  return value === undefined ? undefined : (value as Prisma.InputJsonValue);
+}

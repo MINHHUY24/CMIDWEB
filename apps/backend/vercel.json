@@ -1,0 +1,9 @@
+{
+  "buildCommand": "npm run prisma:generate && npm run build",
+  "functions": {
+    "api/[...route].js": {
+      "includeFiles": "dist/**",
+      "maxDuration": 30
+    }
+  }
+}
