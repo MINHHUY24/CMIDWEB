@@ -1,14 +1,24 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController', () => {
   let appController: AppController;
+  const prisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+  };
 
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: PrismaService,
+          useValue: prisma,
+        },
+      ],
     }).compile();
 
     appController = app.get<AppController>(AppController);
@@ -17,6 +27,13 @@ describe('AppController', () => {
   describe('root', () => {
     it('should return "Hello World!"', () => {
       expect(appController.getHello()).toBe('Hello World!');
+    });
+  });
+
+  describe('ready', () => {
+    it('checks the database connection', async () => {
+      await expect(appController.getReady()).resolves.toEqual({ status: 'ok' });
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
   });
 });

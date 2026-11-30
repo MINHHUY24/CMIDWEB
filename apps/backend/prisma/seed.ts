@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { withVerifiedPostgresTls } from '../src/config/postgres-ssl';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -9,7 +10,9 @@ if (!connectionString) {
 }
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString }),
+  adapter: new PrismaPg({
+    connectionString: withVerifiedPostgresTls(connectionString),
+  }),
 });
 
 const categories = [

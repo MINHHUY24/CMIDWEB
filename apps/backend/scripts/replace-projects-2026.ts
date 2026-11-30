@@ -11,6 +11,7 @@ import { constants } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { withVerifiedPostgresTls } from '../src/config/postgres-ssl';
 import {
   Prisma,
   PrismaClient,
@@ -429,7 +430,9 @@ async function main() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is required.');
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({
+      connectionString: withVerifiedPostgresTls(connectionString),
+    }),
   });
 
   try {

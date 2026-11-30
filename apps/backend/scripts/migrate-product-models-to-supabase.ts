@@ -19,6 +19,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { withVerifiedPostgresTls } from '../src/config/postgres-ssl';
 import { PrismaClient } from '../src/generated/prisma/client';
 
 const APPLY_FLAG = '--apply';
@@ -750,7 +751,9 @@ async function main() {
   const baseUrl = getSupabaseBaseUrl();
   const bucket = getModelBucket();
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({
+      connectionString: withVerifiedPostgresTls(connectionString),
+    }),
   });
 
   try {

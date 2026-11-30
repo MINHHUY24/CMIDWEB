@@ -17,6 +17,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { config } from 'dotenv'
 import { Client } from 'pg'
+import { withVerifiedPostgresTls } from '../src/config/postgres-ssl'
 
 config({ quiet: true })
 
@@ -366,7 +367,11 @@ async function main() {
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) throw new Error('DATABASE_URL is required.')
   const baseUrl = getSupabaseBaseUrl()
-  const client = new Client({ connectionString, connectionTimeoutMillis: 15_000, query_timeout: 30_000 })
+  const client = new Client({
+    connectionString: withVerifiedPostgresTls(connectionString),
+    connectionTimeoutMillis: 15_000,
+    query_timeout: 30_000,
+  })
 
   await client.connect()
   try {

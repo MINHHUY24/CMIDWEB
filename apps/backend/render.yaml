@@ -11,10 +11,10 @@ services:
         npm ci --include=dev;
       else
         npm install --include=dev --no-package-lock;
-      fi && npm run build && npm run db:migrate:deploy
+      fi && npm run build
     startCommand: npm run start:prod
-    healthCheckPath: /api
-    autoDeployTrigger: commit
+    healthCheckPath: /api/ready
+    autoDeployTrigger: "off"
     envVars:
       - key: NODE_ENV
         value: production
@@ -22,6 +22,22 @@ services:
         sync: false
       - key: DIRECT_URL
         sync: false
+      - key: SUPABASE_DB_CA_FILE
+        value: supabase-prod-ca-2021.crt
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: CASSO_WEBHOOK_MODE
+        value: test
+      - key: CASSO_WEBHOOK_SECRET
+        sync: false
+      - key: CASSO_VIETINBANK_ACCOUNT_NUMBER
+        sync: false
+      - key: CASSO_VIETINBANK_ACCOUNT_NAME
+        sync: false
+      - key: WAREHOUSE_MODE
+        value: local
       - key: CORS_ORIGINS
         sync: false
       - key: GOOGLE_CLIENT_ID
@@ -35,7 +51,7 @@ services:
       - key: JWT_REFRESH_EXPIRES_IN
         value: 7d
       - key: AUTH_COOKIE_SECURE
-        value: "true"
+        value: 'true'
       - key: AUTH_COOKIE_SAME_SITE
         value: lax
       - key: FRONTEND_URL

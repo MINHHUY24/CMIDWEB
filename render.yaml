@@ -1,12 +1,13 @@
 services:
   - type: web
-    name: cmid-backend
+    name: CMIDWEB
+    branch: main
     runtime: node
     region: singapore
     plan: free
     buildCommand: npm ci --include=dev && npm run build --workspace=backend
     startCommand: npm run start:prod --workspace=backend
-    healthCheckPath: /api
+    healthCheckPath: /api/ready
     autoDeployTrigger: "off"
     buildFilter:
       paths:
@@ -24,6 +25,22 @@ services:
         sync: false
       - key: DIRECT_URL
         sync: false
+      - key: SUPABASE_DB_CA_FILE
+        value: supabase-prod-ca-2021.crt
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: CASSO_WEBHOOK_MODE
+        value: test
+      - key: CASSO_WEBHOOK_SECRET
+        sync: false
+      - key: CASSO_VIETINBANK_ACCOUNT_NUMBER
+        sync: false
+      - key: CASSO_VIETINBANK_ACCOUNT_NAME
+        sync: false
+      - key: WAREHOUSE_MODE
+        value: local
       - key: CORS_ORIGINS
         sync: false
       - key: FRONTEND_URL

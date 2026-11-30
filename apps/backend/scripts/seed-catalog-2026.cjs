@@ -5,6 +5,8 @@
  */
 require('dotenv').config();
 const { Client } = require('pg');
+require('tsx/cjs');
+const { withVerifiedPostgresTls } = require('../src/config/postgres-ssl.ts');
 
 const root = '/images/products/generated/catalog-2026';
 
@@ -124,7 +126,7 @@ function description(name, material, color) {
 }
 
 (async () => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000, query_timeout: 20000 });
+  const client = new Client({ connectionString: withVerifiedPostgresTls(process.env.DATABASE_URL), connectionTimeoutMillis: 10000, query_timeout: 20000 });
   await client.connect();
   try {
     const expected = catalog.flatMap((group) => group.products.map((item) => item[1]));

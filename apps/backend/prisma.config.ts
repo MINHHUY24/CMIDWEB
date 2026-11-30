@@ -2,6 +2,9 @@
 // npm install --save-dev prisma dotenv
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
+import { withPrismaCliPostgresTls } from './src/config/postgres-ssl';
+
+const directUrl = process.env['DIRECT_URL'];
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
@@ -10,6 +13,6 @@ export default defineConfig({
     seed: 'tsx prisma/seed.ts',
   },
   datasource: {
-    url: process.env['DIRECT_URL'],
+    url: directUrl ? withPrismaCliPostgresTls(directUrl) : undefined,
   },
 });

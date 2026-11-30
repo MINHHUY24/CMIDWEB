@@ -80,6 +80,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Các biến `VITE_*` được đóng gói vào mã trình duyệt và không được chứa secret. `SUPABASE_SECRET_KEY`, JWT secret, database URL và warehouse API key chỉ được đặt ở backend hoặc secret manager của nền tảng triển khai.
 
+Các URL PostgreSQL tới Supabase dùng hostname đầy đủ và `sslmode=verify-full`. Prisma Client qua `pg` xác minh CA và hostname bằng `sslrootcert`. Prisma CLI 7.10.1 đọc `DIRECT_URL` và dùng bộ tham số tương đương của schema engine gồm `sslmode=require`, `sslaccept=strict` và `sslcert`. Build đóng gói `apps/backend/supabase-prod-ca-2021.crt` vào `dist`. Nếu đặt `SUPABASE_DB_CA_FILE`, đường dẫn tương đối được tính từ thư mục chứa CA mặc định của mã nguồn hoặc bản build.
+
 `WAREHOUSE_MODE=mock` bật kho mô phỏng trong môi trường phát triển. Với kho ngoài, đặt `WAREHOUSE_MODE=remote` và điền `WAREHOUSE_BASE_URL`, `WAREHOUSE_API_KEY`.
 
 Backend build sẽ tự tạo Prisma Client. Nếu vừa đổi schema khi đang phát triển, chạy `npm run prisma:generate`. Với database **phát triển mới** mà bạn được phép thay đổi, điền `DIRECT_URL` trỏ đúng database đó rồi mới áp dụng migration từ root.
@@ -172,13 +174,13 @@ Dùng cùng một repository GitHub cho website và API. Kiểm tra trên Previe
 | Build | `npm run build` | `npm ci --include=dev && npm run build --workspace=backend` |
 | Output | `dist` | Nest tạo `apps/backend/dist` |
 | Start | Vercel phục vụ static build | `npm run start:prod --workspace=backend` |
-| Health | Trang `/` và một route SPA như `/products` | `/api` |
+| Health | Trang `/` và một route SPA như `/products` | `/api/ready` (gồm truy vấn database) |
 
-Blueprint mới ở `render.yaml` dùng các thiết lập trên và tắt auto-deploy trong lúc kiểm chứng. Blueprint cũ ở `apps/backend/render.yaml` dành cho repo backend riêng và có bước tự chạy migration. Khi dùng monorepo, cấu hình Blueprint ở root. `npm run build --workspace=backend` tự tạo Prisma Client. Tách `prisma migrate deploy` khỏi build, chạy có kiểm soát với đúng `DIRECT_URL` trước khi phát hành thay đổi schema. [Vercel Build Settings](https://vercel.com/docs/builds/configure-a-build) · [Render Monorepo Support](https://render.com/docs/monorepo-support)
+Blueprint gốc `render.yaml` nhắm tới dịch vụ Render hiện có `CMIDWEB` trên nhánh `main` và tắt auto-deploy trong lúc kiểm chứng. Backend Render và frontend Vercel dùng chung monorepo và SHA của bản phát hành. Blueprint `apps/backend/render.yaml` dành cho repo backend cũ. Cả hai Blueprint chỉ build ứng dụng và không tự chạy migration. `npm run build --workspace=backend` tự tạo Prisma Client. Tách `prisma migrate deploy` khỏi build, chạy có kiểm soát với đúng `DIRECT_URL` trước khi phát hành thay đổi schema. [Vercel Build Settings](https://vercel.com/docs/builds/configure-a-build) · [Render Monorepo Support](https://render.com/docs/monorepo-support)
 
 Trên Vercel frontend, đặt `VITE_API_URL` là URL công khai của API kèm `/api`, `VITE_SITE_URL` là URL website và `VITE_GOOGLE_CLIENT_ID` là Web Client ID. Đặt `VITE_TRELLIS_API_URL` khi có máy chủ TRELLIS độc lập. File `apps/frontend/vercel.json` quản lý redirect và rewrite SPA.
 
-Trên backend, điền `DATABASE_URL`, `DIRECT_URL` phục vụ migration, `GOOGLE_CLIENT_ID` trùng Client ID ở frontend, hai JWT secret khác nhau và `CORS_ORIGINS` gồm các origin frontend chính xác. Dùng `AUTH_COOKIE_SECURE=true` với HTTPS. Với frontend và API cùng site, thử `AUTH_COOKIE_SAME_SITE=lax`. Với hai site khác nhau, thử `none` trong staging và kiểm tra cookie đăng nhập/refresh trên trình duyệt vì chính sách chặn cookie bên thứ ba có thể áp dụng.
+Trên backend, điền `DATABASE_URL`, `DIRECT_URL` phục vụ migration, `GOOGLE_CLIENT_ID` trùng Client ID ở frontend, hai JWT secret khác nhau và `CORS_ORIGINS` gồm các origin frontend chính xác. Giữ `SUPABASE_DB_CA_FILE=supabase-prod-ca-2021.crt` và `CASSO_WEBHOOK_MODE=test` trong giai đoạn kiểm chứng. Dùng `AUTH_COOKIE_SECURE=true` với HTTPS. Với frontend và API cùng site, thử `AUTH_COOKIE_SAME_SITE=lax`. Với hai site khác nhau, thử `none` trong staging và kiểm tra cookie đăng nhập/refresh trên trình duyệt vì chính sách chặn cookie bên thứ ba có thể áp dụng.
 
 Nếu dùng Vercel cho API, tạo project riêng với Root Directory `apps/backend`, preset Other và Node.js 22.x. Bật quyền đọc file ngoài Root Directory. Đặt Install Command là `cd ../.. && npm ci --include=dev` và Build Command là `npm run build`. Giữ Output Directory theo mặc định, Node Function tự chạy API handler. Kiểm tra việc dùng root lockfile cho bước build và đóng gói function, endpoint `/api/products`, CORS và giới hạn upload/SSE trên Preview. Xem phạm vi tài liệu chia sẻ trong [report](report/README.md).
 

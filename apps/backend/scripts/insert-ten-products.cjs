@@ -1,5 +1,7 @@
 require('dotenv').config();
 const { Client } = require('pg');
+require('tsx/cjs');
+const { withVerifiedPostgresTls } = require('../src/config/postgres-ssl.ts');
 
 const baseImage = (dir, name) => ['front', 'left', 'right', 'back'].map((view, sortOrder) => ({
   imageUrl: `/images/products/generated/${dir}/${view}.png`,
@@ -35,7 +37,7 @@ const products = [
 ];
 
 (async () => {
-  const client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000, query_timeout: 15000 });
+  const client = new Client({ connectionString: withVerifiedPostgresTls(process.env.DATABASE_URL), connectionTimeoutMillis: 10000, query_timeout: 15000 });
   await client.connect();
   try {
     await client.query('BEGIN');

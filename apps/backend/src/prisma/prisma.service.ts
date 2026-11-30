@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '../generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { withVerifiedPostgresTls } from '../config/postgres-ssl';
 
 @Injectable()
 export class PrismaService
@@ -15,7 +16,7 @@ export class PrismaService
     }
 
     const adapter = new PrismaPg({
-      connectionString,
+      connectionString: withVerifiedPostgresTls(connectionString),
     });
 
     super({ adapter });
