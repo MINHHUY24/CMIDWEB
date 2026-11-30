@@ -1364,11 +1364,41 @@ html[data-theme='light'] .payment-qr-dialog-backdrop {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: clamp(6px, 1dvh, 10px);
-  inline-size: min(100%, 400px, max(150px, calc(100dvh - 145px)));
-  padding: clamp(8px, 1.25vw, 14px);
-  border: 1px solid #d5e4ef;
-  border-radius: 14px;
-  background: #f1f7fc;
+  inline-size: min(100%, 400px, max(150px, calc(100dvh - 230px)));
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid #cde2f2;
+  border-radius: 18px;
+  color: #122c4a;
+  background: #eaf5fc;
+}
+
+.payment-qr-dialog__bank-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: #075a99;
+  font-size: clamp(15px, 1.5vw, 20px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.payment-qr-dialog__bank-heading span {
+  color: #183b67;
+  font-size: 0.85em;
+}
+
+.payment-qr-dialog__bank-recipient {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  text-align: center;
+  font-size: clamp(12px, 1.2vw, 15px);
+  overflow-wrap: anywhere;
+}
+
+.payment-qr-dialog__bank-recipient span {
+  color: #405773;
 }
 
 .payment-qr-dialog__qr-image {
@@ -1579,8 +1609,13 @@ html[data-theme='light'] .payment-qr-dialog-backdrop {
   }
 
   .payment-qr-dialog__qr-image-frame {
-    inline-size: min(100%, 250px, 34dvh);
+    inline-size: min(100%, 250px, 31dvh);
     padding: 8px;
+  }
+
+  .payment-qr-dialog__bank-heading,
+  .payment-qr-dialog__bank-recipient {
+    font-size: 12px;
   }
 
   .payment-qr-dialog__details {

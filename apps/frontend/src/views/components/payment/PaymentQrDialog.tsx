@@ -96,6 +96,7 @@ export function PaymentQrDialog({
         <div className="payment-qr-dialog__code-side">
           {qrImageUrl && qrImageUrl !== failedQrUrl ? (
             <div className="payment-qr-dialog__qr-image-frame">
+              <div className="payment-qr-dialog__bank-heading">VietinBank <span>VietQR</span></div>
               <img
                 className="payment-qr-dialog__qr-image"
                 src={qrImageUrl}
@@ -103,6 +104,12 @@ export function PaymentQrDialog({
                 referrerPolicy="no-referrer"
                 onError={() => setFailedQrUrl(qrImageUrl)}
               />
+              {recipientName && recipientDetail ? (
+                <div className="payment-qr-dialog__bank-recipient">
+                  <strong>{recipientName}</strong>
+                  <span>{recipientDetail}</span>
+                </div>
+              ) : null}
             </div>
           ) : (
             <p className="payment-qr-dialog__qr-unavailable" role="status">{labels.qrUnavailable}</p>
@@ -120,7 +127,7 @@ export function PaymentQrDialog({
               <dt>{labels.orderCode}</dt>
               <dd>{orderCode}</dd>
             </div>
-            {recipientName && recipientDetail ? (
+            {recipientName && recipientDetail && (!qrImageUrl || qrImageUrl === failedQrUrl) ? (
               <div>
                 <dt>{labels.recipient}</dt>
                 <dd>
