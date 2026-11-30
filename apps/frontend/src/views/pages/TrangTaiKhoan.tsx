@@ -1473,6 +1473,17 @@ function AccountOrderCard({ order, language, copy }: { order: AdminOrder; langua
         </ul>
       </div>
       <p className="account-order__address"><span>{copy.orderDelivery}</span>{order.address}</p>
+      {remainingItemCount > 0 ? (
+        <details><summary>{language === 'vi' ? 'Xem toàn bộ sản phẩm' : 'View all items'}</summary>
+          <ul>{order.items.map(item => <li key={item.productId}>{item.name} ×{item.quantity}</li>)}</ul>
+        </details>
+      ) : null}
+      {order.legacyPaymentReviewRequired ? <p>CMID đang đối soát khoản chuyển tiền.</p> : null}
+      {order.status === 'Chờ thanh toán' && order.paymentMethodCode === 'BANK_TRANSFER' && !order.legacyPaymentReviewRequired ? (
+        <Link to={`/thanh-toan?order=${encodeURIComponent(order.id)}`}>
+          {language === 'vi' ? 'Tiếp tục thanh toán / hủy đơn' : 'Resume payment / cancel order'}
+        </Link>
+      ) : null}
     </article>
   )
 }

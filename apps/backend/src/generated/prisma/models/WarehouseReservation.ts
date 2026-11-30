@@ -30,6 +30,7 @@ export type WarehouseReservationMinAggregateOutputType = {
   requestId: string | null
   warehouseReservationId: string | null
   status: $Enums.WarehouseReservationStatus | null
+  source: $Enums.WarehouseReservationSource | null
   errorMessage: string | null
   expiresAt: Date | null
   createdAt: Date | null
@@ -42,6 +43,7 @@ export type WarehouseReservationMaxAggregateOutputType = {
   requestId: string | null
   warehouseReservationId: string | null
   status: $Enums.WarehouseReservationStatus | null
+  source: $Enums.WarehouseReservationSource | null
   errorMessage: string | null
   expiresAt: Date | null
   createdAt: Date | null
@@ -54,6 +56,7 @@ export type WarehouseReservationCountAggregateOutputType = {
   requestId: number
   warehouseReservationId: number
   status: number
+  source: number
   requestPayload: number
   responsePayload: number
   errorMessage: number
@@ -70,6 +73,7 @@ export type WarehouseReservationMinAggregateInputType = {
   requestId?: true
   warehouseReservationId?: true
   status?: true
+  source?: true
   errorMessage?: true
   expiresAt?: true
   createdAt?: true
@@ -82,6 +86,7 @@ export type WarehouseReservationMaxAggregateInputType = {
   requestId?: true
   warehouseReservationId?: true
   status?: true
+  source?: true
   errorMessage?: true
   expiresAt?: true
   createdAt?: true
@@ -94,6 +99,7 @@ export type WarehouseReservationCountAggregateInputType = {
   requestId?: true
   warehouseReservationId?: true
   status?: true
+  source?: true
   requestPayload?: true
   responsePayload?: true
   errorMessage?: true
@@ -181,6 +187,7 @@ export type WarehouseReservationGroupByOutputType = {
   requestId: string
   warehouseReservationId: string | null
   status: $Enums.WarehouseReservationStatus
+  source: $Enums.WarehouseReservationSource
   requestPayload: runtime.JsonValue
   responsePayload: runtime.JsonValue | null
   errorMessage: string | null
@@ -216,6 +223,7 @@ export type WarehouseReservationWhereInput = {
   requestId?: Prisma.StringFilter<"WarehouseReservation"> | string
   warehouseReservationId?: Prisma.StringNullableFilter<"WarehouseReservation"> | string | null
   status?: Prisma.EnumWarehouseReservationStatusFilter<"WarehouseReservation"> | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFilter<"WarehouseReservation"> | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonFilter<"WarehouseReservation">
   responsePayload?: Prisma.JsonNullableFilter<"WarehouseReservation">
   errorMessage?: Prisma.StringNullableFilter<"WarehouseReservation"> | string | null
@@ -231,6 +239,7 @@ export type WarehouseReservationOrderByWithRelationInput = {
   requestId?: Prisma.SortOrder
   warehouseReservationId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   requestPayload?: Prisma.SortOrder
   responsePayload?: Prisma.SortOrderInput | Prisma.SortOrder
   errorMessage?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -249,6 +258,7 @@ export type WarehouseReservationWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.WarehouseReservationWhereInput | Prisma.WarehouseReservationWhereInput[]
   warehouseReservationId?: Prisma.StringNullableFilter<"WarehouseReservation"> | string | null
   status?: Prisma.EnumWarehouseReservationStatusFilter<"WarehouseReservation"> | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFilter<"WarehouseReservation"> | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonFilter<"WarehouseReservation">
   responsePayload?: Prisma.JsonNullableFilter<"WarehouseReservation">
   errorMessage?: Prisma.StringNullableFilter<"WarehouseReservation"> | string | null
@@ -264,6 +274,7 @@ export type WarehouseReservationOrderByWithAggregationInput = {
   requestId?: Prisma.SortOrder
   warehouseReservationId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   requestPayload?: Prisma.SortOrder
   responsePayload?: Prisma.SortOrderInput | Prisma.SortOrder
   errorMessage?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -284,6 +295,7 @@ export type WarehouseReservationScalarWhereWithAggregatesInput = {
   requestId?: Prisma.StringWithAggregatesFilter<"WarehouseReservation"> | string
   warehouseReservationId?: Prisma.StringNullableWithAggregatesFilter<"WarehouseReservation"> | string | null
   status?: Prisma.EnumWarehouseReservationStatusWithAggregatesFilter<"WarehouseReservation"> | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceWithAggregatesFilter<"WarehouseReservation"> | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonWithAggregatesFilter<"WarehouseReservation">
   responsePayload?: Prisma.JsonNullableWithAggregatesFilter<"WarehouseReservation">
   errorMessage?: Prisma.StringNullableWithAggregatesFilter<"WarehouseReservation"> | string | null
@@ -297,6 +309,7 @@ export type WarehouseReservationCreateInput = {
   requestId: string
   warehouseReservationId?: string | null
   status?: $Enums.WarehouseReservationStatus
+  source?: $Enums.WarehouseReservationSource
   requestPayload: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: string | null
@@ -312,6 +325,7 @@ export type WarehouseReservationUncheckedCreateInput = {
   requestId: string
   warehouseReservationId?: string | null
   status?: $Enums.WarehouseReservationStatus
+  source?: $Enums.WarehouseReservationSource
   requestPayload: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: string | null
@@ -325,6 +339,7 @@ export type WarehouseReservationUpdateInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -340,6 +355,7 @@ export type WarehouseReservationUncheckedUpdateInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -354,6 +370,7 @@ export type WarehouseReservationCreateManyInput = {
   requestId: string
   warehouseReservationId?: string | null
   status?: $Enums.WarehouseReservationStatus
+  source?: $Enums.WarehouseReservationSource
   requestPayload: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: string | null
@@ -367,6 +384,7 @@ export type WarehouseReservationUpdateManyMutationInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -381,6 +399,7 @@ export type WarehouseReservationUncheckedUpdateManyInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -400,6 +419,7 @@ export type WarehouseReservationCountOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   warehouseReservationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   requestPayload?: Prisma.SortOrder
   responsePayload?: Prisma.SortOrder
   errorMessage?: Prisma.SortOrder
@@ -414,6 +434,7 @@ export type WarehouseReservationMaxOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   warehouseReservationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   errorMessage?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -426,6 +447,7 @@ export type WarehouseReservationMinOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   warehouseReservationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   errorMessage?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -468,11 +490,16 @@ export type EnumWarehouseReservationStatusFieldUpdateOperationsInput = {
   set?: $Enums.WarehouseReservationStatus
 }
 
+export type EnumWarehouseReservationSourceFieldUpdateOperationsInput = {
+  set?: $Enums.WarehouseReservationSource
+}
+
 export type WarehouseReservationCreateWithoutOrderInput = {
   id?: string
   requestId: string
   warehouseReservationId?: string | null
   status?: $Enums.WarehouseReservationStatus
+  source?: $Enums.WarehouseReservationSource
   requestPayload: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: string | null
@@ -486,6 +513,7 @@ export type WarehouseReservationUncheckedCreateWithoutOrderInput = {
   requestId: string
   warehouseReservationId?: string | null
   status?: $Enums.WarehouseReservationStatus
+  source?: $Enums.WarehouseReservationSource
   requestPayload: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: string | null
@@ -515,6 +543,7 @@ export type WarehouseReservationUpdateWithoutOrderInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -528,6 +557,7 @@ export type WarehouseReservationUncheckedUpdateWithoutOrderInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   warehouseReservationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumWarehouseReservationStatusFieldUpdateOperationsInput | $Enums.WarehouseReservationStatus
+  source?: Prisma.EnumWarehouseReservationSourceFieldUpdateOperationsInput | $Enums.WarehouseReservationSource
   requestPayload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   responsePayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -544,6 +574,7 @@ export type WarehouseReservationSelect<ExtArgs extends runtime.Types.Extensions.
   requestId?: boolean
   warehouseReservationId?: boolean
   status?: boolean
+  source?: boolean
   requestPayload?: boolean
   responsePayload?: boolean
   errorMessage?: boolean
@@ -559,6 +590,7 @@ export type WarehouseReservationSelectCreateManyAndReturn<ExtArgs extends runtim
   requestId?: boolean
   warehouseReservationId?: boolean
   status?: boolean
+  source?: boolean
   requestPayload?: boolean
   responsePayload?: boolean
   errorMessage?: boolean
@@ -574,6 +606,7 @@ export type WarehouseReservationSelectUpdateManyAndReturn<ExtArgs extends runtim
   requestId?: boolean
   warehouseReservationId?: boolean
   status?: boolean
+  source?: boolean
   requestPayload?: boolean
   responsePayload?: boolean
   errorMessage?: boolean
@@ -589,6 +622,7 @@ export type WarehouseReservationSelectScalar = {
   requestId?: boolean
   warehouseReservationId?: boolean
   status?: boolean
+  source?: boolean
   requestPayload?: boolean
   responsePayload?: boolean
   errorMessage?: boolean
@@ -597,7 +631,7 @@ export type WarehouseReservationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type WarehouseReservationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "requestId" | "warehouseReservationId" | "status" | "requestPayload" | "responsePayload" | "errorMessage" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["warehouseReservation"]>
+export type WarehouseReservationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "requestId" | "warehouseReservationId" | "status" | "source" | "requestPayload" | "responsePayload" | "errorMessage" | "expiresAt" | "createdAt" | "updatedAt", ExtArgs["result"]["warehouseReservation"]>
 export type WarehouseReservationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
 }
@@ -619,6 +653,7 @@ export type $WarehouseReservationPayload<ExtArgs extends runtime.Types.Extension
     requestId: string
     warehouseReservationId: string | null
     status: $Enums.WarehouseReservationStatus
+    source: $Enums.WarehouseReservationSource
     requestPayload: runtime.JsonValue
     responsePayload: runtime.JsonValue | null
     errorMessage: string | null
@@ -1054,6 +1089,7 @@ export interface WarehouseReservationFieldRefs {
   readonly requestId: Prisma.FieldRef<"WarehouseReservation", 'String'>
   readonly warehouseReservationId: Prisma.FieldRef<"WarehouseReservation", 'String'>
   readonly status: Prisma.FieldRef<"WarehouseReservation", 'WarehouseReservationStatus'>
+  readonly source: Prisma.FieldRef<"WarehouseReservation", 'WarehouseReservationSource'>
   readonly requestPayload: Prisma.FieldRef<"WarehouseReservation", 'Json'>
   readonly responsePayload: Prisma.FieldRef<"WarehouseReservation", 'Json'>
   readonly errorMessage: Prisma.FieldRef<"WarehouseReservation", 'String'>

@@ -68,6 +68,7 @@ temp/
 /apps/frontend/docs/
 /apps/frontend/src/views/components/payment/momo-qr.png
 /apps/frontend/src/views/components/payment/vnpay-qr.png
+/apps/frontend/src/views/components/payment/vietinbank-qr-card.jpg
 
 # Reviewed project notes are published separately from local reports and evidence.
 /report/*

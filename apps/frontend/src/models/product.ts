@@ -81,6 +81,8 @@ export interface Product {
   saleType: SaleType;
   status: ProductStatus;
   stock?: number | null;
+  reservedStock?: number;
+  availableStock?: number;
   stockByStore?: ProductStoreStock[];
   isFeatured?: boolean;
   materialIds?: string[];

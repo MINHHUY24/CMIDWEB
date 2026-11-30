@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../../../controllers/state/GioHangContext'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import type { Product, ProductImage } from '../../../models/product'
+import { availableUnits } from '../../../models/product-availability'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { getBrandName, getCategoryName, getProductName } from '../../utils/localizeProduct'
 
@@ -55,15 +56,16 @@ export function ProductCard({ product, variant = 'catalog', className = '' }: Pr
   const primaryImage =
     product.images.find((image) => image.isPrimary) ?? product.images[0]
   const has3DModel = product.has3DModel ?? product.models3D.some((model) => model.isActive && Boolean(model.modelUrl))
-  const canAddToCart = product.saleType === 'DIRECT_ORDER' && product.status === 'ACTIVE'
-  const isOutOfStock = product.status === 'OUT_OF_STOCK'
   const isQuoteOnly = product.saleType === 'REQUEST_QUOTE'
+  const available = availableUnits(product)
+  const canAddToCart = available > 0
+  const isOutOfStock = product.status === 'OUT_OF_STOCK' || (!isQuoteOnly && product.status === 'ACTIVE' && !available)
   const actionLabel = canAddToCart ? content.product.addToCart : content.product.quote
   const actionPath = `/lien-he?bao-gia-san-pham=${product.id}`
   const availabilityLabel = isOutOfStock
     ? content.product.outOfStock
     : product.status === 'ACTIVE'
-      ? content.product.inStock
+      ? canAddToCart ? `${content.product.inStock} · ${available}` : content.product.inStock
       : content.product.madeToOrder
 
   function handleAddToCart() {

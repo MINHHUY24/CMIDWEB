@@ -1367,7 +1367,7 @@ function CreateTicketDialog({
                 </span>
                 <AdminDropdown
                   ariaLabel="Chọn danh mục yêu cầu"
-                  onChange={setCategory}
+                  onChange={(value) => setCategory(value as HelpdeskTicketCategory)}
                   options={helpdeskCategories}
                   value={category}
                 />

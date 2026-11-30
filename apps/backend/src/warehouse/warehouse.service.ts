@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -11,8 +12,7 @@ import {
   WarehouseSyncStatus,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
-type WarehouseMode = 'mock' | 'remote' | 'unconfigured';
+import { inventoryMode, withStockAvailability } from './local-inventory';
 
 export type WarehouseLine = {
   sku: string;
@@ -41,7 +41,7 @@ export class WarehouseService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getStatus() {
-    const mode = this.getMode();
+    const mode = inventoryMode();
     const latestLog = await this.prisma.warehouseIntegrationLog.findFirst({
       orderBy: { createdAt: 'desc' },
       select: { success: true, message: true, createdAt: true },
@@ -56,6 +56,11 @@ export class WarehouseService {
 
   async getInventory(sku: string) {
     const normalizedSku = normalizeSku(sku);
+    if (inventoryMode() === 'local') {
+      const [inventory] = await this.localInventory([normalizedSku]);
+      if (!inventory) throw new NotFoundException('Không tìm thấy SKU.');
+      return inventory;
+    }
     try {
       const inventory = await this.fetchInventory(normalizedSku);
       const snapshot = await this.upsertSnapshot(
@@ -90,6 +95,7 @@ export class WarehouseService {
 
   async syncInventory(skus: string[]) {
     const uniqueSkus = [...new Set(skus.map(normalizeSku))];
+    if (inventoryMode() === 'local') return this.localInventory(uniqueSkus);
     try {
       const inventory = await this.fetchInventoryBatch(uniqueSkus);
       const snapshots = await Promise.all(
@@ -114,9 +120,32 @@ export class WarehouseService {
   }
 
   async listInventory() {
+    if (inventoryMode() === 'local') return this.localInventory();
     return this.prisma.inventorySnapshot.findMany({
       orderBy: { lastSyncedAt: 'desc' },
     });
+  }
+
+  private localInventory(skus?: string[]) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const products = await tx.product.findMany({
+          where: skus ? { sku: { in: skus } } : undefined,
+          select: { id: true, sku: true, stock: true, updatedAt: true },
+          orderBy: { sku: 'asc' },
+        });
+        return (await withStockAvailability(tx, products)).map((p) => ({
+          sku: p.sku,
+          onHand: p.stock ?? 0,
+          reserved: p.reservedStock,
+          available: p.availableStock,
+          lastSyncedAt: p.updatedAt,
+          syncStatus: WarehouseSyncStatus.SUCCESS,
+          source: 'local' as const,
+        }));
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async reserve(
@@ -133,33 +162,13 @@ export class WarehouseService {
         ...(item.unit ? { unit: item.unit } : {}),
       })),
     };
-    const mode = this.getMode();
-    if (mode === 'unconfigured') {
+    if (inventoryMode() !== 'remote') {
       throw new ServiceUnavailableException(
-        'Kho chưa được cấu hình. Hệ thống không thể xác nhận giữ hàng.',
+        'Giữ hàng cục bộ phải được thực hiện trong transaction tạo đơn.',
       );
     }
 
     try {
-      if (mode === 'mock') {
-        const insufficient = payload.items.some((item) => item.quantity > 100);
-        if (insufficient) {
-          return {
-            requestId,
-            status: WarehouseReservationStatus.FAILED,
-            payload,
-            errorMessage: 'Mock warehouse báo không đủ tồn khả dụng.',
-          };
-        }
-        return {
-          requestId,
-          status: WarehouseReservationStatus.RESERVED,
-          warehouseReservationId: `mock-${requestId}`,
-          expiresAt: new Date(Date.now() + 30 * 60_000),
-          payload: { ...payload, mode: 'mock', status: 'RESERVED' },
-        };
-      }
-
       const response = await this.requestJson('/api/v1/reservations', {
         method: 'POST',
         headers: { 'Idempotency-Key': requestId },
@@ -189,6 +198,7 @@ export class WarehouseService {
     const reservation = await this.prisma.warehouseReservation.create({
       data: {
         orderId,
+        source: 'REMOTE',
         requestId: result.requestId,
         warehouseReservationId: result.warehouseReservationId ?? null,
         status: result.status,
@@ -218,11 +228,15 @@ export class WarehouseService {
     });
     if (
       !reservation ||
+      reservation.source === 'LOCAL' ||
       reservation.status === WarehouseReservationStatus.RELEASED
     ) {
       return reservation;
     }
-    if (reservation.status !== WarehouseReservationStatus.RESERVED) {
+    if (
+      reservation.status !== WarehouseReservationStatus.RESERVED &&
+      reservation.status !== WarehouseReservationStatus.UNKNOWN
+    ) {
       return reservation;
     }
 
@@ -233,17 +247,17 @@ export class WarehouseService {
       reason,
     };
     try {
-      if (this.getMode() === 'unconfigured') {
+      if (inventoryMode() !== 'remote') {
         throw new ServiceUnavailableException('Kho chưa được cấu hình.');
       }
-      const response =
-        this.getMode() === 'mock'
-          ? { ...payload, mode: 'mock', status: 'RELEASED' }
-          : await this.requestJson('/api/v1/reservations/release', {
-              method: 'POST',
-              headers: { 'Idempotency-Key': payload.request_id },
-              body: JSON.stringify(payload),
-            });
+      const response = await this.requestJson('/api/v1/reservations/release', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': payload.request_id },
+        body: JSON.stringify(payload),
+      });
+      if (readString(response, ['status'])?.toUpperCase() !== 'RELEASED') {
+        throw new BadGatewayException('Kho chưa xác nhận đã giải phóng hàng.');
+      }
       const updated = await this.prisma.warehouseReservation.update({
         where: { id: reservation.id },
         data: {
@@ -279,6 +293,44 @@ export class WarehouseService {
     }
   }
 
+  async retryClosedRemoteHolds() {
+    if (inventoryMode() !== 'remote') return;
+    const before = new Date(Date.now() - 15_000);
+    const due = await this.prisma.warehouseReservation.findMany({
+      where: {
+        source: { in: ['REMOTE', 'LEGACY'] },
+        warehouseReservationId: { not: null },
+        NOT: { warehouseReservationId: { startsWith: 'mock-' } },
+        status: { in: ['RESERVED', 'UNKNOWN'] },
+        updatedAt: { lt: before },
+        order: {
+          status: { in: ['CANCELLED', 'PAYMENT_FAILED'] },
+          paymentStatus: { notIn: ['PAID', 'PARTIALLY_REFUNDED'] },
+        },
+      },
+      select: { id: true, orderId: true, updatedAt: true },
+      take: 10,
+    });
+    for (const hold of due) {
+      // Claim with the persisted timestamp. A crashed worker leaves a retryable
+      // row, and every delivery uses the same external idempotency key.
+      const claimed = await this.prisma.warehouseReservation.updateMany({
+        where: {
+          id: hold.id,
+          updatedAt: hold.updatedAt,
+          status: { in: ['RESERVED', 'UNKNOWN'] },
+        },
+        data: { updatedAt: new Date() },
+      });
+      if (claimed.count) {
+        await this.releaseReservation(
+          hold.orderId,
+          'Đơn đã hủy hoặc hết hạn.',
+        ).catch(() => undefined);
+      }
+    }
+  }
+
   async requestOutbound(order: {
     id: string;
     items: Array<{ sku: string; quantity: number; productName: string }>;
@@ -298,25 +350,17 @@ export class WarehouseService {
         name: item.productName,
       })),
     };
-    if (this.getMode() === 'unconfigured') {
+    if (inventoryMode() !== 'remote') {
       throw new ServiceUnavailableException(
         'Kho chưa được cấu hình. Không thể tạo yêu cầu xuất kho.',
       );
     }
     try {
-      const response =
-        this.getMode() === 'mock'
-          ? {
-              ...payload,
-              mode: 'mock',
-              status: 'REQUESTED',
-              outbound_request_id: `mock-${requestId}`,
-            }
-          : await this.requestJson('/api/v1/outbound-requests', {
-              method: 'POST',
-              headers: { 'Idempotency-Key': requestId },
-              body: JSON.stringify(payload),
-            });
+      const response = await this.requestJson('/api/v1/outbound-requests', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': requestId },
+        body: JSON.stringify(payload),
+      });
       const record = await this.prisma.warehouseOutboundRequest.create({
         data: {
           orderId: order.id,
@@ -356,16 +400,13 @@ export class WarehouseService {
       where: { orderId },
     });
     if (!outbound) return null;
-    if (this.getMode() === 'unconfigured') {
+    if (inventoryMode() !== 'remote') {
       throw new ServiceUnavailableException('Kho chưa được cấu hình.');
     }
-    const response =
-      this.getMode() === 'mock'
-        ? { status: outbound.status, order_code: orderId, mode: 'mock' }
-        : await this.requestJson(
-            `/api/v1/outbound-requests/${encodeURIComponent(orderId)}`,
-            { method: 'GET' },
-          );
+    const response = await this.requestJson(
+      `/api/v1/outbound-requests/${encodeURIComponent(orderId)}`,
+      { method: 'GET' },
+    );
     return this.prisma.warehouseOutboundRequest.update({
       where: { id: outbound.id },
       data: {
@@ -378,8 +419,23 @@ export class WarehouseService {
 
   async listReservations() {
     return this.prisma.warehouseReservation.findMany({
+      where: { status: { in: ['PENDING', 'RESERVED'] } },
       orderBy: { updatedAt: 'desc' },
       take: 200,
+      select: {
+        id: true,
+        orderId: true,
+        source: true,
+        status: true,
+        expiresAt: true,
+        order: {
+          select: {
+            status: true,
+            paymentStatus: true,
+            items: { select: { sku: true, quantity: true, unit: true } },
+          },
+        },
+      },
     });
   }
 
@@ -397,20 +453,9 @@ export class WarehouseService {
     });
   }
 
-  private getMode(): WarehouseMode {
-    const configured = process.env.WAREHOUSE_MODE?.trim().toLowerCase();
-    if (configured === 'mock' && process.env.NODE_ENV !== 'production')
-      return 'mock';
-    if (configured === 'remote' && process.env.WAREHOUSE_BASE_URL?.trim())
-      return 'remote';
-    if (!configured && process.env.NODE_ENV !== 'production') return 'mock';
-    return 'unconfigured';
-  }
-
   private async fetchInventory(sku: string): Promise<InventoryResult> {
-    if (this.getMode() === 'mock') {
-      return { sku, onHand: 100, available: 100, updatedAt: new Date() };
-    }
+    if (inventoryMode() !== 'remote')
+      throw new ServiceUnavailableException('Kho remote chưa sẵn sàng.');
     const response = await this.requestJson(
       `/api/v1/inventory/${encodeURIComponent(sku)}`,
       { method: 'GET' },
@@ -421,14 +466,8 @@ export class WarehouseService {
   private async fetchInventoryBatch(
     skus: string[],
   ): Promise<InventoryResult[]> {
-    if (this.getMode() === 'mock') {
-      return skus.map((sku) => ({
-        sku,
-        onHand: 100,
-        available: 100,
-        updatedAt: new Date(),
-      }));
-    }
+    if (inventoryMode() !== 'remote')
+      throw new ServiceUnavailableException('Kho remote chưa sẵn sàng.');
     const response = await this.requestJson('/api/v1/inventory/batch', {
       method: 'POST',
       body: JSON.stringify({ skus }),

@@ -7,9 +7,9 @@ import type { Product } from "../models/product";
 export function getProducts(options?: {
   includeModels?: boolean;
 }): Promise<Product[]> {
-  return apiFetch<Product[]>(
-    options?.includeModels ? "/products?include=models" : "/products",
-  );
+  return options?.includeModels
+    ? apiFetch<Product[]>("/products/admin", { authScope: "admin" })
+    : apiFetch<Product[]>("/products");
 }
 
 export function getProductById(id: number): Promise<Product> {

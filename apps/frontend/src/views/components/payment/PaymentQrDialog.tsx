@@ -2,8 +2,9 @@
  * Vai trò: Dialog QR thanh toán và đồng hồ đếm hạn giao dịch.
  */
 import { CircleNotchIcon, XIcon } from '@phosphor-icons/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { formatRemainingTime } from '../../utils/formatRemainingTime'
 
 type PaymentQrDialogLabels = {
   title: string
@@ -11,78 +12,25 @@ type PaymentQrDialogLabels = {
   orderCode: string
   recipient: string
   waiting: string
-  waitingDescription: string
+  waitingDescription?: string
+  qrUnavailable: string
   timeRemaining: string
   cancel: string
   close: string
 }
 
 type PaymentQrDialogProps = {
-  method: 'bank'
   amount: string
   orderCode: string
-  recipientName: string
-  recipientDetail: string
+  recipientName?: string
+  recipientDetail?: string
   qrImageUrl?: string
   remainingSeconds: number
   labels: PaymentQrDialogLabels
   onCancel: () => void
 }
 
-const QR_SIZE = 29
-
-function getSeed(value: string) {
-  return [...value].reduce((seed, character) => ((seed * 31) + character.charCodeAt(0)) >>> 0, 2166136261)
-}
-
-function getFinderCell(row: number, column: number, top: number, left: number) {
-  const relativeRow = row - top
-  const relativeColumn = column - left
-
-  if (relativeRow < 0 || relativeRow > 6 || relativeColumn < 0 || relativeColumn > 6) return null
-
-  const isOuterEdge = relativeRow === 0 || relativeRow === 6 || relativeColumn === 0 || relativeColumn === 6
-  const isInnerSquare = relativeRow >= 2 && relativeRow <= 4 && relativeColumn >= 2 && relativeColumn <= 4
-
-  return isOuterEdge || isInnerSquare
-}
-
-function isQrCellDark(row: number, column: number, seed: number) {
-  for (const [top, left] of [[1, 1], [1, QR_SIZE - 8], [QR_SIZE - 8, 1]]) {
-    const finderCell = getFinderCell(row, column, top, left)
-    if (finderCell !== null) return finderCell
-  }
-
-  if (row === 7 || column === 7) return (row + column) % 2 === 0
-
-  const value = Math.abs(Math.imul(row + 11, 1103515245) ^ Math.imul(column + 17, 12345) ^ seed)
-  return value % 100 < 44
-}
-
-function DecorativeQrCode({ value }: { value: string }) {
-  const seed = getSeed(value)
-
-  return (
-    <div className="payment-qr-dialog__qr" role="img" aria-label="Mã QR thanh toán">
-      {Array.from({ length: QR_SIZE * QR_SIZE }, (_, index) => {
-        const row = Math.floor(index / QR_SIZE)
-        const column = index % QR_SIZE
-
-        return <span key={index} className={isQrCellDark(row, column, seed) ? 'is-dark' : undefined} />
-      })}
-    </div>
-  )
-}
-
-function formatRemainingTime(value: number) {
-  const minutes = Math.floor(Math.max(value, 0) / 60)
-  const seconds = Math.max(value, 0) % 60
-
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
 export function PaymentQrDialog({
-  method,
   amount,
   orderCode,
   recipientName,
@@ -92,7 +40,7 @@ export function PaymentQrDialog({
   labels,
   onCancel,
 }: PaymentQrDialogProps) {
-  const qrValue = `${method}|${orderCode}|${amount}|${recipientName}|${recipientDetail}`
+  const [failedQrUrl, setFailedQrUrl] = useState<string>()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCancelRef = useRef(onCancel)
 
@@ -135,7 +83,7 @@ export function PaymentQrDialog({
   const dialog = (
     <div className="payment-qr-dialog-backdrop" role="presentation" onMouseDown={onCancel}>
       <section
-        className={`payment-qr-dialog payment-qr-dialog--${method}`}
+        className="payment-qr-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="payment-qr-dialog-title"
@@ -146,12 +94,18 @@ export function PaymentQrDialog({
         </button>
 
         <div className="payment-qr-dialog__code-side">
-          {qrImageUrl ? (
+          {qrImageUrl && qrImageUrl !== failedQrUrl ? (
             <div className="payment-qr-dialog__qr-image-frame">
-              <img className="payment-qr-dialog__qr-image" src={qrImageUrl} alt="Mã QR thanh toán" referrerPolicy="no-referrer" />
+              <img
+                className="payment-qr-dialog__qr-image"
+                src={qrImageUrl}
+                alt="Mã QR thanh toán"
+                referrerPolicy="no-referrer"
+                onError={() => setFailedQrUrl(qrImageUrl)}
+              />
             </div>
           ) : (
-            <DecorativeQrCode value={qrValue} />
+            <p className="payment-qr-dialog__qr-unavailable" role="status">{labels.qrUnavailable}</p>
           )}
         </div>
 
@@ -166,20 +120,22 @@ export function PaymentQrDialog({
               <dt>{labels.orderCode}</dt>
               <dd>{orderCode}</dd>
             </div>
-            <div>
-              <dt>{labels.recipient}</dt>
-              <dd>
-                <strong>{recipientName}</strong>
-                <span>{recipientDetail}</span>
-              </dd>
-            </div>
+            {recipientName && recipientDetail ? (
+              <div>
+                <dt>{labels.recipient}</dt>
+                <dd>
+                  <strong>{recipientName}</strong>
+                  <span>{recipientDetail}</span>
+                </dd>
+              </div>
+            ) : null}
           </dl>
 
           <div className="payment-qr-dialog__status" aria-live="polite">
             <CircleNotchIcon size={22} weight="bold" aria-hidden="true" />
             <div>
               <strong>{labels.waiting}</strong>
-              <p>{labels.waitingDescription}</p>
+              {labels.waitingDescription ? <p>{labels.waitingDescription}</p> : null}
             </div>
           </div>
 

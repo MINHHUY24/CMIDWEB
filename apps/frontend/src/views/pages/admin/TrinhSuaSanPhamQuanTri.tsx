@@ -678,7 +678,7 @@ export function AdminProductEditor({
                       <input
                         type="number"
                         min="0"
-                        step="1"
+                        step="0.01"
                         value={storeStock.quantity}
                         onChange={(event) =>
                           updateStoreStock(
@@ -821,8 +821,8 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
     if (!hasStore) continue;
 
     const quantity = Number(draft.quantity);
-    if (!Number.isSafeInteger(quantity) || quantity < 0)
-      return "Số lượng tồn kho phải là số nguyên không âm.";
+    if (!validStockQuantity(quantity))
+      return "Số lượng tồn kho phải không âm và có tối đa hai chữ số thập phân.";
     if (selectedStores.has(draft.storeId))
       return "Mỗi cửa hàng chỉ được khai báo tồn kho một lần.";
     selectedStores.add(draft.storeId);
@@ -834,12 +834,17 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
 function formatStockTotal(drafts: ProductStoreStockDraft[]) {
   const total = drafts.reduce((sum, draft) => {
     const quantity = Number(draft.quantity);
-    return Number.isSafeInteger(quantity) && quantity >= 0
+    return validStockQuantity(quantity)
       ? sum + quantity
       : sum;
   }, 0);
 
   return new Intl.NumberFormat("vi-VN").format(total);
+}
+
+function validStockQuantity(quantity: number) {
+  return Number.isFinite(quantity) && quantity >= 0 && quantity <= 2_147_483_647 &&
+    Math.abs(quantity - Math.round(quantity * 100) / 100) < 0.0000001;
 }
 
 function TextField({

@@ -26,6 +26,7 @@ import { chiNhanhCmid } from "../../models/branches";
 import { useCart } from "../../controllers/state/GioHangContext";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 import { useProductController as useProduct } from "../../controllers/catalog/useProductController";
+import { availableUnits } from "../../models/product-availability";
 import { useProductsController as useProducts } from "../../controllers/catalog/useProductsController";
 import type { Product } from "../../models/product";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -385,9 +386,11 @@ export function TrangChiTietSanPham() {
     ? product.salesPolicyPoints.filter(Boolean)
     : productDetail.policyPoints;
   const isDirectOrder = product.saleType === "DIRECT_ORDER";
-  const isOutOfStock = product.status === "OUT_OF_STOCK";
-  const canAddToCart = isDirectOrder && product.status === "ACTIVE";
-  const hasStoreAvailability = canAddToCart && product.stock !== 0;
+  const available = availableUnits(product);
+  const isOutOfStock = product.status === "OUT_OF_STOCK" || (isDirectOrder && product.status === "ACTIVE" && !available);
+  const canAddToCart = available > 0;
+  const hasStoreAvailability = canAddToCart;
+  const orderQuantity = Math.min(quantity, available);
   const availableStoreBranches = hasStoreAvailability ? chiNhanhCmid : [];
   const storeCities = [
     ...new Set(availableStoreBranches.map((branch) => branch.city)),
@@ -633,24 +636,25 @@ export function TrangChiTietSanPham() {
                         <button
                           type="button"
                           aria-label={content.cart.decrease(productName)}
-                          disabled={quantity === 1}
+                          disabled={orderQuantity <= 1}
                           onClick={() =>
                             setQuantity((currentQuantity) =>
-                              Math.max(1, currentQuantity - 1),
+                              Math.max(1, Math.min(available, currentQuantity) - 1),
                             )
                           }
                         >
                           <MinusIcon size={15} aria-hidden="true" />
                         </button>
                         <output aria-label={productDetail.quantity}>
-                          {quantity}
+                          {orderQuantity}
                         </output>
                         <button
                           type="button"
                           aria-label={content.cart.increase(productName)}
+                          disabled={orderQuantity >= available}
                           onClick={() =>
                             setQuantity(
-                              (currentQuantity) => currentQuantity + 1,
+                              (currentQuantity) => Math.min(available, currentQuantity + 1),
                             )
                           }
                         >
@@ -677,7 +681,7 @@ export function TrangChiTietSanPham() {
                     className="button button--gold product-detail-actions__primary"
                     type="button"
                     onClick={() => {
-                      addItem(product, quantity);
+                      addItem(product, orderQuantity);
                       setIsAddedToCart(true);
                       dismissCartToast();
                       navigate("/thanh-toan");
@@ -698,7 +702,7 @@ export function TrangChiTietSanPham() {
                     className="product-detail-actions__secondary"
                     type="button"
                     onClick={() => {
-                      addItem(product, quantity);
+                      addItem(product, orderQuantity);
                       setIsAddedToCart(true);
                     }}
                   >

@@ -85,6 +85,7 @@ export const ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
   PaymentTransaction: 'PaymentTransaction',
+  CassoWebhookEvent: 'CassoWebhookEvent',
   Refund: 'Refund',
   OrderStatusHistory: 'OrderStatusHistory',
   InventorySnapshot: 'InventorySnapshot',
@@ -625,6 +626,10 @@ export type NewsArticleScalarFieldEnum = (typeof NewsArticleScalarFieldEnum)[key
 export const OrderScalarFieldEnum = {
   id: 'id',
   customerId: 'customerId',
+  checkoutKey: 'checkoutKey',
+  checkoutFingerprint: 'checkoutFingerprint',
+  paymentExpiresAt: 'paymentExpiresAt',
+  legacyPaymentReviewRequired: 'legacyPaymentReviewRequired',
   quotationId: 'quotationId',
   customerName: 'customerName',
   customerEmail: 'customerEmail',
@@ -673,11 +678,29 @@ export const PaymentTransactionScalarFieldEnum = {
   amount: 'amount',
   status: 'status',
   providerResponse: 'providerResponse',
+  expiresAt: 'expiresAt',
+  recipientAccount: 'recipientAccount',
+  recipientName: 'recipientName',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
+
+
+export const CassoWebhookEventScalarFieldEnum = {
+  transactionId: 'transactionId',
+  reference: 'reference',
+  amount: 'amount',
+  paymentCode: 'paymentCode',
+  orderId: 'orderId',
+  outcome: 'outcome',
+  receivedAt: 'receivedAt',
+  reviewedAt: 'reviewedAt',
+  reviewNote: 'reviewNote'
+} as const
+
+export type CassoWebhookEventScalarFieldEnum = (typeof CassoWebhookEventScalarFieldEnum)[keyof typeof CassoWebhookEventScalarFieldEnum]
 
 
 export const RefundScalarFieldEnum = {
@@ -732,6 +755,7 @@ export const WarehouseReservationScalarFieldEnum = {
   requestId: 'requestId',
   warehouseReservationId: 'warehouseReservationId',
   status: 'status',
+  source: 'source',
   requestPayload: 'requestPayload',
   responsePayload: 'responsePayload',
   errorMessage: 'errorMessage',

@@ -26,21 +26,41 @@ type PrismaMock = {
 };
 
 function createPrismaMock() {
+  const product = {
+    findMany: jest
+      .fn()
+      .mockResolvedValue([{ id: 7, name: 'Đá ốp', stock: 100 }]),
+  };
+  const order = {
+    update: jest.fn(),
+    create: jest.fn(),
+    findMany: jest.fn(),
+    findUnique: jest.fn(),
+  };
+  const refundCreate = jest.fn();
   const transaction = {
-    refund: { findUnique: jest.fn(), update: jest.fn() },
-    order: { update: jest.fn(), create: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    product,
+    orderItem: { groupBy: jest.fn().mockResolvedValue([]) },
+    warehouseReservation: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn(),
+    },
+    siteSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+    paymentTransaction: { create: jest.fn(), updateMany: jest.fn() },
+    refund: {
+      create: refundCreate,
+      findUnique: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    order,
     quotation: { findUnique: jest.fn(), update: jest.fn() },
   };
   const prisma: PrismaMock = {
-    product: { findMany: jest.fn() },
-    order: {
-      findMany: jest.fn(),
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-    },
+    product,
+    order,
     refund: {
-      create: jest.fn(),
+      create: refundCreate,
       findUnique: jest.fn(),
       update: jest.fn(),
     },
@@ -68,6 +88,7 @@ function orderRecord(overrides: Record<string, unknown> = {}) {
     refunds: [],
     items: [],
     statusHistory: [],
+    warehouseReservation: { source: 'LOCAL', status: 'RESERVED' },
     ...overrides,
   };
 }
@@ -89,7 +110,13 @@ describe('OrdersService workflow', () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);
     prisma.product.findMany.mockResolvedValue([
-      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+      {
+        id: 7,
+        name: 'Ghế thử nghiệm',
+        sku: 'GHE-01',
+        price: 100_000,
+        stock: 10,
+      },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
 
@@ -131,7 +158,13 @@ describe('OrdersService workflow', () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);
     prisma.product.findMany.mockResolvedValue([
-      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+      {
+        id: 7,
+        name: 'Ghế thử nghiệm',
+        sku: 'GHE-01',
+        price: 100_000,
+        stock: 10,
+      },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
 
@@ -169,7 +202,13 @@ describe('OrdersService workflow', () => {
     };
     const { service } = createService(prisma, promotions);
     prisma.product.findMany.mockResolvedValue([
-      { id: 7, name: 'Ghế thử nghiệm', sku: 'GHE-01', price: 100_000 },
+      {
+        id: 7,
+        name: 'Ghế thử nghiệm',
+        sku: 'GHE-01',
+        price: 100_000,
+        stock: 10,
+      },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
 
@@ -487,15 +526,19 @@ describe('OrdersService workflow', () => {
       'REF-TEST',
       RefundStatus.COMPLETED,
       'admin@example.com',
+      'TEST-REFUND-PROOF',
     );
 
-    const refundUpdateCalls = transaction.refund.update.mock
+    const refundUpdateCalls = transaction.refund.updateMany.mock
       .calls as unknown[][];
     const refundInput = refundUpdateCalls[0][0] as {
       where: { id: string };
       data: Record<string, unknown>;
     };
-    expect(refundInput.where).toEqual({ id: 'REF-TEST' });
+    expect(refundInput.where).toEqual({
+      id: 'REF-TEST',
+      status: RefundStatus.PROCESSING,
+    });
     expect(refundInput.data).toMatchObject({
       status: RefundStatus.COMPLETED,
       processedBy: 'admin@example.com',

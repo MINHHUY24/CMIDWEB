@@ -6,6 +6,7 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -78,7 +79,7 @@ class ProductStoreStockInputDto {
   @MaxLength(120)
   storeId!: string;
 
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(2_147_483_647)
   quantity!: number;
@@ -172,8 +173,9 @@ export class SaveProductDto {
   status!: ProductStatus;
 
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(2_147_483_647)
   stock?: number | null;
 
   @IsOptional()

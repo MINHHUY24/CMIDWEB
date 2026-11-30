@@ -23,6 +23,7 @@ export interface CartContextValue {
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   clearCart: () => void;
+  refreshAvailability?: () => Promise<void>;
   startGuestCart: () => void;
   moveGuestCartToAccount: (customerId: string) => void;
 }

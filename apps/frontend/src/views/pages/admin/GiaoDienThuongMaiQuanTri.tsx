@@ -140,6 +140,7 @@ export interface AdminOrdersViewProps {
   onStatusChange: (
     orderId: string,
     status: AdminOrder["status"],
+    note?: string,
   ) => Promise<AdminOrder>;
   onMarkPaid: (orderId: string) => Promise<AdminOrder>;
   onCreateRefund: (
@@ -150,6 +151,7 @@ export interface AdminOrdersViewProps {
   onRefundStatusChange: (
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
+    proof?: string,
   ) => Promise<AdminOrder>;
 }
 
@@ -709,6 +711,7 @@ export function AdminProductsListView({
                     }
 
                     const image = getProductImage(product);
+                    const available = product.availableStock ?? product.stock ?? 0;
                     return (
                       <tr key={product.id}>
                         <td>
@@ -736,7 +739,9 @@ export function AdminProductsListView({
                         <td>{saleTypeLabels[product.saleType]}</td>
                         <td>
                           {typeof product.stock === "number"
-                            ? `${product.stock} ${product.unit ?? ""}`.trim()
+                            ? <>{`${product.stock} ${product.unit ?? ""}`.trim()}
+                                <small>Giữ {product.reservedStock ?? 0} · Khả dụng {available}
+                                  {available < 1 && product.saleType === "DIRECT_ORDER" ? " · Hết hàng" : ""}</small></>
                             : "Chưa cập nhật"}
                         </td>
                         <td className="admin-table__cell--center">
@@ -1102,14 +1107,15 @@ export function AdminOrdersView({
     });
   }, [activeTab, database.orders, paymentFilter, search]);
 
-  async function updateStatus(orderId: string, status: AdminOrder["status"]) {
+  async function updateStatus(orderId: string, status: AdminOrder["status"], note?: string) {
     setActionError(null);
     try {
-      const updatedOrder = await onStatusChange(orderId, status);
+      const updatedOrder = await onStatusChange(orderId, status, note);
       setSelectedOrder((current) =>
         current?.id === orderId ? updatedOrder : current,
       );
     } catch (error) {
+      if (note) throw error;
       setActionError(
         error instanceof Error
           ? error.message
@@ -1157,10 +1163,11 @@ export function AdminOrdersView({
   async function updateRefundStatus(
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
+    proof?: string,
   ) {
     setActionError(null);
     try {
-      const updatedOrder = await onRefundStatusChange(refundId, status);
+      const updatedOrder = await onRefundStatusChange(refundId, status, proof);
       setSelectedOrder((current) =>
         current?.id === updatedOrder.id ? updatedOrder : current,
       );
@@ -1317,11 +1324,13 @@ export function AdminOrdersView({
                       </td>
                       <td className="admin-table__cell--center">
                         <AdminStatus>{order.paymentStatus}</AdminStatus>
+                        {order.legacyPaymentReviewRequired ? <small>Đơn cũ cần đối soát</small> : null}
                       </td>
                       <td className="admin-table__cell--center">
                         <AdminSelect
                           className="admin-inline-select admin-order-status-select"
                           value={order.status}
+                          disabled={order.legacyPaymentReviewRequired}
                           onChange={(value) =>
                             void updateStatus(
                               order.id,
@@ -1362,7 +1371,7 @@ export function AdminOrdersView({
         <OrderDetailDialog
           order={selectedOrder}
           onClose={closeOrderDetail}
-          onStatusChange={(status) => updateStatus(selectedOrder.id, status)}
+          onStatusChange={(status, note) => updateStatus(selectedOrder.id, status, note)}
           onMarkPaid={() => markPaid(selectedOrder.id)}
           onCreateRefund={(amount, reason) =>
             createRefund(selectedOrder.id, amount, reason)
@@ -1389,7 +1398,7 @@ export function AdminReportsView({
     [database.orders, period, reportingAnchor],
   );
   const validOrders = orders.filter((order) => order.status !== "Đã hủy");
-  const paidOrders = validOrders.filter(
+  const paidOrders = orders.filter(
     (order) => getRecognizedOrderRevenue(order) > 0,
   );
   const revenue = sum(paidOrders.map(getRecognizedOrderRevenue));
@@ -1972,12 +1981,13 @@ function OrderDetailDialog({
 }: {
   order: AdminOrder;
   onClose: () => void;
-  onStatusChange: (status: AdminOrder["status"]) => Promise<void>;
+  onStatusChange: (status: AdminOrder["status"], note?: string) => Promise<void>;
   onMarkPaid: () => Promise<AdminOrder>;
   onCreateRefund: (amount: number, reason: string) => Promise<AdminOrder>;
   onRefundStatusChange: (
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
+    proof?: string,
   ) => Promise<AdminOrder>;
 }) {
   const reservedRefundAmount = order.refunds
@@ -1986,9 +1996,12 @@ function OrderDetailDialog({
   const remainingRefund = Math.max(0, order.total - reservedRefundAmount);
   const [refundAmount, setRefundAmount] = useState(String(remainingRefund));
   const [refundReason, setRefundReason] = useState("");
+  const [refundProof, setRefundProof] = useState<Record<string, string>>({});
+  const [reviewNote, setReviewNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const canMarkPaid =
+    !order.legacyPaymentReviewRequired &&
     (order.paymentMethodCode === "BANK_TRANSFER" ||
       order.paymentMethodCode === "COD") &&
     (order.paymentStatus === "Chưa thanh toán" ||
@@ -1999,6 +2012,21 @@ function OrderDetailDialog({
     (order.paymentStatus === "Đã thanh toán" ||
       order.paymentStatus === "Hoàn tiền một phần") &&
     remainingRefund >= 1_000;
+
+  async function closeReviewedOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const note = reviewNote.trim();
+    if (!note || isSaving) return;
+    setDialogError(null);
+    setIsSaving(true);
+    try {
+      await onStatusChange("Đã hủy", note);
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Không thể đóng đơn đã đối soát.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   async function markPaid() {
     setDialogError(null);
@@ -2059,10 +2087,15 @@ function OrderDetailDialog({
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
   ) {
+    const proof = refundProof[refundId]?.trim();
+    if (status === "Hoàn tất" && !proof) {
+      setDialogError("Nhập mã chứng từ của khoản hoàn tiền đã thực hiện.");
+      return;
+    }
     setDialogError(null);
     setIsSaving(true);
     try {
-      await onRefundStatusChange(refundId, status);
+      await onRefundStatusChange(refundId, status, status === "Hoàn tất" ? proof : undefined);
     } catch (error) {
       setDialogError(
         error instanceof Error
@@ -2220,6 +2253,13 @@ function OrderDetailDialog({
                               : ""}
                           </small>
                         ) : null}
+                        {refund.status === "Đang hoàn tiền" ? (
+                          <label>
+                            Mã chứng từ hoàn thực tế
+                            <input value={refundProof[refund.id] ?? ""} maxLength={200}
+                              onChange={event => setRefundProof(current => ({ ...current, [refund.id]: event.target.value }))} />
+                          </label>
+                        ) : null}
                       </div>
                       <AdminSelect
                         className="admin-inline-select admin-order-refunds__status"
@@ -2301,6 +2341,19 @@ function OrderDetailDialog({
             ) : null}
           </div>
 
+          {order.legacyPaymentReviewRequired ? (
+            <form className="admin-panel" onSubmit={(event) => void closeReviewedOrder(event)}>
+              <h3>Đơn cũ cần đối soát</h3>
+              <p>Đối chiếu sao kê trước khi đóng đơn. Hàng tiếp tục được giữ trong thời gian kiểm tra.</p>
+              <label>
+                Ghi chú xác nhận chưa nhận tiền
+                <textarea value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} maxLength={500} required />
+              </label>
+              <button className="admin-button admin-button--danger" type="submit" disabled={isSaving || !reviewNote.trim()}>
+                Xác nhận chưa thu tiền và giải phóng hàng
+              </button>
+            </form>
+          ) : null}
           <footer>
             {canMarkPaid ? (
               <button
@@ -2318,7 +2371,7 @@ function OrderDetailDialog({
             <AdminSelect
               className="admin-inline-select admin-order-detail__status-select"
               value={order.status}
-              disabled={isSaving}
+              disabled={isSaving || order.legacyPaymentReviewRequired}
               onChange={(value) =>
                 void onStatusChange(value as AdminOrder["status"])
               }
@@ -2343,7 +2396,7 @@ function getProductImage(product: Product) {
 
 function countLowStockProducts(products: Product[]) {
   return products.filter(
-    (product) => typeof product.stock === "number" && product.stock <= 5,
+    (product) => (product.availableStock ?? product.stock ?? Infinity) <= 5,
   ).length;
 }
 
@@ -2356,7 +2409,7 @@ function sum(values: number[]) {
 }
 
 function getRecognizedOrderRevenue(order: AdminOrder) {
-  if (order.status === "Đã hủy" || order.paymentStatus === "Đã hoàn tiền")
+  if (order.paymentStatus === "Đã hoàn tiền")
     return 0;
   if (
     order.paymentStatus !== "Đã thanh toán" &&

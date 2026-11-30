@@ -188,6 +188,11 @@ export type OrderItem = Prisma.OrderItemModel
  */
 export type PaymentTransaction = Prisma.PaymentTransactionModel
 /**
+ * Model CassoWebhookEvent
+ *
+ */
+export type CassoWebhookEvent = Prisma.CassoWebhookEventModel
+/**
  * Model Refund
  * 
  */

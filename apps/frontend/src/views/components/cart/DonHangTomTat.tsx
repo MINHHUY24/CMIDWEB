@@ -1,8 +1,8 @@
 /*
  * Vai trò: Tóm tắt sản phẩm, số lượng, phí và tổng tiền trước thanh toán.
  */
-import { CaretDownIcon, GiftIcon, LockKeyIcon, ShieldCheckIcon } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { CaretDownIcon, ClockIcon, GiftIcon, LockKeyIcon, QrCodeIcon, ShieldCheckIcon } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CartItem } from '../../../controllers/state/GioHangContext'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -11,6 +11,8 @@ import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import { useUser } from '../../../controllers/state/NguoiDungContext'
 import { getProductName } from '../../utils/localizeProduct'
 import { getAccountPromotions, previewPromotion, type AccountPromotion, type AppliedPromotion } from '../../../services/promotion.service'
+import type { CheckoutOrder } from '../../../services/order.service'
+import { formatRemainingTime } from '../../utils/formatRemainingTime'
 
 interface DonHangTomTatProps {
   items: CartItem[]
@@ -20,9 +22,18 @@ interface DonHangTomTatProps {
   onAction?: () => void
   showProducts?: boolean
   disabled?: boolean
+  pendingPayment?: {
+    order: CheckoutOrder
+    remainingSeconds: number
+    isCancelling: boolean
+    error: string
+    focusReopen: boolean
+    onReopen: () => void
+    onCancel: () => void
+  }
 }
 
-export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, showProducts = false, disabled = false }: DonHangTomTatProps) {
+export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, showProducts = false, disabled = false, pendingPayment }: DonHangTomTatProps) {
   const { content, language } = useLanguage()
   const { user } = useUser()
   const [promotionCode, setPromotionCode] = useState('')
@@ -33,12 +44,31 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
   const [promotionError, setPromotionError] = useState('')
   const [isApplyingPromotion, setIsApplyingPromotion] = useState(false)
   const [isAccountPromotionsOpen, setIsAccountPromotionsOpen] = useState(false)
-  const subtotal = items.reduce((total, item) => total + getProductPrice(item.product.price) * item.quantity, 0)
-  const promotion = appliedPromotion?.subtotal === subtotal ? appliedPromotion.promotion : null
-  const costs = getOrderCosts(subtotal, promotion?.discount)
+  const reopenButtonRef = useRef<HTMLButtonElement>(null)
+  const focusReopen = pendingPayment?.focusReopen
+
+  useEffect(() => {
+    if (focusReopen) reopenButtonRef.current?.focus()
+  }, [focusReopen])
+
+  const cartSubtotal = items.reduce((total, item) => total + getProductPrice(item.product.price) * item.quantity, 0)
+  const promotion = appliedPromotion?.subtotal === cartSubtotal ? appliedPromotion.promotion : null
+  const order = pendingPayment?.order
+  const subtotal = order?.subtotal ?? cartSubtotal
+  const costs = order ?? getOrderCosts(cartSubtotal, promotion?.discount)
+  const shippingFee = order?.shippingFee ?? 0
+  const visibleCartItems = showProducts ? items : []
+  const summaryItems = order?.items ?? visibleCartItems.map(({ product, quantity }) => ({
+    productId: product.id,
+    name: getProductName(product, language),
+    image: (product.images.find((image) => image.isPrimary) ?? product.images[0])?.imageUrl,
+    unit: product.unit,
+    price: getProductPrice(product.price),
+    quantity,
+  }))
   const customerId = user?.id
   const emptyMessage = content.cart.accountPromotionsEmpty
-  const promotionQuery = customerId ? JSON.stringify([customerId, subtotal, emptyMessage]) : null
+  const promotionQuery = customerId && !order ? JSON.stringify([customerId, cartSubtotal, emptyMessage]) : null
   const [promotionResult, setPromotionResult] = useState<{
     query: string
     promotions: AccountPromotion[]
@@ -53,7 +83,7 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
     if (!promotionQuery) return
 
     let isCurrent = true
-    void getAccountPromotions(subtotal)
+    void getAccountPromotions(cartSubtotal)
       .then((promotions) => {
         if (isCurrent) setPromotionResult({ query: promotionQuery, promotions, error: '' })
       })
@@ -69,7 +99,7 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
     return () => {
       isCurrent = false
     }
-  }, [emptyMessage, promotionQuery, subtotal])
+  }, [cartSubtotal, emptyMessage, promotionQuery])
 
   async function applyPromotion(codeValue = promotionCode) {
     const code = codeValue.trim()
@@ -83,8 +113,8 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
     setPromotionError('')
 
     try {
-      const appliedPromotion = await previewPromotion({ code, subtotal })
-      setAppliedPromotion({ promotion: appliedPromotion, subtotal })
+      const appliedPromotion = await previewPromotion({ code, subtotal: cartSubtotal })
+      setAppliedPromotion({ promotion: appliedPromotion, subtotal: cartSubtotal })
       setPromotionCode(appliedPromotion.code)
     } catch (error) {
       setAppliedPromotion(null)
@@ -110,33 +140,28 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
     await applyPromotion(option.code)
   }
 
+  const heading = showProducts || order ? content.cart.itemSummary : content.cart.summary
+
   return (
-    <aside className="order-summary" aria-label={content.cart.summary}>
-      <h2>{showProducts ? content.cart.itemSummary(items.length) : content.cart.summary}</h2>
+    <aside className="order-summary" aria-label={heading}>
+      <h2>{heading}</h2>
 
-      {showProducts ? (
+      {showProducts || order ? (
         <div className="order-summary__items">
-          {items.map((item) => {
-            const productName = getProductName(item.product, language)
-            const image = item.product.images.find((productImage) => productImage.isPrimary) ?? item.product.images[0]
-
-            return (
-              <article key={item.product.id} className="order-summary__item">
-                {image ? <img src={image.imageUrl} alt="" /> : <span aria-hidden="true" />}
-                <div>
-                  <h3>{productName}</h3>
-                  <p>
-                    {item.quantity} {item.product.unit ?? content.common.product}
-                  </p>
-                </div>
-                <strong>{formatCurrency(getProductPrice(item.product.price) * item.quantity, language)}</strong>
-              </article>
-            )
-          })}
+          {summaryItems.map((item) => (
+            <article key={item.productId} className="order-summary__item">
+              {item.image ? <img src={item.image} alt="" /> : <span aria-hidden="true" />}
+              <div>
+                <h3>{item.name}</h3>
+                <p>{item.quantity} {item.unit ?? content.common.product}</p>
+              </div>
+              <strong>{formatCurrency(item.price * item.quantity, language)}</strong>
+            </article>
+          ))}
         </div>
       ) : null}
 
-      <div className="order-summary__promotion">
+      {!order ? <div className="order-summary__promotion">
         <label htmlFor={`promotion-code-${formId ?? 'cart'}`}>{content.cart.promotionCode}</label>
         <div className="order-summary__promotion-field">
           <input
@@ -216,14 +241,14 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
           </div>
         ) : null}
         {promotion && formId ? <input form={formId} name="promotionCode" type="hidden" value={promotion.code} /> : null}
-      </div>
+      </div> : null}
 
       <dl className="order-summary__costs">
         <div>
           <dt>{content.cart.subtotal}</dt>
           <dd>{formatCurrency(subtotal, language)}</dd>
         </div>
-        {promotion ? (
+        {(order ? costs.discount > 0 : promotion) ? (
           <div>
             <dt>{content.cart.discount}</dt>
             <dd className="order-summary__discount">-{formatCurrency(costs.discount, language)}</dd>
@@ -231,7 +256,11 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
         ) : null}
         <div>
           <dt>{content.cart.shipping}</dt>
-          <dd className="order-summary__free">{content.cart.free}</dd>
+          {shippingFee === 0 ? (
+            <dd className="order-summary__free">{content.cart.free}</dd>
+          ) : (
+            <dd>{formatCurrency(shippingFee, language)}</dd>
+          )}
         </div>
         <div>
           <dt>VAT (10%)</dt>
@@ -244,7 +273,42 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
         <strong>{formatCurrency(costs.total, language)}</strong>
       </div>
 
-      {actionTo && !onAction ? (
+      {pendingPayment ? (
+        <div className="order-summary__payment-actions">
+          <div className="order-summary__payment-status">
+            <p className="order-summary__payment-heading">
+              <ClockIcon size={18} aria-hidden="true" />
+              {content.checkout.paymentQrWaiting}
+            </p>
+            <div className="order-summary__payment-time">
+              <span>{content.checkout.paymentTimeRemaining}</span>
+              <strong role="timer">{formatRemainingTime(pendingPayment.remainingSeconds)}</strong>
+            </div>
+            <p className="order-summary__payment-note">
+              {pendingPayment.remainingSeconds > 0 ? content.checkout.paymentItemsHeld : content.checkout.paymentQrExpired}
+            </p>
+          </div>
+          <button
+            ref={reopenButtonRef}
+            className="button button--gold order-summary__action"
+            type="button"
+            onClick={pendingPayment.onReopen}
+            disabled={pendingPayment.isCancelling || pendingPayment.remainingSeconds <= 0}
+          >
+            <QrCodeIcon size={18} aria-hidden="true" />
+            {content.checkout.paymentReopenQr}
+          </button>
+          <button
+            className="button button--ghost order-summary__action"
+            type="button"
+            onClick={pendingPayment.onCancel}
+            disabled={pendingPayment.isCancelling}
+          >
+            {content.checkout.paymentCancelPendingOrder}
+          </button>
+          {pendingPayment.error ? <p className="checkout-form__payment-error" role="alert">{pendingPayment.error}</p> : null}
+        </div>
+      ) : actionTo && !onAction ? (
         <Link className="button button--gold order-summary__action" to={actionTo}>
           {actionLabel}
         </Link>
@@ -264,10 +328,12 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
         <LockKeyIcon size={16} aria-hidden="true" />
         {content.cart.privacy}
       </p>
-      <p className="order-summary__assurance">
-        <ShieldCheckIcon size={28} weight="thin" aria-hidden="true" />
-        {content.cart.assurance}
-      </p>
+      {!showProducts && !order ? (
+        <p className="order-summary__assurance">
+          <ShieldCheckIcon size={28} weight="thin" aria-hidden="true" />
+          {content.cart.assurance}
+        </p>
+      ) : null}
     </aside>
   )
 }

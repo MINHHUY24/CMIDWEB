@@ -431,6 +431,7 @@ export const ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
   PaymentTransaction: 'PaymentTransaction',
+  CassoWebhookEvent: 'CassoWebhookEvent',
   Refund: 'Refund',
   OrderStatusHistory: 'OrderStatusHistory',
   InventorySnapshot: 'InventorySnapshot',
@@ -452,7 +453,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "role" | "permission" | "rolePermission" | "auditLog" | "siteSetting" | "showroom" | "adminWorkspaceState" | "authIdentity" | "authSession" | "contactInquiry" | "quotationRequest" | "quotationRequestItem" | "quotation" | "quotationItem" | "quotationStatusHistory" | "helpdeskTicket" | "helpdeskTicketCodeCounter" | "helpdeskMessage" | "helpdeskNotification" | "helpdeskTeam" | "helpdeskTag" | "helpdeskTicketTag" | "helpdeskAttachment" | "category" | "brand" | "product" | "productImage" | "product3DModel" | "project" | "newsArticle" | "order" | "orderItem" | "paymentTransaction" | "refund" | "orderStatusHistory" | "inventorySnapshot" | "warehouseReservation" | "warehouseOutboundRequest" | "warehouseIntegrationLog"
+    modelProps: "user" | "role" | "permission" | "rolePermission" | "auditLog" | "siteSetting" | "showroom" | "adminWorkspaceState" | "authIdentity" | "authSession" | "contactInquiry" | "quotationRequest" | "quotationRequestItem" | "quotation" | "quotationItem" | "quotationStatusHistory" | "helpdeskTicket" | "helpdeskTicketCodeCounter" | "helpdeskMessage" | "helpdeskNotification" | "helpdeskTeam" | "helpdeskTag" | "helpdeskTicketTag" | "helpdeskAttachment" | "category" | "brand" | "product" | "productImage" | "product3DModel" | "project" | "newsArticle" | "order" | "orderItem" | "paymentTransaction" | "cassoWebhookEvent" | "refund" | "orderStatusHistory" | "inventorySnapshot" | "warehouseReservation" | "warehouseOutboundRequest" | "warehouseIntegrationLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2972,6 +2973,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CassoWebhookEvent: {
+      payload: Prisma.$CassoWebhookEventPayload<ExtArgs>
+      fields: Prisma.CassoWebhookEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CassoWebhookEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CassoWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        findFirst: {
+          args: Prisma.CassoWebhookEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CassoWebhookEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        findMany: {
+          args: Prisma.CassoWebhookEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>[]
+        }
+        create: {
+          args: Prisma.CassoWebhookEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        createMany: {
+          args: Prisma.CassoWebhookEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CassoWebhookEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>[]
+        }
+        delete: {
+          args: Prisma.CassoWebhookEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        update: {
+          args: Prisma.CassoWebhookEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.CassoWebhookEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CassoWebhookEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CassoWebhookEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.CassoWebhookEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CassoWebhookEventPayload>
+        }
+        aggregate: {
+          args: Prisma.CassoWebhookEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCassoWebhookEvent>
+        }
+        groupBy: {
+          args: Prisma.CassoWebhookEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CassoWebhookEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CassoWebhookEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CassoWebhookEventCountAggregateOutputType> | number
+        }
+      }
+    }
     Refund: {
       payload: Prisma.$RefundPayload<ExtArgs>
       fields: Prisma.RefundFieldRefs
@@ -3971,6 +4046,10 @@ export type NewsArticleScalarFieldEnum = (typeof NewsArticleScalarFieldEnum)[key
 export const OrderScalarFieldEnum = {
   id: 'id',
   customerId: 'customerId',
+  checkoutKey: 'checkoutKey',
+  checkoutFingerprint: 'checkoutFingerprint',
+  paymentExpiresAt: 'paymentExpiresAt',
+  legacyPaymentReviewRequired: 'legacyPaymentReviewRequired',
   quotationId: 'quotationId',
   customerName: 'customerName',
   customerEmail: 'customerEmail',
@@ -4019,11 +4098,29 @@ export const PaymentTransactionScalarFieldEnum = {
   amount: 'amount',
   status: 'status',
   providerResponse: 'providerResponse',
+  expiresAt: 'expiresAt',
+  recipientAccount: 'recipientAccount',
+  recipientName: 'recipientName',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
+
+
+export const CassoWebhookEventScalarFieldEnum = {
+  transactionId: 'transactionId',
+  reference: 'reference',
+  amount: 'amount',
+  paymentCode: 'paymentCode',
+  orderId: 'orderId',
+  outcome: 'outcome',
+  receivedAt: 'receivedAt',
+  reviewedAt: 'reviewedAt',
+  reviewNote: 'reviewNote'
+} as const
+
+export type CassoWebhookEventScalarFieldEnum = (typeof CassoWebhookEventScalarFieldEnum)[keyof typeof CassoWebhookEventScalarFieldEnum]
 
 
 export const RefundScalarFieldEnum = {
@@ -4078,6 +4175,7 @@ export const WarehouseReservationScalarFieldEnum = {
   requestId: 'requestId',
   warehouseReservationId: 'warehouseReservationId',
   status: 'status',
+  source: 'source',
   requestPayload: 'requestPayload',
   responsePayload: 'responsePayload',
   errorMessage: 'errorMessage',
@@ -4546,6 +4644,20 @@ export type ListEnumWarehouseReservationStatusFieldRefInput<$PrismaModel> = Fiel
 
 
 /**
+ * Reference to a field of type 'WarehouseReservationSource'
+ */
+export type EnumWarehouseReservationSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WarehouseReservationSource'>
+
+
+
+/**
+ * Reference to a field of type 'WarehouseReservationSource[]'
+ */
+export type ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WarehouseReservationSource[]'>
+
+
+
+/**
  * Reference to a field of type 'WarehouseOutboundStatus'
  */
 export type EnumWarehouseOutboundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WarehouseOutboundStatus'>
@@ -4757,6 +4869,7 @@ export type GlobalOmitConfig = {
   order?: Prisma.OrderOmit
   orderItem?: Prisma.OrderItemOmit
   paymentTransaction?: Prisma.PaymentTransactionOmit
+  cassoWebhookEvent?: Prisma.CassoWebhookEventOmit
   refund?: Prisma.RefundOmit
   orderStatusHistory?: Prisma.OrderStatusHistoryOmit
   inventorySnapshot?: Prisma.InventorySnapshotOmit

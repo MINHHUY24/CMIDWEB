@@ -14,7 +14,8 @@ type PrismaMock = {
   category: { findUnique: jest.Mock };
   brand: { findUnique: jest.Mock };
   product3DModel: { findFirst: jest.Mock };
-  orderItem: { findMany: jest.Mock; deleteMany: jest.Mock };
+  orderItem: { findMany: jest.Mock; deleteMany: jest.Mock; groupBy: jest.Mock };
+  $queryRaw: jest.Mock;
   $transaction: jest.Mock;
   product: {
     findMany: jest.Mock;
@@ -28,7 +29,7 @@ type PrismaMock = {
 function createPrismaMock(): PrismaMock {
   const createdProductInputs: unknown[] = [];
 
-  return {
+  const mock: PrismaMock = {
     createdProductInputs,
     category: { findUnique: jest.fn() },
     brand: { findUnique: jest.fn() },
@@ -36,10 +37,11 @@ function createPrismaMock(): PrismaMock {
     orderItem: {
       findMany: jest.fn().mockResolvedValue([]),
       deleteMany: jest.fn(),
+      groupBy: jest.fn().mockResolvedValue([]),
     },
-    $transaction: jest
-      .fn()
-      .mockImplementation((operations: unknown[]) => Promise.all(operations)),
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn((operation: unknown[] | ((tx: PrismaMock) => unknown)) =>
+      typeof operation === 'function' ? operation(mock) : Promise.all(operation)),
     product: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -47,10 +49,11 @@ function createPrismaMock(): PrismaMock {
         createdProductInputs.push(input);
         return input;
       }),
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ id: 5, stock: null }),
       delete: jest.fn(),
     },
   };
+  return mock;
 }
 
 function productInput(overrides: Partial<SaveProductDto> = {}): SaveProductDto {
@@ -76,16 +79,46 @@ describe('ProductsService relation references', () => {
     const service = new ProductsService(prisma as unknown as PrismaService);
 
     await expect(service.findAll()).resolves.toEqual([
-      { id: 5, name: 'Sofa thử nghiệm', models3D: [], has3DModel: true },
-      { id: 6, name: 'Bàn thử nghiệm', models3D: [], has3DModel: false },
+      { id: 5, name: 'Sofa thử nghiệm', models3D: [], has3DModel: true, stock: null, reservedStock: 0, availableStock: 0 },
+      { id: 6, name: 'Bàn thử nghiệm', models3D: [], has3DModel: false, stock: null, reservedStock: 0, availableStock: 0 },
     ]);
     expect(prisma.product.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({ status: { not: ProductStatus.DRAFT } }),
         include: expect.objectContaining({
           _count: { select: { models3D: true } },
           images: expect.objectContaining({ take: 1 }),
         }),
       }),
+    );
+  });
+
+  it('omits the seven deployment test SKUs and keeps other drafts in the admin catalogue', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findMany.mockResolvedValue([]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    await service.findAll({ includeModels: true });
+    await service.findAll({ includeModels: true, includeDrafts: true });
+
+    const sku = {
+      notIn: [
+        'CMID-QA-DEPLOY-MX0IU2SG-expiry',
+        'CMID-QA-DEPLOY-MX0IU2SG-last',
+        'CMID-QA-DEPLOY-MX0IU2SG-zero',
+        'CMID-QA-DEPLOY-MX0IU2SG-retry',
+        'CMID-QA-DEPLOY-MX0IU2SG-mixed',
+        'CMID-QA-DEPLOY-MX0IU2SG-edit',
+        'CMID-QA-DEPLOY-MX0IU2SG-quote',
+      ],
+    };
+    expect(prisma.product.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ where: { sku, status: { not: ProductStatus.DRAFT } } }),
+    );
+    expect(prisma.product.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ where: { sku }, include: expect.objectContaining({ models3D: true }) }),
     );
   });
 
@@ -100,10 +133,14 @@ describe('ProductsService relation references', () => {
     await expect(service.findOne(5)).resolves.toEqual({
       id: 5,
       models3D: [{ modelUrl: '/models/sofa.glb' }],
+      stock: null, reservedStock: 0, availableStock: 0,
     });
     expect(prisma.product.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 5 },
+        where: {
+          id: 5,
+          AND: expect.objectContaining({ status: { not: ProductStatus.DRAFT } }),
+        },
         include: expect.objectContaining({ models3D: true }),
       }),
     );

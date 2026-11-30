@@ -96,7 +96,7 @@ export interface SiteContent {
     checkout: string;
     privacy: string;
     assurance: string;
-    itemSummary: (count: number) => string;
+    itemSummary: string;
     added: string;
     viewCart: string;
     closeNotification: string;
@@ -128,12 +128,21 @@ export interface SiteContent {
     codDescription: string;
     paymentNoticeTitle: string;
     paymentCancelled: string;
-    vnpayQrTitle: string;
+    vietQrTitle: string;
+    paymentTransferCode: string;
+    paymentKeepTransferCode: string;
+    paymentManualReviewDescription: string;
+    paymentConfirmed: string;
+    paymentNoLongerPayable: string;
     paymentQrAmount: string;
     paymentQrOrderCode: string;
     paymentQrRecipient: string;
     paymentQrWaiting: string;
-    paymentQrWaitingDescription: string;
+    paymentTimeRemaining: string;
+    paymentItemsHeld: string;
+    paymentReopenQr: string;
+    paymentCancelPendingOrder: string;
+    paymentQrUnavailable: string;
     paymentQrTimeRemaining: string;
     paymentQrExpired: string;
     paymentQrCancel: string;
@@ -559,7 +568,7 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       privacy: "Thông tin của bạn được bảo mật tuyệt đối.",
       assurance:
         "CMID xác nhận đơn hàng qua điện thoại hoặc email trước khi giao.",
-      itemSummary: (count) => `Đơn hàng của bạn (${count} sản phẩm)`,
+      itemSummary: "Đơn hàng của bạn",
       added: "Đã thêm vào giỏ hàng",
       viewCart: "Xem giỏ",
       closeNotification: "Đóng thông báo",
@@ -585,21 +594,29 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       selectWard: "Chọn phường / xã",
       notePlaceholder:
         "Nhập ghi chú hoặc yêu cầu đặc biệt cho đơn hàng nếu có...",
-      bank: "Quét mã VNPAY-QR",
+      bank: "Chuyển khoản qua mã QR",
       bankDescription:
-        "Quét mã VNPAY-QR bằng ứng dụng ngân hàng để thanh toán.",
+        "Quét mã QR bằng ứng dụng ngân hàng để thanh toán.",
       cod: "Thanh toán khi nhận hàng",
       codDescription: "Thanh toán bằng tiền mặt khi nhận hàng.",
       paymentNoticeTitle: "Thanh toán chưa hoàn tất",
       paymentCancelled:
-        "Đơn hàng chưa được tạo. Bạn có thể thanh toán lại khi sẵn sàng.",
-      vnpayQrTitle: "Quét mã VNPAY-QR",
+        "Bạn đã đóng mã QR. Kiểm tra trạng thái trong mục Đơn hàng.",
+      vietQrTitle: "Quét mã VietQR",
+      paymentTransferCode: "Nội dung chuyển khoản",
+      paymentKeepTransferCode: "Giữ nguyên số tiền và nội dung chuyển khoản để CMID tự động xác nhận.",
+      paymentManualReviewDescription: "Giữ nguyên số tiền và nội dung chuyển khoản để CMID đối soát thủ công.",
+      paymentConfirmed: "Thanh toán thành công",
+      paymentNoLongerPayable: "Đơn hàng đã hủy hoặc không còn chờ thanh toán.",
       paymentQrAmount: "Số tiền thanh toán",
       paymentQrOrderCode: "Mã đơn hàng",
       paymentQrRecipient: "Người nhận",
       paymentQrWaiting: "Đang chờ thanh toán",
-      paymentQrWaitingDescription:
-        "Đơn hàng sẽ được xác nhận ngay khi giao dịch thành công.",
+      paymentTimeRemaining: "Thời gian còn lại",
+      paymentItemsHeld: "Sản phẩm đang được giữ cho đơn hàng của bạn.",
+      paymentReopenQr: "Mở lại mã thanh toán",
+      paymentCancelPendingOrder: "Hủy đơn đang chờ",
+      paymentQrUnavailable: "Mã VietQR hiện không khả dụng.",
       paymentQrTimeRemaining: "Thời gian thanh toán còn lại",
       paymentQrExpired:
         "Đã hết thời gian thanh toán. Vui lòng tạo lại đơn hàng để nhận mã QR mới.",
@@ -1267,8 +1284,7 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       checkout: "Proceed to checkout",
       privacy: "Your information is kept completely confidential.",
       assurance: "CMID confirms each order by phone or email before delivery.",
-      itemSummary: (count) =>
-        `Your order (${count} item${count === 1 ? "" : "s"})`,
+      itemSummary: "Your order",
       added: "Added to cart",
       viewCart: "View cart",
       closeNotification: "Close notification",
@@ -1293,20 +1309,28 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       selectDistrict: "Select district",
       selectWard: "Select ward",
       notePlaceholder: "Add a note or special request for this order...",
-      bank: "VNPAY-QR scan",
-      bankDescription: "Scan a VNPAY-QR code with your banking app to pay.",
+      bank: "Bank transfer by QR",
+      bankDescription: "Scan the QR code with your banking app to pay.",
       cod: "Cash on delivery",
       codDescription: "Pay in cash when your order arrives.",
       paymentNoticeTitle: "Payment not completed",
       paymentCancelled:
-        "No order was created. You can try the payment again when you are ready.",
-      vnpayQrTitle: "Scan VNPAY-QR code",
+        "The QR code was closed. Check your payment status in Orders.",
+      vietQrTitle: "Scan VietQR",
+      paymentTransferCode: "Transfer reference",
+      paymentKeepTransferCode: "Keep the exact amount and transfer reference for automatic confirmation.",
+      paymentManualReviewDescription: "Keep the exact amount and transfer reference for manual verification.",
+      paymentConfirmed: "Payment successful",
+      paymentNoLongerPayable: "The order was cancelled or is no longer awaiting payment.",
       paymentQrAmount: "Payment amount",
       paymentQrOrderCode: "Order code",
       paymentQrRecipient: "Recipient",
       paymentQrWaiting: "Waiting for payment",
-      paymentQrWaitingDescription:
-        "Your order will be confirmed as soon as the transaction succeeds.",
+      paymentTimeRemaining: "Time remaining",
+      paymentItemsHeld: "The products are reserved for your order.",
+      paymentReopenQr: "Show payment QR",
+      paymentCancelPendingOrder: "Cancel pending order",
+      paymentQrUnavailable: "The VietQR code is currently unavailable.",
       paymentQrTimeRemaining: "Payment time remaining",
       paymentQrExpired:
         "Payment time has expired. Please create a new order to receive a new QR code.",

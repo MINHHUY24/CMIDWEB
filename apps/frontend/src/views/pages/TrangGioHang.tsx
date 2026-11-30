@@ -7,7 +7,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CamKetDichVu } from "../components/common/CamKetDichVu";
 import { DonHangTomTat } from "../components/cart/DonHangTomTat";
@@ -17,13 +17,19 @@ import { useUser } from "../../controllers/state/NguoiDungContext";
 import { formatCurrency } from "../utils/formatCurrency";
 import { getProductName } from "../utils/localizeProduct";
 import { getProductPrice } from "../../models/order";
+import { availableUnits } from "../../models/product-availability";
 
 export function TrangGioHangPage() {
-  const { items, removeItem, updateQuantity } = useCart();
+  const { items, removeItem, updateQuantity, refreshAvailability } = useCart();
   const { content, language } = useLanguage();
   const { user } = useUser();
   const { cart } = content;
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const itemIds = items.map(item => item.product.id).join(",");
+  const hasUnavailable = items.some(item => item.quantity > availableUnits(item.product));
+  useEffect(() => {
+    if (itemIds) void refreshAvailability?.();
+  }, [itemIds, refreshAvailability]);
 
   return (
     <main className="commerce-page cart-page">
@@ -65,6 +71,7 @@ export function TrangGioHangPage() {
                     ) ?? item.product.images[0];
                   const lineTotal =
                     getProductPrice(item.product.price) * item.quantity;
+                  const available = availableUnits(item.product);
 
                   return (
                     <article key={item.product.id} className="cart-line-item">
@@ -99,6 +106,7 @@ export function TrangGioHangPage() {
                         <button
                           type="button"
                           aria-label={cart.increase(productName)}
+                          disabled={item.quantity >= available}
                           onClick={() =>
                             updateQuantity(item.product.id, item.quantity + 1)
                           }
@@ -107,7 +115,10 @@ export function TrangGioHangPage() {
                         </button>
                       </div>
                       <span className="cart-line-item__availability">
-                        {content.product.inStock}
+                        {available === 0 ? content.product.outOfStock
+                          : item.quantity > available
+                            ? `${language === "vi" ? "Chỉ còn" : "Only"} ${available}`
+                            : `${content.product.inStock} · ${available}`}
                       </span>
                       <strong className="cart-line-item__total">
                         {formatCurrency(lineTotal, language)}
@@ -140,6 +151,7 @@ export function TrangGioHangPage() {
                 actionLabel={cart.checkout}
                 actionTo={user ? "/thanh-toan" : undefined}
                 onAction={user ? undefined : () => setIsLoginDialogOpen(true)}
+                disabled={hasUnavailable}
               />
             </div>
             <CamKetDichVu />

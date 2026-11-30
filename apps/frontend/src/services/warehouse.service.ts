@@ -1,7 +1,7 @@
 import { apiFetch } from "./api";
 
 export type WarehouseStatus = {
-  mode: "mock" | "remote" | "unconfigured";
+  mode: "local" | "remote" | "unconfigured";
   configured: boolean;
   verifiedWarehouse: boolean;
   lastActivity: {
@@ -14,11 +14,29 @@ export type WarehouseStatus = {
 export type InventorySnapshot = {
   sku: string;
   onHand: number;
+  reserved?: number;
   available: number;
   warehouseUpdatedAt: string | null;
   lastSyncedAt: string;
   syncStatus: "SUCCESS" | "FAILED" | "STALE";
   lastError: string | null;
+};
+
+export type WarehouseReservation = {
+  id: string;
+  orderId: string;
+  source: "LOCAL" | "REMOTE" | "LEGACY";
+  status: "PENDING" | "RESERVED";
+  expiresAt: string | null;
+  order: {
+    status: string;
+    paymentStatus: string;
+    items: Array<{
+      sku: string;
+      quantity: string | number;
+      unit: string | null;
+    }>;
+  };
 };
 
 export function getWarehouseStatus() {
@@ -43,10 +61,9 @@ export function syncWarehouseInventory(skus: string[]) {
 }
 
 export function getWarehouseReservations() {
-  return apiFetch<Array<Record<string, unknown>>>(
-    "/warehouse/admin/reservations",
-    { authScope: "admin" },
-  );
+  return apiFetch<WarehouseReservation[]>("/warehouse/admin/reservations", {
+    authScope: "admin",
+  });
 }
 
 export function getWarehouseOutboundRequests() {

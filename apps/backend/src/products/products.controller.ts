@@ -34,11 +34,14 @@ export class ProductsController {
 
   @Get()
   findAll(@Query('include') include?: string) {
-    // The public catalogue only needs an availability flag for 3D. Keeping
-    // the model metadata out of its response prevents every catalogue visit
-    // from receiving every model URL and its supporting metadata. The admin
-    // catalogue opts in because its editor needs that metadata.
-    return this.productsService.findAll(include === 'models');
+    return this.productsService.findAll({ includeModels: include === 'models' });
+  }
+
+  @Get('admin')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('admin.access')
+  findAllForAdmin() {
+    return this.productsService.findAll({ includeModels: true, includeDrafts: true });
   }
 
   @Get(':id')
@@ -116,9 +119,9 @@ export class ProductsController {
     const stockChanged =
       JSON.stringify(requestedStocks) !== JSON.stringify(existingStocks) ||
       (requestedStocks.length === 0 &&
-        (body.stock ?? null) !== (existing.stock ?? null)) ||
+        (body.stock ?? null) !== (existing.stock == null ? null : Number(existing.stock))) ||
       (requestedStocks.length > 0 &&
-        requestedTotal !== (existing.stock ?? null));
+        requestedTotal !== (existing.stock == null ? null : Number(existing.stock)));
     if (stockChanged) {
       throw new ForbiddenException(
         'Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.',

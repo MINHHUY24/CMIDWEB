@@ -160,6 +160,10 @@ function toHeaderRecord(
 ): Record<string, string> {
   if (!headers) return {};
   if (Array.isArray(headers)) return Object.fromEntries(headers);
-  if (headers instanceof Headers) return Object.fromEntries(headers.entries());
+  if (headers instanceof Headers) {
+    const record: Record<string, string> = {};
+    headers.forEach((value, key) => { record[key] = value; });
+    return record;
+  }
   return { ...headers };
 }

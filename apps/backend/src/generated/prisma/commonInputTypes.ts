@@ -739,6 +739,13 @@ export type EnumWarehouseReservationStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel> | $Enums.WarehouseReservationStatus
 }
 
+export type EnumWarehouseReservationSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.WarehouseReservationSource | Prisma.EnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel> | $Enums.WarehouseReservationSource
+}
+
 export type EnumWarehouseReservationStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.WarehouseReservationStatus | Prisma.EnumWarehouseReservationStatusFieldRefInput<$PrismaModel>
   in?: $Enums.WarehouseReservationStatus[] | Prisma.ListEnumWarehouseReservationStatusFieldRefInput<$PrismaModel>
@@ -747,6 +754,16 @@ export type EnumWarehouseReservationStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel>
+}
+
+export type EnumWarehouseReservationSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WarehouseReservationSource | Prisma.EnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWarehouseReservationSourceWithAggregatesFilter<$PrismaModel> | $Enums.WarehouseReservationSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel>
 }
 
 export type EnumWarehouseOutboundStatusFilter<$PrismaModel = never> = {
@@ -1450,6 +1467,13 @@ export type NestedEnumWarehouseReservationStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel> | $Enums.WarehouseReservationStatus
 }
 
+export type NestedEnumWarehouseReservationSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.WarehouseReservationSource | Prisma.EnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel> | $Enums.WarehouseReservationSource
+}
+
 export type NestedEnumWarehouseReservationStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.WarehouseReservationStatus | Prisma.EnumWarehouseReservationStatusFieldRefInput<$PrismaModel>
   in?: $Enums.WarehouseReservationStatus[] | Prisma.ListEnumWarehouseReservationStatusFieldRefInput<$PrismaModel>
@@ -1458,6 +1482,16 @@ export type NestedEnumWarehouseReservationStatusWithAggregatesFilter<$PrismaMode
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumWarehouseReservationStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumWarehouseReservationSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WarehouseReservationSource | Prisma.EnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WarehouseReservationSource[] | Prisma.ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWarehouseReservationSourceWithAggregatesFilter<$PrismaModel> | $Enums.WarehouseReservationSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWarehouseReservationSourceFilter<$PrismaModel>
 }
 
 export type NestedEnumWarehouseOutboundStatusFilter<$PrismaModel = never> = {

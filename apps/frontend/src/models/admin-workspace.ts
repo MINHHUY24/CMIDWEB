@@ -60,6 +60,7 @@ export interface AdminOrderItem {
   quantity: number;
   price: number;
   image: string;
+  unit?: string | null;
 }
 
 /* Đơn hàng đầy đủ: khách, dòng hàng, thanh toán, giao nhận và lịch sử xử lý. */
@@ -75,6 +76,7 @@ export interface AdminOrder {
   total: number;
   paymentMethod: string;
   paymentMethodCode?: "BANK_TRANSFER" | "COD";
+  legacyPaymentReviewRequired?: boolean;
   paymentStatus:
     | "Chưa thanh toán"
     | "Thanh toán thất bại"

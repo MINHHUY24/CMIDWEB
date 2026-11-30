@@ -62,6 +62,7 @@ enum PaymentMethod {
 
 enum PaymentProvider {
   MANUAL
+  CASSO
 }
 
 enum RefundStatus {
@@ -114,6 +115,13 @@ enum WarehouseReservationStatus {
   RELEASED
   FAILED
   UNKNOWN
+  CONSUMED
+}
+
+enum WarehouseReservationSource {
+  LEGACY
+  LOCAL
+  REMOTE
 }
 
 enum WarehouseOutboundStatus {
@@ -677,7 +685,7 @@ model Product {
   salesPolicyPoints       Json?
   price                   Decimal?      @db.Decimal(15, 2)
   unit                    String?
-  stock                   Int?
+  stock                   Decimal?      @db.Decimal(15, 2)
   stockByStore            Json?
   isFeatured              Boolean       @default(false)
   materialIds             Json?
@@ -796,6 +804,10 @@ model NewsArticle {
 model Order {
   id             String        @id
   customerId     Int?          @map("customer_id")
+  checkoutKey    String?       @map("checkout_key")
+  checkoutFingerprint String?  @map("checkout_fingerprint")
+  paymentExpiresAt DateTime?   @map("payment_expires_at")
+  legacyPaymentReviewRequired Boolean @default(false) @map("legacy_payment_review_required")
   quotationId    String?       @unique @map("quotation_id")
   customerName   String
   customerEmail  String
@@ -828,6 +840,8 @@ model Order {
   @@index([customerEmail])
   @@index([customerId, createdAt])
   @@index([paymentStatus])
+  @@index([status, paymentExpiresAt])
+  @@unique([customerId, checkoutKey])
   @@map("orders")
 }
 
@@ -860,6 +874,9 @@ model PaymentTransaction {
   amount                Decimal         @db.Decimal(15, 0)
   status                PaymentStatus   @default(PENDING)
   providerResponse      String?
+  expiresAt             DateTime?     @map("expires_at")
+  recipientAccount      String?       @map("recipient_account")
+  recipientName         String?       @map("recipient_name")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -868,6 +885,21 @@ model PaymentTransaction {
 
   @@index([orderId])
   @@map("payment_transactions")
+}
+
+model CassoWebhookEvent {
+  transactionId String   @id @map("transaction_id")
+  reference     String?
+  amount        Decimal  @db.Decimal(16, 0)
+  paymentCode   String?  @map("payment_code")
+  orderId       String?  @map("order_id")
+  outcome       String
+  receivedAt    DateTime @default(now()) @map("received_at")
+  reviewedAt    DateTime? @map("reviewed_at")
+  reviewNote    String?   @map("review_note")
+
+  @@index([outcome, receivedAt])
+  @@map("casso_webhook_events")
 }
 
 model Refund {
@@ -931,6 +963,7 @@ model WarehouseReservation {
   requestId              String                     @unique @map("request_id")
   warehouseReservationId String?                    @map("warehouse_reservation_id")
   status                 WarehouseReservationStatus @default(PENDING)
+  source                 WarehouseReservationSource @default(LEGACY)
   requestPayload         Json                       @map("request_payload")
   responsePayload        Json?                      @map("response_payload")
   errorMessage           String?                    @map("error_message")
@@ -941,6 +974,7 @@ model WarehouseReservation {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([status, updatedAt])
+  @@index([source, status])
   @@map("warehouse_reservations")
 }
 

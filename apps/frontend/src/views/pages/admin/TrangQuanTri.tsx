@@ -31,6 +31,7 @@ import {
 } from "./GiaoDienThuongMaiQuanTri";
 import { AdminNewsView, AdminProjectsView } from "./GiaoDienNoiDungQuanTri";
 import { AdminLayout } from "./BoCucQuanTri";
+import { CassoReviewPanel } from "./CassoReviewPanel";
 import {
   canAccessAdminView,
   getFirstAccessibleAdminView,
@@ -276,6 +277,7 @@ function AuthenticatedAdmin({
     const requestedView = searchParams.get("view");
     return isAdminView(requestedView) ? requestedView : "dashboard";
   }, [searchParams]);
+  const shouldPollOrders = ["orders", "dashboard", "reports"].includes(activeView);
   const canAccessActiveView = canAccessAdminView(
     session.permissions,
     activeView,
@@ -332,30 +334,40 @@ function AuthenticatedAdmin({
   }, [replaceServerOrders]);
 
   useEffect(() => {
-    let isCurrent = true;
-    if (!canAccessAdminView(session.permissions, "orders"))
-      return () => {
-        isCurrent = false;
-      };
-    void getAdminOrders()
-      .then((orders) => {
-        if (isCurrent) replaceServerOrders(orders);
-      })
-      .catch((error: unknown) => {
-        if (isCurrent)
+    if (!canAccessAdminView(session.permissions, "orders")) return;
+
+    const controller = new AbortController();
+    let timer: number | undefined;
+    let firstLoad = true;
+    const poll = async () => {
+      try {
+        if (firstLoad || document.visibilityState !== "hidden") {
+          const orders = await getAdminOrders(controller.signal);
+          if (controller.signal.aborted) return;
+          replaceServerOrders(orders);
+          setOrdersError(null);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted && firstLoad)
           setOrdersError(
             error instanceof Error
               ? error.message
               : "Không thể tải đơn hàng từ máy chủ.",
           );
-      })
-      .finally(() => {
-        if (isCurrent) setOrdersLoading(false);
-      });
-    return () => {
-      isCurrent = false;
+      } finally {
+        if (!controller.signal.aborted) {
+          if (firstLoad) setOrdersLoading(false);
+          firstLoad = false;
+          if (shouldPollOrders) timer = window.setTimeout(() => void poll(), 8_000);
+        }
+      }
     };
-  }, [replaceServerOrders, session.permissions]);
+    void poll();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [replaceServerOrders, session.permissions, shouldPollOrders]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -543,8 +555,9 @@ function AuthenticatedAdmin({
   async function changeOrderStatus(
     orderId: string,
     status: AdminOrder["status"],
+    note?: string,
   ) {
-    const updatedOrder = await updateAdminOrderStatus(orderId, status);
+    const updatedOrder = await updateAdminOrderStatus(orderId, status, note);
     applyServerOrder(updatedOrder);
     setToast(`Đã cập nhật trạng thái đơn ${orderId}.`);
     return updatedOrder;
@@ -567,8 +580,9 @@ function AuthenticatedAdmin({
   async function changeRefundStatus(
     refundId: string,
     status: AdminOrder["refunds"][number]["status"],
+    proof?: string,
   ) {
-    const updatedOrder = await updateAdminRefundStatus(refundId, status);
+    const updatedOrder = await updateAdminRefundStatus(refundId, status, proof);
     applyServerOrder(updatedOrder);
     setToast(`Đã cập nhật yêu cầu hoàn tiền ${refundId}.`);
     return updatedOrder;
@@ -695,6 +709,7 @@ function AuthenticatedAdmin({
         ) : null}
 
         {canAccessActiveView && activeView === "orders" ? (
+          <>
           <AdminOrdersView
             database={database}
             isLoading={ordersLoading}
@@ -707,6 +722,10 @@ function AuthenticatedAdmin({
             onCreateRefund={refundOrder}
             onRefundStatusChange={changeRefundStatus}
           />
+          {hasPermission(session.permissions, "payment.view") ? (
+            <CassoReviewPanel canReview={hasPermission(session.permissions, "payment.update")} />
+          ) : null}
+          </>
         ) : null}
 
         {canAccessActiveView && activeView === "reports" ? (

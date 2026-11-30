@@ -14,6 +14,9 @@ import {
 /* Model sản phẩm và hàm tính giá bán đã chuẩn hoá. */
 import type { Product } from "../../models/product";
 import { getProductPrice } from "../../models/order";
+import { availableUnits } from "../../models/product-availability";
+import { getProductById } from "../../services/product.service";
+import { ApiError } from "../../services/api";
 import {
   CartContext,
   type CartContextValue,
@@ -210,7 +213,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   /* Thêm sản phẩm mới hoặc cộng dồn số lượng nếu nó đã có trong giỏ. */
   const addItem = useCallback((product: Product, quantity = 1) => {
-    const safeQuantity = Math.max(1, Math.floor(quantity));
+    const available = availableUnits(product);
+    if (!available) return;
+    const safeQuantity = Math.min(available, Math.max(1, Math.floor(quantity)));
 
     updateCartItems((currentItems) => {
       const currentItem = currentItems.find(
@@ -223,7 +228,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return currentItems.map((item) =>
         item.product.id === product.id
-          ? { ...item, quantity: item.quantity + safeQuantity }
+          ? { product, quantity: Math.min(available, item.quantity + safeQuantity) }
           : item,
       );
     });
@@ -243,11 +248,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
           return [item];
         }
 
-        return quantity > 0
-          ? [{ ...item, quantity: Math.floor(quantity) }]
+        const adjusted = Math.min(availableUnits(item.product), Math.floor(quantity));
+        return adjusted > 0
+          ? [{ ...item, quantity: adjusted }]
           : [];
       }),
     );
+  }, [updateCartItems]);
+
+  const refreshAvailability = useCallback(async () => {
+    const key = activeCartStorageKeyRef.current;
+    const snapshot = itemsRef.current;
+    const latest = new Map(await Promise.all(snapshot.map(async ({ product }) => {
+      try {
+        return [product.id, await getProductById(product.id)] as const;
+      } catch (error) {
+        const refreshed = error instanceof ApiError && error.status === 404
+          ? { ...product, availableStock: 0 } : product;
+        return [product.id, refreshed] as const;
+      }
+    })));
+    if (activeCartStorageKeyRef.current !== key || !latest.size) return;
+    updateCartItems(current => current.map(item => ({
+      ...item, product: latest.get(item.product.id) ?? item.product,
+    })));
   }, [updateCartItems]);
 
   /* Xoá một sản phẩm cụ thể khỏi giỏ. */
@@ -273,6 +297,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       removeItem,
       clearCart,
+      refreshAvailability,
       startGuestCart,
       moveGuestCartToAccount,
     }),
@@ -284,6 +309,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       moveGuestCartToAccount,
       removeItem,
+      refreshAvailability,
       startGuestCart,
       updateQuantity,
     ],

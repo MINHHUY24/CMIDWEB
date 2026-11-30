@@ -86,7 +86,8 @@ export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 
 export const PaymentProvider = {
-  MANUAL: 'MANUAL'
+  MANUAL: 'MANUAL',
+  CASSO: 'CASSO'
 } as const
 
 export type PaymentProvider = (typeof PaymentProvider)[keyof typeof PaymentProvider]
@@ -159,10 +160,20 @@ export const WarehouseReservationStatus = {
   RESERVED: 'RESERVED',
   RELEASED: 'RELEASED',
   FAILED: 'FAILED',
-  UNKNOWN: 'UNKNOWN'
+  UNKNOWN: 'UNKNOWN',
+  CONSUMED: 'CONSUMED'
 } as const
 
 export type WarehouseReservationStatus = (typeof WarehouseReservationStatus)[keyof typeof WarehouseReservationStatus]
+
+
+export const WarehouseReservationSource = {
+  LEGACY: 'LEGACY',
+  LOCAL: 'LOCAL',
+  REMOTE: 'REMOTE'
+} as const
+
+export type WarehouseReservationSource = (typeof WarehouseReservationSource)[keyof typeof WarehouseReservationSource]
 
 
 export const WarehouseOutboundStatus = {

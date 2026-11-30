@@ -30,6 +30,16 @@ export type ServerRefundStatus =
   | "COMPLETED"
   | "REJECTED";
 
+export type CheckoutBankPayment = {
+  code: string;
+  expiresAt: string;
+  accountNumber: string;
+  accountName: string;
+  bankName: string;
+  qrImageUrl: string;
+  requiresManualReview?: boolean;
+};
+
 type ServerOrder = {
   id: string;
   customerName: string;
@@ -46,6 +56,9 @@ type ServerOrder = {
   refundedAmount: number | string;
   paymentMethod: "BANK_TRANSFER" | "COD";
   paymentStatus: ServerPaymentStatus;
+  bankPayment?: CheckoutBankPayment;
+  paymentExpiresAt?: string | null;
+  legacyPaymentReviewRequired?: boolean;
   status: ServerOrderStatus;
   createdAt: string;
   items: Array<{
@@ -54,6 +67,7 @@ type ServerOrder = {
     sku: string;
     unitPrice: number | string;
     quantity: number;
+    unit?: string | null;
     product?: { images?: Array<{ imageUrl: string; isPrimary: boolean }> };
   }>;
   refunds?: Array<{
@@ -156,9 +170,11 @@ function adminOrderPath(suffix = "") {
   return `/orders/admin${suffix}`;
 }
 
-export async function getAdminOrders(): Promise<AdminOrder[]> {
+export async function getAdminOrders(signal?: AbortSignal): Promise<AdminOrder[]> {
   const orders = await apiFetch<ServerOrder[]>(adminOrderPath(), {
     authScope: "admin",
+    cache: "no-store",
+    ...(signal ? { signal } : {}),
   });
   return orders.map(toAdminOrder);
 }
@@ -178,6 +194,7 @@ export async function getCustomerOrders(): Promise<AdminOrder[]> {
 export async function updateAdminOrderStatus(
   orderId: string,
   status: AdminOrder["status"],
+  note?: string,
 ) {
   const order = await apiFetch<ServerOrder>(
     adminOrderPath(`/${encodeURIComponent(orderId)}/status`),
@@ -187,7 +204,7 @@ export async function updateAdminOrderStatus(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ status: orderStatusToServer[status] }),
+      body: JSON.stringify({ status: orderStatusToServer[status], note }),
     },
   );
   return toAdminOrder(order);
@@ -232,6 +249,7 @@ export async function createAdminRefund(
 export async function updateAdminRefundStatus(
   refundId: string,
   status: AdminReturn["status"],
+  proof?: string,
 ) {
   const order = await apiFetch<ServerOrder>(
     adminOrderPath(`/refunds/${encodeURIComponent(refundId)}/status`),
@@ -241,19 +259,73 @@ export async function updateAdminRefundStatus(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ status: refundStatusToServer[status] }),
+      body: JSON.stringify({ status: refundStatusToServer[status], proof }),
     },
   );
   return toAdminOrder(order);
 }
 
-export async function createCheckoutOrder(input: CreateCheckoutOrderInput) {
+export async function createCheckoutOrder(
+  input: CreateCheckoutOrderInput,
+  idempotencyKey: string = crypto.randomUUID(),
+) {
   const order = await apiFetch<ServerOrder>("/orders", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
     body: JSON.stringify(input),
   });
-  return toAdminOrder(order);
+  return toCheckoutOrder(order);
+}
+
+export type CheckoutOrder = ReturnType<typeof toCheckoutOrder>;
+
+function toCheckoutOrder(order: ServerOrder) {
+  return {
+    ...toAdminOrder(order),
+    bankPayment: order.bankPayment,
+    paymentExpiresAt: order.paymentExpiresAt,
+    discount: Number(order.discount),
+    shippingFee: Number(order.shippingFee),
+  };
+}
+
+export async function getPendingCheckout(orderId?: string, signal?: AbortSignal) {
+  const query = orderId ? `?orderId=${encodeURIComponent(orderId)}` : "";
+  const order = await apiFetch<ServerOrder | null>(`/orders/me/pending-checkout${query}`, { signal, cache: "no-store" });
+  return order ? toCheckoutOrder(order) : null;
+}
+
+export function cancelPendingCheckout(orderId: string) {
+  return apiFetch<ServerOrder>(`/orders/me/${encodeURIComponent(orderId)}/cancel`, { method: "PATCH" });
+}
+
+export type CassoReviewEvent = {
+  transactionId: string;
+  amount: string | number;
+  paymentCode: string | null;
+  orderId: string | null;
+  outcome: string;
+  receivedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+};
+
+export function getCassoReviewEvents(signal?: AbortSignal) {
+  return apiFetch<CassoReviewEvent[]>("/orders/admin/casso-events", { authScope: "admin", signal, cache: "no-store" });
+}
+
+export function reviewCassoEvent(id: string, note: string) {
+  return apiFetch<CassoReviewEvent>(`/orders/admin/casso-events/${encodeURIComponent(id)}/review`, {
+    method: "PATCH", authScope: "admin", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note }),
+  });
+}
+
+export function getCheckoutPaymentStatus(orderId: string, signal?: AbortSignal) {
+  return apiFetch<Pick<ServerOrder, "status" | "paymentStatus">>(
+    `/orders/me/${encodeURIComponent(orderId)}/payment-status`,
+    { signal, cache: "no-store" },
+  );
 }
 
 export function getRefundsFromOrders(orders: AdminOrder[]) {
@@ -271,8 +343,9 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
       productId: item.productId,
       name: item.productName,
       sku: item.sku,
-      quantity: item.quantity,
+      quantity: Number(item.quantity),
       price: Number(item.unitPrice),
+      unit: item.unit,
       image:
         item.product?.images?.find((image) => image.isPrimary)?.imageUrl ??
         item.product?.images?.[0]?.imageUrl ??
@@ -284,6 +357,7 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
     refundedAmount: Number(order.refundedAmount),
     paymentMethod: paymentMethodFromServer[order.paymentMethod],
     paymentMethodCode: order.paymentMethod,
+    legacyPaymentReviewRequired: order.legacyPaymentReviewRequired,
     paymentStatus: paymentStatusFromServer[order.paymentStatus],
     status: orderStatusFromServer[order.status],
     note: order.note ?? "",

@@ -1,23 +1,37 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  Prisma,
   RefundStatus,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
 import {
-  WarehouseReservationStatus,
-  type Prisma,
-} from '../generated/prisma/client';
+  createCassoPaymentCode,
+  createVietinBankQrUrl,
+  getCassoRecipient,
+  getConfiguredVietinBankRecipient,
+  isCassoLive,
+} from '../payments/casso.config';
 import { WarehouseService } from '../warehouse/warehouse.service';
+import {
+  assertAvailable,
+  assertLocalCheckout,
+  deductByStore,
+  lockOrderAndReservation,
+  lockProducts,
+  quantityByProduct,
+} from '../warehouse/local-inventory';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -52,6 +66,14 @@ const allowedOrderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
   RETURNED: [],
 };
 
+const fulfillmentStatuses: readonly OrderStatus[] = [
+  'PROCESSING',
+  'AWAITING_PICKUP',
+  'AWAITING_DELIVERY',
+  'SHIPPING',
+  'COMPLETED',
+];
+
 const allowedRefundTransitions: Record<RefundStatus, readonly RefundStatus[]> =
   {
     PENDING: [RefundStatus.APPROVED, RefundStatus.REJECTED],
@@ -60,6 +82,20 @@ const allowedRefundTransitions: Record<RefundStatus, readonly RefundStatus[]> =
     COMPLETED: [],
     REJECTED: [],
   };
+
+const checkoutInclude = {
+  ...orderInclude,
+  paymentTransactions: {
+    where: { provider: 'CASSO' as const },
+    select: {
+      providerRequestId: true,
+      expiresAt: true,
+      recipientAccount: true,
+      recipientName: true,
+    },
+    take: 1,
+  },
+} as const;
 
 type CheckoutCustomer = {
   id: number;
@@ -124,10 +160,74 @@ export class OrdersService {
   async createCheckoutOrder(
     input: CreateCheckoutOrderDto,
     customer?: CheckoutCustomer,
+    checkoutKey?: string,
+  ) {
+    if (input.paymentMethod === 'BANK_TRANSFER' && !isCassoLive()) {
+      throw new ServiceUnavailableException(
+        'Chuyển khoản tự động đang tạm khóa để kiểm tra Casso.',
+      );
+    }
+    const requested = [...combineItems(input.items)].sort(([a], [b]) => a - b);
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify({
+          items: requested,
+          customerName: input.customerName.trim(),
+          customerEmail:
+            customer?.email.toLowerCase() ??
+            input.customerEmail.trim().toLowerCase(),
+          customerPhone: input.customerPhone.trim(),
+          address: input.address.trim(),
+          note: input.note?.trim() || null,
+          paymentMethod: input.paymentMethod,
+          promotionCode: input.promotionCode?.trim().toUpperCase() || null,
+        }),
+      )
+      .digest('hex');
+    return this.prisma.$transaction(
+      async (tx) => {
+        if (customer && checkoutKey) {
+          await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${customer.id} FOR UPDATE`;
+          const previous = await tx.order.findUnique({
+            where: {
+              customerId_checkoutKey: { customerId: customer.id, checkoutKey },
+            },
+            include: checkoutInclude,
+          });
+          if (previous) {
+            if (previous.checkoutFingerprint !== fingerprint) {
+              throw new ConflictException(
+                'Idempotency-Key đã được sử dụng cho nội dung đơn khác.',
+              );
+            }
+            return checkoutResponse(previous);
+          }
+        }
+        assertLocalCheckout();
+        const order = await this.createCheckoutInTransaction(
+          tx,
+          input,
+          customer,
+          checkoutKey,
+          fingerprint,
+        );
+        return checkoutResponse(order);
+      },
+      { maxWait: 12_000, timeout: 15_000 },
+    );
+  }
+
+  private async createCheckoutInTransaction(
+    tx: Prisma.TransactionClient,
+    input: CreateCheckoutOrderDto,
+    customer: CheckoutCustomer | undefined,
+    checkoutKey: string | undefined,
+    checkoutFingerprint: string,
   ) {
     const requestedItems = combineItems(input.items);
     const productIds = [...requestedItems.keys()];
-    const products = await this.prisma.product.findMany({
+    await lockProducts(tx, productIds);
+    const products = await tx.product.findMany({
       where: {
         id: { in: productIds },
         status: 'ACTIVE',
@@ -140,6 +240,7 @@ export class OrdersService {
         'Giỏ hàng có sản phẩm không còn khả dụng để đặt hàng.',
       );
     }
+    await assertAvailable(tx, products, quantityByProduct(input.items));
 
     const productsById = new Map(
       products.map((product) => [product.id, product]),
@@ -173,6 +274,21 @@ export class OrdersService {
     const taxableSubtotal = subtotal - discount;
     const vat = Math.round(taxableSubtotal * 0.1);
     const total = taxableSubtotal + vat;
+    const recipient =
+      input.paymentMethod === 'BANK_TRANSFER' ? getCassoRecipient() : null;
+    if (
+      recipient &&
+      (!Number.isSafeInteger(total) || total <= 0 || total > 9_999_999_999_999)
+    ) {
+      throw new BadRequestException('Số tiền không hợp lệ để tạo mã VietQR.');
+    }
+    const paymentSettings =
+      input.paymentMethod === 'BANK_TRANSFER'
+        ? await tx.siteSetting.findUnique({
+            where: { id: 1 },
+            select: { paymentQrTimeoutSeconds: true },
+          })
+        : null;
     const status =
       input.paymentMethod === 'COD'
         ? OrderStatus.PENDING_CONFIRMATION
@@ -182,29 +298,21 @@ export class OrdersService {
       ? customer.email.trim().toLocaleLowerCase('en-US')
       : input.customerEmail.trim().toLocaleLowerCase('en-US');
 
-    const reservation = this.warehouse
-      ? await this.warehouse.reserve(
-          orderId,
-          items.map((item) => ({
-            sku: item.sku,
-            quantity: item.quantity,
-            unit: productsById.get(item.productId)?.unit,
-          })),
-        )
-      : null;
-    if (
-      reservation &&
-      reservation.status !== WarehouseReservationStatus.RESERVED
-    ) {
-      throw new BadRequestException(
-        reservation.errorMessage ?? 'Kho không thể giữ hàng cho đơn này.',
-      );
-    }
-
-    const order = await this.prisma.order.create({
+    const paymentExpiresAt =
+      input.paymentMethod === 'BANK_TRANSFER'
+        ? new Date(
+            Date.now() +
+              (paymentSettings?.paymentQrTimeoutSeconds ?? 300) * 1_000,
+          )
+        : null;
+    return tx.order.create({
       data: {
         id: orderId,
         ...(customer ? { customerId: customer.id } : {}),
+        ...(customer && checkoutKey
+          ? { checkoutKey, checkoutFingerprint }
+          : {}),
+        paymentExpiresAt,
         customerName: input.customerName.trim(),
         customerEmail,
         customerPhone: input.customerPhone.trim(),
@@ -217,6 +325,22 @@ export class OrdersService {
         total,
         paymentMethod: input.paymentMethod,
         status,
+        ...(recipient
+          ? {
+              paymentTransactions: {
+                create: {
+                  id: createId('PAY'),
+                  provider: 'CASSO',
+                  method: 'BANK_TRANSFER',
+                  providerRequestId: createCassoPaymentCode(),
+                  amount: total,
+                  expiresAt: paymentExpiresAt,
+                  recipientAccount: recipient.accountNumber,
+                  recipientName: recipient.accountName,
+                },
+              },
+            }
+          : {}),
         items: {
           create: items.map((item) => ({
             ...item,
@@ -230,25 +354,37 @@ export class OrdersService {
             note: 'Đơn hàng được tạo từ website.',
           },
         },
-        ...(reservation
-          ? {
-              warehouseReservation: {
-                create: {
-                  requestId: reservation.requestId,
-                  warehouseReservationId:
-                    reservation.warehouseReservationId ?? null,
-                  status: reservation.status,
-                  requestPayload: reservation.payload as Prisma.InputJsonValue,
-                  responsePayload: reservation.payload as Prisma.InputJsonValue,
-                  errorMessage: reservation.errorMessage ?? null,
-                  expiresAt: reservation.expiresAt ?? null,
-                },
-              },
-            }
-          : {}),
+        warehouseReservation: {
+          create: localReservation(orderId, paymentExpiresAt),
+        },
       },
-      include: orderInclude,
+      include: checkoutInclude,
     });
+  }
+
+  async findPendingCheckout(customerId: number, orderId?: string) {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        ...(orderId ? { id: orderId } : {}),
+        customerId,
+        status: 'PENDING_PAYMENT',
+        paymentStatus: 'PENDING',
+        legacyPaymentReviewRequired: false,
+        paymentExpiresAt: { gt: new Date() },
+        warehouseReservation: { status: 'RESERVED', source: 'LOCAL' },
+      },
+      include: checkoutInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return order ? checkoutResponse(order) : null;
+  }
+
+  async findCheckoutPaymentStatus(id: string, customerId: number) {
+    const order = await this.prisma.order.findUnique({
+      where: { id, customerId },
+      select: { status: true, paymentStatus: true },
+    });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
     return order;
   }
 
@@ -265,28 +401,10 @@ export class OrdersService {
   }
 
   async createOrderFromQuotation(input: QuotationOrderInput, actor: string) {
+    assertLocalCheckout();
     const orderId = createId('CMID');
-    const reservation = this.warehouse
-      ? await this.warehouse.reserve(
-          orderId,
-          input.items.map((item) => ({
-            sku: item.sku,
-            quantity: item.quantity,
-            unit: item.unit,
-          })),
-          `QUOTE-${input.quotationId}`,
-        )
-      : null;
-    if (
-      reservation &&
-      reservation.status !== WarehouseReservationStatus.RESERVED
-    ) {
-      throw new BadRequestException(
-        reservation.errorMessage ?? 'Kho không thể giữ hàng cho báo giá này.',
-      );
-    }
-
     return this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT "id" FROM "quotations" WHERE "id" = ${input.quotationId} FOR UPDATE`;
       const quotation = await transaction.quotation.findUnique({
         where: { id: input.quotationId },
         select: { id: true, status: true, validUntil: true, order: true },
@@ -309,6 +427,15 @@ export class OrdersService {
           'Báo giá chưa sẵn sàng để khách chấp nhận.',
         );
       }
+      const quantities = quantityByProduct(input.items);
+      const ids = [...quantities.keys()];
+      await lockProducts(transaction, ids);
+      const products = await transaction.product.findMany({
+        where: { id: { in: ids } },
+      });
+      if (products.length !== ids.length)
+        throw new ConflictException('Báo giá có sản phẩm không còn khả dụng.');
+      await assertAvailable(transaction, products, quantities);
 
       const order = await transaction.order.create({
         data: {
@@ -334,24 +461,7 @@ export class OrdersService {
               note: `Đơn được tạo từ báo giá ${input.quotationId}.`,
             },
           },
-          ...(reservation
-            ? {
-                warehouseReservation: {
-                  create: {
-                    requestId: reservation.requestId,
-                    warehouseReservationId:
-                      reservation.warehouseReservationId ?? null,
-                    status: reservation.status,
-                    requestPayload:
-                      reservation.payload as Prisma.InputJsonValue,
-                    responsePayload:
-                      reservation.payload as Prisma.InputJsonValue,
-                    errorMessage: reservation.errorMessage ?? null,
-                    expiresAt: reservation.expiresAt ?? null,
-                  },
-                },
-              }
-            : {}),
+          warehouseReservation: { create: localReservation(orderId, null) },
         },
         include: orderInclude,
       });
@@ -384,62 +494,240 @@ export class OrdersService {
   }
 
   async updateStatus(id: string, input: UpdateOrderStatusDto, actor: string) {
-    const order = await this.getOrder(id);
-    if (order.status === input.status) return order;
+    return this.prisma.$transaction(async (tx) => {
+      await lockOrderAndReservation(tx, id);
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { ...orderInclude, warehouseReservation: true },
+      });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (order.status === input.status) return order;
+      if (!allowedOrderTransitions[order.status].includes(input.status)) {
+        throw new BadRequestException(
+          `Không thể chuyển đơn từ ${order.status} sang ${input.status}.`,
+        );
+      }
+      if (input.status === 'CANCELLED') {
+        if (
+          order.paymentStatus === 'PAID' ||
+          order.paymentStatus === 'PARTIALLY_REFUNDED'
+        ) {
+          throw new ConflictException(
+            'Đơn đã thu tiền. Hãy đối soát và ghi nhận hoàn tiền thực tế trước khi hủy.',
+          );
+        }
+        if (order.warehouseReservation?.status === 'CONSUMED') {
+          throw new ConflictException(
+            'Đơn đã xuất kho. Cần xử lý trả hàng và nhập lại tồn thực tế.',
+          );
+        }
+        const note = input.note?.trim();
+        if (order.legacyPaymentReviewRequired && !note) {
+          throw new ConflictException(
+            'Cần ghi chú đối soát xác nhận chưa nhận tiền để đóng đơn cũ.',
+          );
+        }
+        return this.closeUnpaidOrder(
+          tx,
+          order,
+          'CANCELLED',
+          actor,
+          order.legacyPaymentReviewRequired
+            ? `Đã đối soát và xác nhận chưa nhận tiền. ${note}`
+            : note || 'Đơn hàng bị hủy.',
+        );
+      }
+      if (
+        fulfillmentStatuses.includes(input.status) &&
+        order.paymentMethod !== 'COD' &&
+        !['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)
+      ) {
+        throw new BadRequestException(
+          'Đơn không phải COD phải được thanh toán trước khi xử lý hoặc giao hàng.',
+        );
+      }
+      if (
+        order.warehouseReservation?.source === 'LOCAL' &&
+        input.status === 'AWAITING_DELIVERY'
+      ) {
+        if (order.warehouseReservation.status !== 'RESERVED') {
+          throw new ConflictException(
+            'Đơn chưa có giữ hàng hợp lệ để xuất kho.',
+          );
+        }
+        const quantities = quantityByProduct(order.items);
+        const ids = [...quantities.keys()];
+        await lockProducts(tx, ids);
+        const products = await tx.product.findMany({
+          where: { id: { in: ids } },
+        });
+        if (products.length !== ids.length)
+          throw new ConflictException(
+            'Dữ liệu sản phẩm xuất kho không còn đầy đủ.',
+          );
+        for (const product of products) {
+          const quantity = quantities.get(product.id)!;
+          const onHand = new Prisma.Decimal(product.stock ?? 0);
+          if (onHand.lt(quantity))
+            throw new ConflictException(
+              'Tồn thực tế không đủ. Hãy đối soát trước khi xuất.',
+            );
+          await tx.product.update({
+            where: { id: product.id },
+            data: {
+              stock: onHand.minus(quantity),
+              stockByStore: deductByStore(product.stockByStore, quantity),
+            },
+          });
+        }
+        await tx.warehouseReservation.update({
+          where: { orderId: id },
+          data: { status: 'CONSUMED' },
+        });
+      } else if (
+        order.warehouseReservation?.source !== 'LOCAL' &&
+        order.warehouseReservation &&
+        input.status === 'AWAITING_PICKUP'
+      ) {
+        await this.warehouse?.requestOutbound({
+          id,
+          items: order.items.map((item) => ({
+            sku: item.sku,
+            quantity: Number(item.quantity),
+            productName: item.productName,
+          })),
+        });
+      }
+      return tx.order.update({
+        where: { id },
+        data: {
+          status: input.status,
+          statusHistory: {
+            create: {
+              fromStatus: order.status,
+              toStatus: input.status,
+              actor,
+              note: input.note?.trim() || null,
+            },
+          },
+        },
+        include: orderInclude,
+      });
+    });
+  }
 
-    if (!allowedOrderTransitions[order.status].includes(input.status)) {
-      throw new BadRequestException(
-        `Không thể chuyển đơn từ ${order.status} sang ${input.status}.`,
+  async cancelPendingCheckout(id: string, customer: CheckoutCustomer) {
+    return this.prisma.$transaction(async (tx) => {
+      await lockOrderAndReservation(tx, id);
+      const order = await tx.order.findUnique({
+        where: { id, customerId: customer.id },
+      });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (order.status === 'CANCELLED') return order;
+      if (order.legacyPaymentReviewRequired) {
+        throw new ConflictException(
+          'Đơn cũ đang giữ hàng để CMID đối soát khoản chuyển tiền.',
+        );
+      }
+      if (
+        order.status !== 'PENDING_PAYMENT' ||
+        order.paymentStatus !== 'PENDING'
+      ) {
+        throw new ConflictException(
+          'Chỉ có thể hủy đơn chuyển khoản đang chờ thanh toán.',
+        );
+      }
+      return this.closeUnpaidOrder(
+        tx,
+        order,
+        'CANCELLED',
+        customer.email,
+        'Khách hủy đơn đang chờ thanh toán.',
       );
-    }
+    });
+  }
 
-    if (
-      new Set<OrderStatus>([
-        OrderStatus.PROCESSING,
-        OrderStatus.AWAITING_PICKUP,
-        OrderStatus.AWAITING_DELIVERY,
-        OrderStatus.SHIPPING,
-        OrderStatus.COMPLETED,
-      ]).has(input.status) &&
-      order.paymentStatus !== PaymentStatus.PAID &&
-      order.paymentMethod !== PaymentMethod.COD
-    ) {
-      throw new BadRequestException(
-        'Đơn không phải COD phải được thanh toán trước khi xử lý hoặc giao hàng.',
-      );
-    }
-
-    if (input.status === OrderStatus.CANCELLED && this.warehouse) {
-      await this.warehouse.releaseReservation(
-        order.id,
-        input.note?.trim() || 'Đơn hàng bị hủy.',
-      );
-    }
-    if (input.status === OrderStatus.AWAITING_PICKUP && this.warehouse) {
-      await this.warehouse.requestOutbound({
-        id: order.id,
-        items: order.items.map((item) => ({
-          sku: item.sku,
-          quantity: Number(item.quantity),
-          productName: item.productName,
-        })),
+  async expirePendingCheckouts() {
+    const now = new Date();
+    const due = await this.prisma.order.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        paymentStatus: 'PENDING',
+        legacyPaymentReviewRequired: false,
+        paymentExpiresAt: { lte: now },
+      },
+      select: { id: true },
+      orderBy: { paymentExpiresAt: 'asc' },
+      take: 50,
+    });
+    let count = 0;
+    for (const { id } of due) {
+      count += await this.prisma.$transaction(async (tx) => {
+        await lockOrderAndReservation(tx, id);
+        const order = await tx.order.findUnique({ where: { id } });
+        if (
+          !order ||
+          order.legacyPaymentReviewRequired ||
+          order.status !== 'PENDING_PAYMENT' ||
+          order.paymentStatus !== 'PENDING' ||
+          !order.paymentExpiresAt ||
+          order.paymentExpiresAt > now
+        )
+          return 0;
+        await this.closeUnpaidOrder(
+          tx,
+          order,
+          'PAYMENT_FAILED',
+          'SYSTEM',
+          'Đơn hết hạn thanh toán.',
+        );
+        return 1;
       });
     }
+    return count;
+  }
 
-    return this.prisma.order.update({
+  private async closeUnpaidOrder(
+    tx: Prisma.TransactionClient,
+    order: {
+      id: string;
+      status: OrderStatus;
+      paymentStatus: PaymentStatus;
+      paymentMethod: PaymentMethod;
+      legacyPaymentReviewRequired?: boolean;
+    },
+    status: 'CANCELLED' | 'PAYMENT_FAILED',
+    actor: string,
+    note: string,
+  ) {
+    await this.releaseLocalHold(tx, order.id);
+    await tx.paymentTransaction.updateMany({
+      where: { orderId: order.id, status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return tx.order.update({
       where: { id: order.id },
       data: {
-        status: input.status,
+        status,
+        ...(order.legacyPaymentReviewRequired
+          ? { legacyPaymentReviewRequired: false }
+          : {}),
+        ...(order.paymentMethod === 'BANK_TRANSFER' &&
+        order.paymentStatus === 'PENDING'
+          ? { paymentStatus: 'FAILED' as const }
+          : {}),
         statusHistory: {
-          create: {
-            fromStatus: order.status,
-            toStatus: input.status,
-            actor,
-            note: input.note?.trim() || null,
-          },
+          create: { fromStatus: order.status, toStatus: status, actor, note },
         },
       },
       include: orderInclude,
+    });
+  }
+
+  private releaseLocalHold(tx: Prisma.TransactionClient, orderId: string) {
+    return tx.warehouseReservation.updateMany({
+      where: { orderId, source: 'LOCAL', status: 'RESERVED' },
+      data: { status: 'RELEASED' },
     });
   }
 
@@ -448,107 +736,154 @@ export class OrdersService {
     status: 'PAID' | 'FAILED',
     actor: string,
   ) {
-    const order = await this.getOrder(id);
-    if (
-      order.paymentStatus === PaymentStatus.REFUNDED ||
-      order.paymentStatus === PaymentStatus.PARTIALLY_REFUNDED
-    ) {
-      throw new BadRequestException(
-        'Không thể thay đổi trực tiếp một đơn đã phát sinh hoàn tiền.',
-      );
-    }
+    return this.prisma.$transaction(async (tx) => {
+      await lockOrderAndReservation(tx, id);
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { ...orderInclude, warehouseReservation: true },
+      });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (order.legacyPaymentReviewRequired) {
+        throw new ConflictException(
+          'Đơn cũ đang chờ đối soát. Dùng thao tác đóng đơn sau khi xác nhận chưa nhận tiền.',
+        );
+      }
+      if (
+        ['CANCELLED', 'RETURNED'].includes(order.status) ||
+        ['REFUNDED', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)
+      ) {
+        throw new BadRequestException(
+          'Không thể thay đổi thanh toán của đơn đã hủy hoặc đã trả hàng, hoặc đã hoàn tiền.',
+        );
+      }
+      if (order.paymentStatus === status) return order;
+      if (status === 'FAILED') {
+        if (
+          order.status !== 'PENDING_PAYMENT' ||
+          order.paymentStatus !== 'PENDING'
+        ) {
+          throw new BadRequestException(
+            'Chỉ có thể đánh dấu thất bại khi đơn đang chờ thanh toán.',
+          );
+        }
+        return this.closeUnpaidOrder(
+          tx,
+          order,
+          'PAYMENT_FAILED',
+          actor,
+          'Thanh toán được xác nhận thất bại.',
+        );
+      }
+      if (
+        order.paymentMethod === 'BANK_TRANSFER' &&
+        (order.status !== 'PENDING_PAYMENT' ||
+          order.warehouseReservation?.status !== 'RESERVED' ||
+          (!!order.paymentExpiresAt && order.paymentExpiresAt <= new Date()))
+      ) {
+        throw new ConflictException(
+          'Đơn không còn giữ hàng hợp lệ. Hãy đối soát khoản tiền ngoài đơn.',
+        );
+      }
 
-    const nextPaymentStatus =
-      status === 'PAID' ? PaymentStatus.PAID : PaymentStatus.FAILED;
-    if (order.paymentStatus === nextPaymentStatus) return order;
-
-    if (
-      order.status === OrderStatus.CANCELLED ||
-      order.status === OrderStatus.RETURNED
-    ) {
-      throw new BadRequestException(
-        'Không thể thay đổi thanh toán của đơn đã hủy hoặc đã trả hàng.',
-      );
-    }
-
-    if (status === 'FAILED' && order.status !== OrderStatus.PENDING_PAYMENT) {
-      throw new BadRequestException(
-        'Chỉ có thể đánh dấu thất bại khi đơn đang chờ thanh toán.',
-      );
-    }
-
-    const nextOrderStatus =
-      status === 'PAID' &&
-      new Set<OrderStatus>([
-        OrderStatus.PENDING_PAYMENT,
-        OrderStatus.PAYMENT_FAILED,
-      ]).has(order.status)
-        ? OrderStatus.PENDING_CONFIRMATION
-        : status === 'FAILED'
-          ? OrderStatus.PAYMENT_FAILED
+      // A manual receipt is distinct from a confirmed Casso bank transaction.
+      await tx.paymentTransaction.updateMany({
+        where: { orderId: id, provider: 'CASSO', status: 'PENDING' },
+        data: {
+          status: 'FAILED',
+          providerResponse: 'CLOSED_BY_MANUAL_CONFIRMATION',
+        },
+      });
+      await tx.paymentTransaction.create({
+        data: {
+          id: createId('PAY'),
+          orderId: id,
+          provider: 'MANUAL',
+          method: order.paymentMethod,
+          providerRequestId: `MANUAL-PAY-${id}`,
+          amount: order.total,
+          status: 'PAID',
+        },
+      });
+      await tx.warehouseReservation.updateMany({
+        where: { orderId: id, source: 'LOCAL', status: 'RESERVED' },
+        data: { expiresAt: null },
+      });
+      const next =
+        order.status === 'PENDING_PAYMENT'
+          ? OrderStatus.PENDING_CONFIRMATION
           : order.status;
-
-    return this.prisma.order.update({
-      where: { id: order.id },
-      data: {
-        paymentStatus: nextPaymentStatus,
-        status: nextOrderStatus,
-        ...(nextOrderStatus !== order.status
-          ? {
-              statusHistory: {
-                create: {
-                  fromStatus: order.status,
-                  toStatus: nextOrderStatus,
-                  actor,
-                  note: `Thanh toán được cập nhật thành ${nextPaymentStatus}.`,
-                },
-              },
-            }
-          : {}),
-      },
-      include: orderInclude,
+      return tx.order.update({
+        where: { id },
+        data: {
+          paymentStatus: 'PAID',
+          status: next,
+          statusHistory: {
+            create: {
+              fromStatus: order.status,
+              toStatus: next,
+              actor,
+              note: 'Thanh toán được cập nhật thành PAID.',
+            },
+          },
+        },
+        include: orderInclude,
+      });
     });
   }
 
   async createRefund(id: string, input: CreateRefundDto, actor: string) {
-    const order = await this.getOrder(id);
-    if (
-      order.paymentStatus !== PaymentStatus.PAID &&
-      order.paymentStatus !== PaymentStatus.PARTIALLY_REFUNDED
-    ) {
-      throw new BadRequestException(
-        'Chỉ có thể hoàn tiền cho đơn đã thanh toán.',
+    const orderId = id.trim();
+    await this.prisma.$transaction(async (tx) => {
+      await lockOrderAndReservation(tx, orderId);
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: { refunds: true },
+      });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (
+        order.paymentStatus !== 'PAID' &&
+        order.paymentStatus !== 'PARTIALLY_REFUNDED'
+      ) {
+        throw new BadRequestException(
+          'Chỉ có thể hoàn tiền cho đơn đã thanh toán.',
+        );
+      }
+      const reservedAmount = order.refunds
+        .filter((refund) => refund.status !== 'REJECTED')
+        .reduce(
+          (sum, refund) => sum.plus(refund.amount),
+          new Prisma.Decimal(0),
+        );
+      const remainingAmount = new Prisma.Decimal(order.total).minus(
+        reservedAmount,
       );
-    }
-
-    const reservedAmount = order.refunds
-      .filter((refund) => refund.status !== RefundStatus.REJECTED)
-      .reduce((sum, refund) => sum + Math.round(Number(refund.amount)), 0);
-    const remainingAmount = Math.round(Number(order.total)) - reservedAmount;
-    if (input.amount > remainingAmount) {
-      throw new BadRequestException(
-        `Số tiền hoàn vượt quá số dư ${remainingAmount.toLocaleString('vi-VN')}đ.`,
-      );
-    }
-
-    const refundId = createId('REF');
-    const requestId = createId('MANUAL-REF');
-    await this.prisma.refund.create({
-      data: {
-        id: refundId,
-        orderId: order.id,
-        amount: input.amount,
-        reason: input.reason.trim(),
-        provider: 'MANUAL',
-        providerRequestId: requestId,
-        status: RefundStatus.PENDING,
-        requestedBy: actor,
-      },
+      if (remainingAmount.lt(input.amount)) {
+        throw new BadRequestException(
+          `Số tiền hoàn vượt quá số dư ${remainingAmount.toNumber().toLocaleString('vi-VN')}đ.`,
+        );
+      }
+      await tx.refund.create({
+        data: {
+          id: createId('REF'),
+          orderId,
+          amount: input.amount,
+          reason: input.reason.trim(),
+          provider: 'MANUAL',
+          providerRequestId: createId('MANUAL-REF'),
+          status: 'PENDING',
+          requestedBy: actor,
+        },
+      });
     });
-    return this.getOrder(order.id);
+    return this.getOrder(orderId);
   }
 
-  async updateRefundStatus(id: string, status: RefundStatus, actor: string) {
+  async updateRefundStatus(
+    id: string,
+    status: RefundStatus,
+    actor: string,
+    proof?: string,
+  ) {
     const refund = await this.prisma.refund.findUnique({
       where: { id },
       include: { order: true },
@@ -564,10 +899,14 @@ export class OrdersService {
     }
 
     if (status === RefundStatus.COMPLETED) {
-      await this.completeRefund(refund.id, actor);
+      if (!proof?.trim())
+        throw new BadRequestException(
+          'Cần mã chứng từ hoàn tiền đã thực hiện.',
+        );
+      await this.completeRefund(refund.id, refund.orderId, actor, proof.trim());
     } else {
-      await this.prisma.refund.update({
-        where: { id: refund.id },
+      const updated = await this.prisma.refund.updateMany({
+        where: { id: refund.id, status: refund.status },
         data: {
           status,
           processedBy: actor,
@@ -576,12 +915,22 @@ export class OrdersService {
             : {}),
         },
       });
+      if (!updated.count)
+        throw new ConflictException(
+          'Yêu cầu hoàn tiền vừa thay đổi trạng thái.',
+        );
     }
     return this.getOrder(refund.orderId);
   }
 
-  private async completeRefund(refundId: string, actor: string) {
+  private async completeRefund(
+    refundId: string,
+    orderId: string,
+    actor: string,
+    proof: string,
+  ) {
     await this.prisma.$transaction(async (transaction) => {
+      await lockOrderAndReservation(transaction, orderId);
       const refund = await transaction.refund.findUnique({
         where: { id: refundId },
         include: { order: true },
@@ -590,6 +939,15 @@ export class OrdersService {
         throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền.');
       }
       if (refund.status === RefundStatus.COMPLETED) return;
+      if (
+        !allowedRefundTransitions[refund.status].includes(
+          RefundStatus.COMPLETED,
+        )
+      ) {
+        throw new ConflictException(
+          'Yêu cầu hoàn tiền vừa thay đổi trạng thái.',
+        );
+      }
 
       const nextRefundedAmount =
         Math.round(Number(refund.order.refundedAmount)) +
@@ -603,17 +961,31 @@ export class OrdersService {
 
       const isFullRefund = nextRefundedAmount === total;
       const nextOrderStatus = isFullRefund
-        ? getStatusAfterFullRefund(refund.order.status)
+        ? (
+            await transaction.warehouseReservation.findUnique({
+              where: { orderId },
+            })
+          )?.status === 'CONSUMED'
+          ? OrderStatus.RETURNED
+          : getStatusAfterFullRefund(refund.order.status)
         : refund.order.status;
+      if (isFullRefund && nextOrderStatus === 'CANCELLED') {
+        await this.releaseLocalHold(transaction, orderId);
+      }
 
-      await transaction.refund.update({
-        where: { id: refund.id },
+      const updated = await transaction.refund.updateMany({
+        where: { id: refund.id, status: refund.status },
         data: {
           status: RefundStatus.COMPLETED,
+          providerRefundId: proof,
           processedBy: actor,
           processedAt: new Date(),
         },
       });
+      if (!updated.count)
+        throw new ConflictException(
+          'Yêu cầu hoàn tiền vừa thay đổi trạng thái.',
+        );
       await transaction.order.update({
         where: { id: refund.orderId },
         data: {
@@ -635,6 +1007,10 @@ export class OrdersService {
               }
             : {}),
         },
+      });
+      await transaction.paymentTransaction.updateMany({
+        where: { orderId, status: { in: ['PAID', 'PARTIALLY_REFUNDED'] } },
+        data: { status: isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED' },
       });
     });
   }
@@ -667,6 +1043,58 @@ function combineItems(items: CreateCheckoutOrderDto['items']) {
 
 function createId(prefix: string) {
   return `${prefix}-${randomUUID().replace(/-/g, '')}`;
+}
+
+function localReservation(orderId: string, expiresAt: Date | null) {
+  return {
+    requestId: `LOCAL-${orderId}`,
+    status: 'RESERVED' as const,
+    source: 'LOCAL' as const,
+    requestPayload: { mode: 'local' },
+    expiresAt,
+  };
+}
+
+function checkoutResponse(
+  order: Prisma.OrderGetPayload<{ include: typeof checkoutInclude }>,
+) {
+  const {
+    checkoutKey: _key,
+    checkoutFingerprint: _fingerprint,
+    paymentTransactions,
+    ...publicOrder
+  } = order;
+  const payment = paymentTransactions?.[0];
+  if (
+    order.status !== 'PENDING_PAYMENT' ||
+    order.paymentMethod !== 'BANK_TRANSFER' ||
+    (payment && (!payment.recipientAccount || !payment.expiresAt))
+  ) {
+    return publicOrder;
+  }
+  const recipient = payment?.recipientAccount
+    ? {
+        accountNumber: payment.recipientAccount,
+        accountName: payment.recipientName ?? 'VietinBank',
+        bankName: 'VietinBank',
+      }
+    : getConfiguredVietinBankRecipient();
+  const expiresAt = payment?.expiresAt ?? order.paymentExpiresAt;
+  if (!recipient || !expiresAt) return publicOrder;
+
+  // VietQR removed the hyphen from the old 25-character reference.
+  const code =
+    payment?.providerRequestId ?? order.id.slice(0, 25).replace('-', '');
+  return {
+    ...publicOrder,
+    bankPayment: {
+      code,
+      expiresAt,
+      ...recipient,
+      qrImageUrl: createVietinBankQrUrl(recipient, Number(order.total), code),
+      requiresManualReview: !payment || !isCassoLive(),
+    },
+  };
 }
 
 function getStatusAfterFullRefund(status: OrderStatus): OrderStatus {

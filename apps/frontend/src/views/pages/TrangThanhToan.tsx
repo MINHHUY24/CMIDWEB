@@ -4,7 +4,7 @@
 import { BankIcon, CaretDownIcon, CheckIcon, CheckCircleIcon, MagnifyingGlassIcon, TruckIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { DonHangTomTat } from '../components/cart/DonHangTomTat'
 import { KhungXuong } from '../components/common/KhungXuong'
 import { TrangThaiPhienDangNhap } from '../components/common/TrangThaiPhienDangNhap'
@@ -12,23 +12,16 @@ import { PaymentQrDialog } from '../components/payment/PaymentQrDialog'
 import { useCart } from '../../controllers/state/GioHangContext'
 import { useLanguage } from '../../controllers/state/NgonNguContext'
 import { useUser } from '../../controllers/state/NguoiDungContext'
-import { useSiteSettings } from '../../controllers/state/useThongTinWebsite'
-import { createCheckoutOrder } from '../../services/order.service'
+import { ApiError } from '../../services/api'
+import { cancelPendingCheckout, createCheckoutOrder, getCheckoutPaymentStatus, getPendingCheckout, type CheckoutOrder } from '../../services/order.service'
+import { checkoutAttemptKey, finishCheckoutAttempt } from './checkout-attempt'
+import { availableUnits } from '../../models/product-availability'
 import { formatCurrency } from '../utils/formatCurrency'
 import { getPaymentErrorMessage } from './TrangThanhToan.helpers'
 
 type PaymentMethod = 'bank' | 'cod'
 
-type PendingPayment = {
-  amount: number
-  orderCode: string
-}
-
-const paymentRecipientName = import.meta.env.VITE_PAYMENT_RECIPIENT_NAME?.trim() || ''
-const vnpayBankId = import.meta.env.VITE_VNPAY_BANK_ID?.trim() || 'TCB'
-const vnpayBankName = import.meta.env.VITE_VNPAY_BANK_NAME?.trim() || 'Techcombank'
-const vnpayAccountNumber = import.meta.env.VITE_VNPAY_ACCOUNT_NUMBER?.trim() || ''
-const vnpayQrImageUrl = import.meta.env.VITE_VNPAY_QR_IMAGE_URL?.trim()
+type PendingPayment = CheckoutOrder & { deadline: number; ownerId: string }
 
 type CheckoutDropdownOption = {
   value: string
@@ -97,31 +90,28 @@ function toAdministrativeOption(unit: { name: string }): CheckoutDropdownOption 
   }
 }
 
-function createVietQrQuickLink(amount: number, orderCode: string) {
-  const accountNumber = vnpayAccountNumber.replaceAll(/\s/g, '')
-  if (!accountNumber || !vnpayBankId || !paymentRecipientName) return undefined
-  const parameters = new URLSearchParams({
-    amount: String(amount),
-    addInfo: orderCode.slice(0, 25),
-    accountName: paymentRecipientName,
-  })
-
-  return `https://img.vietqr.io/image/${encodeURIComponent(vnpayBankId)}-${encodeURIComponent(accountNumber)}-compact2.png?${parameters.toString()}`
-}
-
 export function TrangThanhToanPage() {
-  const { clearCart, items } = useCart()
+  const { clearCart, items, refreshAvailability } = useCart()
   const { content, language } = useLanguage()
   const { user, profile, isAuthLoading, updateProfile } = useUser()
-  const { settings } = useSiteSettings()
+  const [searchParams] = useSearchParams()
+  const requestedOrder = searchParams.get('order') || undefined
+  const customerId = user?.id
+  const resumeKey = customerId && `${customerId}:${requestedOrder ?? ''}`
+  const [resumedKey, setResumedKey] = useState<string>()
+  const [resumeFailed, setResumeFailed] = useState(false)
+  const submission = useRef(false)
+  const cartRef = useRef(items)
   const { checkout, common } = content
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('bank')
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [isPaymentConfirmed, setIsPaymentConfirmed] = useState(false)
   const [isPaymentStarting, setIsPaymentStarting] = useState(false)
   const [paymentError, setPaymentError] = useState('')
   const [paymentNotice, setPaymentNotice] = useState('')
-  const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(null)
-  const paymentTimeoutSeconds = Math.max(30, Math.round(settings.paymentQrTimeoutSeconds || 300))
+  const [activePayment, setPendingPayment] = useState<PendingPayment | null>(null)
+  const pendingPayment = activePayment?.ownerId === customerId ? activePayment : null
+  const [isQrDismissed, setIsQrDismissed] = useState(false)
   const [paymentCountdown, setPaymentCountdown] = useState(0)
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false)
   const [administrativeData, setAdministrativeData] = useState<AdministrativeData | null>(null)
@@ -142,6 +132,31 @@ export function TrangThanhToanPage() {
   const hasEditedDeliveryLocationRef = useRef(false)
   const [locationError, setLocationError] = useState('')
   const siteToastRoot = typeof document !== 'undefined' ? document.getElementById('site-toast-root') : null
+
+  useEffect(() => { cartRef.current = items }, [items])
+
+  useEffect(() => {
+    if (!resumeKey || !customerId) return
+    const controller = new AbortController()
+    void getPendingCheckout(requestedOrder, controller.signal)
+      .then(order => {
+        if (controller.signal.aborted) return
+        setResumeFailed(false)
+        if (!order) {
+          setPendingPayment(null)
+          return
+        }
+        const deadline = Date.parse(order.paymentExpiresAt ?? order.bankPayment?.expiresAt ?? '')
+        if (!Number.isFinite(deadline)) return
+        setIsQrDismissed(false)
+        setPendingPayment({ ...order, deadline, ownerId: customerId })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResumeFailed(true)
+      })
+      .finally(() => { if (!controller.signal.aborted) setResumedKey(resumeKey) })
+    return () => controller.abort()
+  }, [customerId, requestedOrder, resumeKey])
 
   useEffect(() => {
     let isCurrent = true
@@ -222,27 +237,41 @@ export function TrangThanhToanPage() {
     return () => window.clearTimeout(noticeTimer)
   }, [paymentNotice])
 
-  const cancelPendingPayment = useCallback(() => {
-    if (!pendingPayment) return
+  const dismissPaymentQr = useCallback(() => {
+    setIsQrDismissed(true)
+  }, [])
 
-    setPendingPayment(null)
-    setPaymentCountdown(0)
-    setPaymentNotice(checkout.paymentCancelled)
-  }, [checkout.paymentCancelled, pendingPayment])
+  async function cancelHeldOrder() {
+    if (!pendingPayment || submission.current) return
+    submission.current = true
+    setIsPaymentStarting(true)
+    setPaymentError('')
+    try {
+      await cancelPendingCheckout(pendingPayment.id)
+      if (customerId) finishCheckoutAttempt(customerId)
+      setPendingPayment(null)
+      setPaymentNotice(language === 'vi' ? 'Đã hủy đơn và giải phóng giữ hàng.' : 'The order and its hold were cancelled.')
+      await refreshAvailability?.()
+    } catch (error) {
+      setPaymentError(getPaymentErrorMessage(error))
+    } finally {
+      submission.current = false
+      setIsPaymentStarting(false)
+    }
+  }
 
   useEffect(() => {
     if (!pendingPayment) {
       return undefined
     }
 
-    const deadline = Date.now() + paymentTimeoutSeconds * 1_000
+    const { deadline } = pendingPayment
     const updateCountdown = () => {
       const nextCountdown = Math.max(0, Math.ceil((deadline - Date.now()) / 1_000))
       setPaymentCountdown(nextCountdown)
 
       if (nextCountdown === 0) {
         window.clearInterval(countdownTimer)
-        setPendingPayment(null)
         setPaymentNotice(checkout.paymentQrExpired)
       }
     }
@@ -251,7 +280,47 @@ export function TrangThanhToanPage() {
     updateCountdown()
 
     return () => window.clearInterval(countdownTimer)
-  }, [checkout.paymentQrExpired, paymentTimeoutSeconds, pendingPayment])
+  }, [checkout.paymentQrExpired, pendingPayment])
+
+  const trackedOrderCode = pendingPayment?.id
+  useEffect(() => {
+    if (!trackedOrderCode || !customerId || !pendingPayment) return
+
+    const controller = new AbortController()
+    let timer: number | undefined
+    const poll = async () => {
+      try {
+        const result = await getCheckoutPaymentStatus(trackedOrderCode, controller.signal)
+        if (controller.signal.aborted) return
+        if (result.status === 'CANCELLED' || result.paymentStatus === 'FAILED') {
+          setPendingPayment(null)
+          setPaymentNotice(checkout.paymentNoLongerPayable)
+          finishCheckoutAttempt(customerId)
+          void refreshAvailability?.()
+          return
+        }
+        if (result.paymentStatus === 'PAID') {
+          setPendingPayment(null)
+          setPaymentNotice('')
+          setIsPaymentConfirmed(true)
+          setIsSubmitted(true)
+          const currentItems = cartRef.current
+          if (currentItems.length === pendingPayment.items.length &&
+              currentItems.every(item => pendingPayment.items.some(line => line.productId === item.product.id && line.quantity === item.quantity))) clearCart()
+          finishCheckoutAttempt(customerId)
+          return
+        }
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(() => void poll(), 3_000)
+    }
+    void poll()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [checkout.paymentNoLongerPayable, clearCart, customerId, pendingPayment, refreshAvailability, trackedOrderCode])
 
   const provinceOptions = useMemo(
     () => administrativeData?.provinces.map(toAdministrativeOption).sort((left, right) => compareAdministrativeLabels(left.label, right.label)) ?? [],
@@ -323,12 +392,16 @@ export function TrangThanhToanPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isAuthLoading) {
+    if (isAuthLoading || submission.current || pendingPayment || (resumeKey && resumedKey !== resumeKey) || resumeFailed) {
       return
     }
 
     if (!user) {
       setIsLoginDialogOpen(true)
+      return
+    }
+    if (items.some(item => item.quantity > availableUnits(item.product))) {
+      setPaymentError(language === 'vi' ? 'Giỏ hàng vượt số lượng khả dụng. Vui lòng cập nhật giỏ hàng.' : 'Adjust your cart to the available quantities.')
       return
     }
 
@@ -383,39 +456,52 @@ export function TrangThanhToanPage() {
     }
 
     if (submittedPaymentMethod === 'cod') {
+      submission.current = true
       setIsPaymentStarting(true)
       try {
-        await createCheckoutOrder({
+        const orderInput = {
           ...checkoutOrderInput,
-          paymentMethod: 'COD',
-        })
+          paymentMethod: 'COD' as const,
+        }
+        await createCheckoutOrder(orderInput, await checkoutAttemptKey(user.id, orderInput))
+        finishCheckoutAttempt(user.id)
         await Promise.resolve(updateProfile(nextProfile))
         setIsSubmitted(true)
         clearCart()
       } catch (error) {
         setPaymentError(getPaymentErrorMessage(error))
+        if (error instanceof ApiError && error.status === 409) void refreshAvailability?.()
       } finally {
+        submission.current = false
         setIsPaymentStarting(false)
       }
       return
     }
 
     if (submittedPaymentMethod === 'bank') {
+      submission.current = true
       setIsPaymentStarting(true)
       try {
-        const order = await createCheckoutOrder({
+        const orderInput = {
           ...checkoutOrderInput,
-          paymentMethod: 'BANK_TRANSFER',
-        })
+          paymentMethod: 'BANK_TRANSFER' as const,
+        }
+        const order = await createCheckoutOrder(orderInput, await checkoutAttemptKey(user.id, orderInput))
+        const deadline = Date.parse(order.paymentExpiresAt ?? order.bankPayment?.expiresAt ?? '')
+        if (!Number.isFinite(deadline) || deadline <= Date.now()) {
+          finishCheckoutAttempt(user.id)
+          setPaymentError(checkout.paymentNoLongerPayable)
+          return
+        }
+        setPaymentCountdown(Math.max(0, Math.ceil((deadline - Date.now()) / 1_000)))
+        setIsQrDismissed(false)
+        setPendingPayment({ ...order, deadline, ownerId: user.id })
         await Promise.resolve(updateProfile(nextProfile))
-        setPaymentCountdown(paymentTimeoutSeconds)
-        setPendingPayment({
-          amount: order.total,
-          orderCode: order.id,
-        })
       } catch (error) {
         setPaymentError(getPaymentErrorMessage(error))
+        if (error instanceof ApiError && error.status === 409) void refreshAvailability?.()
       } finally {
+        submission.current = false
         setIsPaymentStarting(false)
       }
       return
@@ -428,6 +514,8 @@ export function TrangThanhToanPage() {
     return <TrangThaiPhienDangNhap message={content.auth.restoringSession} variant="account" />
   }
 
+  const bankPayment = pendingPayment?.bankPayment
+
   return (
     <main className="commerce-page checkout-page">
       <div className="commerce-shell">
@@ -439,17 +527,20 @@ export function TrangThanhToanPage() {
           <span>{checkout.title}</span>
         </nav>
         <h1>{checkout.title}</h1>
+        {resumeFailed ? (
+          <p role="alert">{language === 'vi' ? 'Chưa kiểm tra được đơn đang giữ. Vui lòng tải lại trang.' : 'We could not check your pending order. Reload the page to retry.'}</p>
+        ) : null}
 
         {isSubmitted ? (
           <section className="checkout-success" aria-live="polite">
             <CheckCircleIcon size={48} weight="thin" aria-hidden="true" />
-            <h2>{checkout.successTitle}</h2>
+            <h2>{isPaymentConfirmed ? checkout.paymentConfirmed : checkout.successTitle}</h2>
             <p>{checkout.successDescription}</p>
             <Link className="button button--gold" to="/products">
               {checkout.continueShopping}
             </Link>
           </section>
-        ) : items.length === 0 ? (
+        ) : items.length === 0 && !pendingPayment ? (
           <section className="commerce-empty">
             <h2>{checkout.noItemsTitle}</h2>
             <p>{checkout.noItemsDescription}</p>
@@ -616,7 +707,7 @@ export function TrangThanhToanPage() {
                     </span>
                   </label>
                 </div>
-                {paymentError ? (
+                {paymentError && !pendingPayment ? (
                   <p className="checkout-form__payment-error" role="alert">
                     {paymentError}
                   </p>
@@ -640,7 +731,17 @@ export function TrangThanhToanPage() {
               formId="checkout-form"
               onAction={user ? undefined : () => setIsLoginDialogOpen(true)}
               showProducts
-              disabled={isPaymentStarting || isAuthLoading}
+              disabled={isPaymentStarting || isAuthLoading || !!pendingPayment || resumeFailed ||
+                (!!resumeKey && resumedKey !== resumeKey) || items.some(item => item.quantity > availableUnits(item.product))}
+              pendingPayment={pendingPayment ? {
+                order: pendingPayment,
+                remainingSeconds: paymentCountdown,
+                isCancelling: isPaymentStarting,
+                error: paymentError,
+                focusReopen: isQrDismissed,
+                onReopen: () => setIsQrDismissed(false),
+                onCancel: () => void cancelHeldOrder(),
+              } : undefined}
             />
           </div>
         )}
@@ -669,27 +770,29 @@ export function TrangThanhToanPage() {
         </div>
       ) : null}
 
-      {pendingPayment ? (
+      {pendingPayment && !isQrDismissed && paymentCountdown > 0 ? (
         <PaymentQrDialog
-          method="bank"
-          amount={formatCurrency(pendingPayment.amount, language)}
-          orderCode={pendingPayment.orderCode}
-          recipientName={paymentRecipientName}
-          recipientDetail={`${vnpayBankName} • ${vnpayAccountNumber}`}
-          qrImageUrl={vnpayQrImageUrl || createVietQrQuickLink(pendingPayment.amount, pendingPayment.orderCode)}
+          amount={formatCurrency(pendingPayment.total, language)}
+          orderCode={bankPayment?.code ?? pendingPayment.id}
+          recipientName={bankPayment?.accountName}
+          recipientDetail={bankPayment && `${bankPayment.bankName} • ${bankPayment.accountNumber}`}
+          qrImageUrl={bankPayment?.qrImageUrl}
           labels={{
-            title: checkout.vnpayQrTitle,
+            title: checkout.vietQrTitle,
             amount: checkout.paymentQrAmount,
-            orderCode: checkout.paymentQrOrderCode,
+            orderCode: bankPayment ? checkout.paymentTransferCode : checkout.paymentQrOrderCode,
             recipient: checkout.paymentQrRecipient,
             waiting: checkout.paymentQrWaiting,
-            waitingDescription: checkout.paymentQrWaitingDescription,
+            waitingDescription: bankPayment && (bankPayment.requiresManualReview
+              ? checkout.paymentManualReviewDescription
+              : checkout.paymentKeepTransferCode),
+            qrUnavailable: checkout.paymentQrUnavailable,
             timeRemaining: checkout.paymentQrTimeRemaining,
-            cancel: checkout.paymentQrCancel,
+            cancel: checkout.paymentQrClose,
             close: checkout.paymentQrClose,
           }}
           remainingSeconds={paymentCountdown}
-          onCancel={cancelPendingPayment}
+          onCancel={dismissPaymentQr}
         />
       ) : null}
       {paymentNotice && siteToastRoot
@@ -700,6 +803,7 @@ export function TrangThanhToanPage() {
               </span>
               <div className="checkout-payment-toast__content">
                 <strong>{checkout.paymentNoticeTitle}</strong>
+                <p>{paymentNotice}</p>
               </div>
               <button type="button" aria-label={content.cart.closeNotification} onClick={() => setPaymentNotice('')}>
                 <XIcon size={22} weight="bold" aria-hidden="true" />

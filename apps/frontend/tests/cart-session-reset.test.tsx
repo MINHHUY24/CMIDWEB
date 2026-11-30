@@ -46,6 +46,8 @@ const product: Product = {
   slug: 'san-pham-thu-nghiem',
   description: null,
   price: '100000',
+  stock: 10,
+  availableStock: 10,
   unit: 'cái',
   saleType: 'DIRECT_ORDER',
   status: 'ACTIVE',
@@ -81,6 +83,12 @@ function CartControls({
       <output aria-label="Số lượng giỏ hàng">{itemCount}</output>
       <button type="button" onClick={() => addItem(product, 2)}>
         Thêm giỏ guest
+      </button>
+      <button type="button" onClick={() => addItem({ ...product, availableStock: 0 }, 1)}>
+        Thêm sản phẩm đã hết hàng
+      </button>
+      <button type="button" onClick={() => addItem({ ...product, availableStock: 1 }, 4)}>
+        Thêm sản phẩm chỉ còn một
       </button>
       <button
         type="button"
@@ -138,6 +146,15 @@ afterEach(() => {
 })
 
 describe('cart session ownership', () => {
+  it('honors available inventory even when the physical count is larger', async () => {
+    render(<SessionHarness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm sản phẩm đã hết hàng' }))
+    expect(screen.getByLabelText('Số lượng giỏ hàng').textContent).toBe('0')
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm sản phẩm chỉ còn một' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm sản phẩm chỉ còn một' }))
+    await waitFor(() => { expect(readQuantity(GUEST_CART_STORAGE_KEY)).toBe(1) })
+  })
+
   it('starts a new guest with an empty cart and removes the legacy shared cart', async () => {
     window.localStorage.setItem(
       LEGACY_CART_STORAGE_KEY,

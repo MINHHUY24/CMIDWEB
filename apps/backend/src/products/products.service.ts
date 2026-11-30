@@ -4,69 +4,112 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus, Prisma } from '../generated/prisma/client';
+import { OrderStatus, Prisma, ProductStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveProductDto } from './dto/save-product.dto';
+import {
+  heldByProduct,
+  lockProducts,
+  withStockAvailability,
+} from '../warehouse/local-inventory';
 
 const productRemovalOrderStatuses = new Set<OrderStatus>([
   OrderStatus.CANCELLED,
   OrderStatus.RETURNED,
 ]);
+// These deployment test products may still be referenced by order and quote history.
+const deploymentTestSkus = [
+  'expiry',
+  'last',
+  'zero',
+  'retry',
+  'mixed',
+  'edit',
+  'quote',
+].map((suffix) => `CMID-QA-DEPLOY-MX0IU2SG-${suffix}`);
+const catalogProductFilter = { sku: { notIn: deploymentTestSkus } };
+const publicProductFilter = {
+  ...catalogProductFilter,
+  status: { not: ProductStatus.DRAFT },
+};
 
 @Injectable()
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(includeModels = false) {
-    if (includeModels) {
-      return this.prisma.product.findMany({
-        include: productRelations,
-        orderBy: {
-          createdAt: 'desc',
-        },
-      });
-    }
+  async findAll({
+    includeModels = false,
+    includeDrafts = false,
+  }: { includeModels?: boolean; includeDrafts?: boolean } = {}) {
+    const where = includeDrafts ? catalogProductFilter : publicProductFilter;
+    return this.prisma.$transaction(
+      async (tx) => {
+        if (includeModels) {
+          return withStockAvailability(
+            tx,
+            await tx.product.findMany({
+              where,
+              include: productRelations,
+              orderBy: {
+                createdAt: 'desc',
+              },
+            }),
+          );
+        }
 
-    const products = await this.prisma.product.findMany({
-      include: {
-        category: true,
-        brand: true,
-        // Product cards render a single cover image. The rest of the gallery
-        // belongs to the detail response, where it is requested on demand.
-        images: {
-          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
-          take: 1,
-        },
-        _count: {
-          select: {
-            models3D: true,
+        const products = await tx.product.findMany({
+          where,
+          include: {
+            category: true,
+            brand: true,
+            // Product cards render a single cover image. The rest of the gallery
+            // belongs to the detail response, where it is requested on demand.
+            images: {
+              orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+              take: 1,
+            },
+            _count: {
+              select: {
+                models3D: true,
+              },
+            },
           },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+          orderBy: {
+            createdAt: 'desc',
+          },
+        });
 
-    return products.map(({ _count, ...product }) => ({
-      ...product,
-      // Keep the existing response shape stable for shared cart and card
-      // components. `has3DModel` tells the catalogue whether to show a 3D
-      // badge without serializing the model records themselves.
-      models3D: [],
-      has3DModel: _count.models3D > 0,
-    }));
+        return withStockAvailability(
+          tx,
+          products.map(({ _count, ...product }) => ({
+            ...product,
+            // Keep the existing response shape stable for shared cart and card
+            // components. `has3DModel` tells the catalogue whether to show a 3D
+            // badge without serializing the model records themselves.
+            models3D: [],
+            has3DModel: _count.models3D > 0,
+          })),
+        );
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async findOne(id: number) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
-      include: productRelations,
-    });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const product = await tx.product.findUnique({
+          where: { id, AND: publicProductFilter },
+          include: productRelations,
+        });
 
-    if (!product) throw new NotFoundException('Không tìm thấy sản phẩm.');
+        if (!product) throw new NotFoundException('Không tìm thấy sản phẩm.');
 
-    return product;
+        const [withAvailability] = await withStockAvailability(tx, [product]);
+        return withAvailability;
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async save(input: SaveProductDto) {
@@ -88,11 +131,13 @@ export class ProductsService {
         'Mỗi cửa hàng chỉ được khai báo tồn kho một lần.',
       );
     }
-    const totalStock = stockByStore?.reduce(
-      (total, storeStock) => total + storeStock.quantity,
-      0,
-    );
-    if (totalStock != null && totalStock > 2_147_483_647) {
+    const totalStock = stockByStore?.length
+      ? stockByStore.reduce(
+          (total, item) => total.plus(item.quantity),
+          new Prisma.Decimal(0),
+        )
+      : undefined;
+    if (totalStock?.gt(2_147_483_647)) {
       throw new BadRequestException('Tổng tồn kho vượt quá giới hạn cho phép.');
     }
 
@@ -113,7 +158,7 @@ export class ProductsService {
       unit: cleanText(input.unit),
       saleType: input.saleType,
       status: input.status,
-      stock: totalStock ?? input.stock ?? null,
+      stock: totalStock?.toNumber() ?? input.stock,
       stockByStore: toJson(stockByStore),
       isFeatured: input.isFeatured ?? false,
       materialIds: toJson(input.materialIds),
@@ -139,25 +184,38 @@ export class ProductsService {
     }));
 
     if (input.id) {
-      const existing = await this.prisma.product.findUnique({
-        where: { id: input.id },
-        select: { id: true },
-      });
-
-      if (existing) {
-        return this.prisma.product.update({
-          where: { id: existing.id },
-          data: {
-            ...data,
-            images: { deleteMany: {}, create: images },
-            models3D: { deleteMany: {}, create: models3D },
-          },
-          include: productRelations,
+      const id = input.id;
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await lockProducts(tx, [id]);
+        const existing = await tx.product.findUnique({
+          where: { id },
+          select: { id: true },
         });
-      }
+
+        if (existing) {
+          const held = (await heldByProduct(tx, [id])).get(id);
+          if (held && data.stock !== undefined && held.gt(data.stock ?? 0)) {
+            throw new ConflictException(
+              `Không thể giảm tồn thực tế dưới số lượng đang giữ (${held.toString()}).`,
+            );
+          }
+          const saved = await tx.product.update({
+            where: { id: existing.id },
+            data: {
+              ...data,
+              images: { deleteMany: {}, create: images },
+              models3D: { deleteMany: {}, create: models3D },
+            },
+            include: productRelations,
+          });
+          return (await withStockAvailability(tx, [saved]))[0];
+        }
+        return null;
+      });
+      if (updated) return updated;
     }
 
-    return this.prisma.product.create({
+    const saved = await this.prisma.product.create({
       data: {
         ...data,
         images: { create: images },
@@ -165,6 +223,12 @@ export class ProductsService {
       },
       include: productRelations,
     });
+    return {
+      ...saved,
+      stock: saved.stock == null ? null : Number(saved.stock),
+      reservedStock: 0,
+      availableStock: Number(saved.stock ?? 0),
+    };
   }
 
   async remove(id: number) {
@@ -172,39 +236,31 @@ export class ProductsService {
       throw new BadRequestException('Mã sản phẩm không hợp lệ.');
     }
 
-    const existing = await this.prisma.product.findUnique({
-      where: { id },
-      select: { id: true },
-    });
-
-    if (!existing) throw new NotFoundException('Không tìm thấy sản phẩm.');
-
-    const orderItems = await this.prisma.orderItem.findMany({
-      where: { productId: existing.id },
-      select: { order: { select: { status: true } } },
-    });
-
-    if (
-      orderItems.some(
-        (item) => !productRemovalOrderStatuses.has(item.order.status),
-      )
-    ) {
-      throw new ConflictException(
-        'Không thể xóa sản phẩm vì vẫn còn đơn hàng chưa kết thúc dùng sản phẩm này.',
-      );
-    }
-
     try {
-      await this.prisma.$transaction([
-        // All related orders are cancelled or returned, so their item
-        // snapshots may be removed together with the discontinued product.
-        this.prisma.orderItem.deleteMany({
-          where: { productId: existing.id },
-        }),
-        this.prisma.product.delete({ where: { id: existing.id } }),
-      ]);
+      await this.prisma.$transaction(async (tx) => {
+        await lockProducts(tx, [id]);
+        const existing = await tx.product.findUnique({
+          where: { id },
+          select: { id: true },
+        });
+        if (!existing) throw new NotFoundException('Không tìm thấy sản phẩm.');
+        const orderItems = await tx.orderItem.findMany({
+          where: { productId: id },
+          select: { order: { select: { status: true } } },
+        });
+        if (
+          orderItems.some(
+            (item) => !productRemovalOrderStatuses.has(item.order.status),
+          )
+        ) {
+          throw new ConflictException(
+            'Không thể xóa sản phẩm vì vẫn còn đơn hàng chưa kết thúc dùng sản phẩm này.',
+          );
+        }
+        await tx.orderItem.deleteMany({ where: { productId: id } });
+        await tx.product.delete({ where: { id } });
+      });
     } catch (error) {
-      // An order can be created between the check above and the delete.
       if (isProductOrderItemConstraintError(error)) {
         throw new ConflictException(
           'Không thể xóa sản phẩm vì vừa có đơn hàng mới dùng sản phẩm này.',

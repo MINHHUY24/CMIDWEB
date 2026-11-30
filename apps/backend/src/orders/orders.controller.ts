@@ -1,11 +1,15 @@
 import {
   Body,
+  BadRequestException,
   Controller,
   ForbiddenException,
   Get,
+  Header,
+  Headers,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -21,12 +25,14 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
 import { UpdateRefundStatusDto } from './dto/update-refund-status.dto';
 import { OrdersService } from './orders.service';
+import { CassoWebhookService } from '../payments/casso-webhook.service';
 
 @Controller('orders')
 export class OrdersController {
   constructor(
     private readonly ordersService: OrdersService,
     private readonly audit: AuditService,
+    private readonly casso: CassoWebhookService,
   ) {}
 
   @Post()
@@ -35,9 +41,13 @@ export class OrdersController {
   createCheckoutOrder(
     @Body() body: CreateCheckoutOrderDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Headers('idempotency-key') key: string | undefined,
   ) {
     this.assertCustomerUser(user);
-    return this.ordersService.createCheckoutOrder(body, user);
+    if (!key || !/^[A-Za-z0-9_-]{8,128}$/.test(key)) {
+      throw new BadRequestException('Cần Idempotency-Key hợp lệ để đặt hàng.');
+    }
+    return this.ordersService.createCheckoutOrder(body, user, key);
   }
 
   @Get('me')
@@ -45,6 +55,61 @@ export class OrdersController {
   findOrdersForCurrentCustomer(@CurrentUser() user: AuthenticatedUser) {
     this.assertCustomerUser(user);
     return this.ordersService.findOrdersForCustomer(user);
+  }
+
+  @Get('me/pending-checkout')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  findPendingCheckout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('orderId') id?: string,
+  ) {
+    this.assertCustomerUser(user);
+    return this.ordersService.findPendingCheckout(user.id, id);
+  }
+
+  @Patch('me/:id/cancel')
+  @UseGuards(JwtAuthGuard)
+  cancelPendingCheckout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    this.assertCustomerUser(user);
+    return this.ordersService.cancelPendingCheckout(id, user);
+  }
+
+  @Get('admin/casso-events')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('payment.view')
+  listCassoEvents() {
+    return this.casso.listExceptions();
+  }
+
+  @Patch('admin/casso-events/:id/review')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('payment.update')
+  reviewCassoEvent(
+    @Param('id') id: string,
+    @Body('note') note: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    if (typeof note !== 'string' || !note.trim() || note.length > 500) {
+      throw new BadRequestException(
+        'Nhập ghi chú đối soát từ 1 đến 500 ký tự.',
+      );
+    }
+    return this.casso.reviewException(id, note.trim(), user);
+  }
+
+  @Get('me/:id/payment-status')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  findCheckoutPaymentStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    this.assertCustomerUser(user);
+    return this.ordersService.findCheckoutPaymentStatus(id, user.id);
   }
 
   @Get('admin')
@@ -117,7 +182,7 @@ export class OrdersController {
 
   @Patch('admin/refunds/:id/status')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
-  @Permissions('order.update')
+  @Permissions('payment.update')
   async updateRefundStatus(
     @Param('id') id: string,
     @Body() body: UpdateRefundStatusDto,
@@ -127,6 +192,7 @@ export class OrdersController {
       id,
       body.status,
       user.email,
+      body.proof,
     );
     await this.audit.record(user, {
       action: 'refund.status.update',

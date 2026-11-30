@@ -1,10 +1,12 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import { WarehouseReservationStatus } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { WarehouseService } from './warehouse.service';
 
 function createService() {
   const prisma = {
+    $transaction: jest.fn((read: (tx: object) => unknown) => read(prisma)),
+    product: { findMany: jest.fn() },
+    orderItem: { groupBy: jest.fn() },
     inventorySnapshot: {
       upsert: jest.fn(),
       findUnique: jest.fn(),
@@ -49,32 +51,26 @@ describe('WarehouseService adapter', () => {
     jest.restoreAllMocks();
   });
 
-  it('uses a clearly marked mock only outside production and records a snapshot', async () => {
+  it('reads real PostgreSQL product stock and subtracts held units without writing a mock snapshot', async () => {
     process.env.NODE_ENV = 'test';
     delete process.env.WAREHOUSE_MODE;
     const { prisma, service } = createService();
-    prisma.inventorySnapshot.upsert.mockResolvedValue({
-      sku: 'DA-01',
-      available: 100,
-    });
+    prisma.product.findMany.mockResolvedValue([
+      { id: 1, sku: 'DA-01', stock: 5 },
+    ]);
+    prisma.orderItem.groupBy.mockResolvedValue([
+      { productId: 1, _sum: { quantity: 2 } },
+    ]);
 
     const inventory = await service.getInventory(' DA-01 ');
-    const reservation = await service.reserve(
-      'CMID-01',
-      [{ sku: 'DA-01', quantity: 2 }],
-      'reserve-01',
-    );
-
     expect(inventory).toMatchObject({
       sku: 'DA-01',
-      available: 100,
-      source: 'live',
+      onHand: 5,
+      reserved: 2,
+      available: 3,
+      source: 'local',
     });
-    expect(reservation.status).toBe(WarehouseReservationStatus.RESERVED);
-    expect(reservation.warehouseReservationId).toBe('mock-reserve-01');
-    expect(prisma.inventorySnapshot.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { sku: 'DA-01' } }),
-    );
+    expect(prisma.inventorySnapshot.upsert).not.toHaveBeenCalled();
   });
 
   it('does not silently fall back to mock in production when no warehouse is configured', async () => {
