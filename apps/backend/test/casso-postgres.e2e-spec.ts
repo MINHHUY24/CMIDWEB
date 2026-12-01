@@ -240,6 +240,32 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
     ).toBeNull();
   });
 
+  it('accepts the VietinBank abbreviation used by Casso while checking the recipient account', async () => {
+    const order = await checkout();
+    const wrongAccount = event(order.bankPayment!.code, {
+      bankAbbreviation: 'VTI',
+      accountNumber: '000000000000',
+    });
+    await send(wrongAccount).expect(200, { success: true });
+    expect(
+      await prisma.cassoWebhookEvent.findUnique({
+        where: { transactionId: String(wrongAccount.data.id) },
+      }),
+    ).toMatchObject({ outcome: 'WRONG_RECIPIENT' });
+    expect((await getPayment(order.id)).status).toBe('PENDING');
+
+    const transfer = event(order.bankPayment!.code, {
+      bankAbbreviation: 'VTI',
+    });
+    await send(transfer).expect(200, { success: true });
+    expect((await getPayment(order.id)).status).toBe('PAID');
+    expect(
+      await prisma.cassoWebhookEvent.findUnique({
+        where: { transactionId: String(transfer.data.id) },
+      }),
+    ).toMatchObject({ outcome: 'PAID', orderId: order.id });
+  });
+
   it('deduplicates concurrent retries and settles at most one transfer per order', async () => {
     const order = await checkout();
     const transfer = event(order.bankPayment!.code);

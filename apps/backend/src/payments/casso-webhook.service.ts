@@ -154,7 +154,7 @@ export class CassoWebhookService {
     if (
       event.accountNumber !== payment.recipientAccount ||
       !bank.some((name) =>
-        ['VIETINBANK', 'ICB', 'CTG', '970415'].includes(name),
+        ['VIETINBANK', 'ICB', 'CTG', 'VTI', '970415'].includes(name),
       )
     ) {
       return { outcome: 'WRONG_RECIPIENT', orderId };

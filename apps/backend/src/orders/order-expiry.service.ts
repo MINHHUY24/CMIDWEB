@@ -32,14 +32,17 @@ export class OrderExpiryService implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
     await this.running;
   }
+  private async sweep(): Promise<void> {
+    let step = 'orders.expirePendingCheckouts';
 
-  private async sweep() {
     try {
       await this.orders.expirePendingCheckouts();
+
+      step = 'warehouse.retryClosedRemoteHolds';
       await this.warehouse.retryClosedRemoteHolds();
-    } catch {
-      // The due record stays in PostgreSQL and is retried on the next sweep.
-      this.logger.warn('Chưa hoàn tất quét đơn hết hạn. Sẽ thử lại.');
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Quét đơn thất bại tại ${step}. Sẽ thử lại. ${detail}`);
     }
   }
 }
