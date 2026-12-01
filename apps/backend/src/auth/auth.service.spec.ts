@@ -1,5 +1,6 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { OAuth2Client } from 'google-auth-library';
 import { createHash } from 'node:crypto';
 import type { Response } from 'express';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -153,6 +154,34 @@ describe('AuthService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('exchanges a Google authorization code for a verified sign-in', async () => {
+    process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret';
+    const service = createService(createPrismaMock());
+    const exchange = jest.spyOn(OAuth2Client.prototype, 'getToken').mockImplementation(
+      (async () => ({ tokens: { id_token: 'verified-id-token' }, res: null })) as never,
+    );
+    const login = jest.spyOn(service, 'loginWithGoogle').mockResolvedValue({
+      accessToken: 'access-token', accessTokenExpiresIn: 900,
+      user: { id: '17', name: 'Customer', email: 'customer@example.test', role: 'CUSTOMER', permissions: [], emailVerified: true },
+    });
+    const response = createResponseMock().response;
+    try {
+      await service.loginWithGoogleCode('test-auth-code', 'http://localhost:5173', response, 'test-tab');
+      expect(exchange).toHaveBeenCalledWith({ code: 'test-auth-code', redirect_uri: 'http://localhost:5173' });
+      expect(login).toHaveBeenCalledWith('verified-id-token', response, 'test-tab');
+    } finally {
+      exchange.mockRestore();
+      delete process.env.GOOGLE_CLIENT_SECRET;
+    }
+  });
+
+  it('rejects the code exchange when the Google client secret is missing', async () => {
+    delete process.env.GOOGLE_CLIENT_SECRET;
+    const service = createService(createPrismaMock());
+    await expect(service.loginWithGoogleCode('test-auth-code', 'http://localhost:5173', createResponseMock().response))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
   it('creates a new verified Google user as CUSTOMER and sets only an HttpOnly refresh cookie', async () => {
     const prisma = createPrismaMock();
     prisma.transaction.authIdentity.findUnique.mockResolvedValue(null);
@@ -188,7 +217,7 @@ describe('AuthService', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       REFRESH_COOKIE_NAME,
       expect.any(String),
-      expect.objectContaining({ httpOnly: true }),
+      expect.objectContaining({ httpOnly: true, maxAge: 3_600_000 }),
     );
     expect(JSON.stringify(result)).not.toContain('tokenHash');
   });
@@ -500,6 +529,68 @@ describe('AuthService', () => {
     await expect(
       service.refreshSession(refreshToken, createResponseMock().response),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('keeps the customer refresh session within one hour from login', async () => {
+    const prisma = createPrismaMock();
+    const jwt = new JwtService();
+    const refreshToken = await jwt.signAsync(
+      { sub: testUser.id, sid: 'customer-session', jti: 'token-id', typ: 'refresh' },
+      { secret: TEST_AUTH_ENV.JWT_REFRESH_SECRET, algorithm: 'HS256', expiresIn: 120 },
+    );
+    const createdAt = new Date(Date.now() - 59 * 60_000);
+    prisma.authSession.findUnique.mockResolvedValue({
+      id: 'customer-session',
+      userId: testUser.id,
+      tokenHash: hash(refreshToken),
+      createdAt,
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+      user: { ...testUser, isActive: true, roleDefinition: null },
+    });
+    prisma.authSession.updateMany.mockResolvedValue({ count: 1 });
+    const response = createResponseMock();
+
+    const session = await createService(prisma).refreshSession(refreshToken, response.response);
+
+    expect(session.accessTokenExpiresIn).toBeGreaterThan(0);
+    expect(session.accessTokenExpiresIn).toBeLessThanOrEqual(60);
+    expect(response.cookie).toHaveBeenCalledWith(
+      REFRESH_COOKIE_NAME,
+      expect.any(String),
+      expect.objectContaining({ maxAge: expect.any(Number), httpOnly: true }),
+    );
+    const cookieOptions = response.cookie.mock.calls[0][2] as { maxAge: number };
+    expect(cookieOptions.maxAge).toBeLessThanOrEqual(60_000);
+    const update = prisma.authSession.updateMany.mock.calls[0][0] as { data: { expiresAt: Date } };
+    expect(update.data.expiresAt.getTime()).toBe(createdAt.getTime() + 60 * 60_000);
+  });
+
+  it('rejects a customer refresh after one hour even if an older session has a later expiry', async () => {
+    const prisma = createPrismaMock();
+    const jwt = new JwtService();
+    const refreshToken = await jwt.signAsync(
+      { sub: testUser.id, sid: 'old-session', jti: 'token-id', typ: 'refresh' },
+      { secret: TEST_AUTH_ENV.JWT_REFRESH_SECRET, algorithm: 'HS256', expiresIn: 120 },
+    );
+    prisma.authSession.findUnique.mockResolvedValue({
+      id: 'old-session',
+      userId: testUser.id,
+      tokenHash: hash(refreshToken),
+      createdAt: new Date(Date.now() - 61 * 60_000),
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+      user: { ...testUser, isActive: true, roleDefinition: null },
+    });
+    prisma.authSession.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      createService(prisma).refreshSession(refreshToken, createResponseMock().response),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.authSession.updateMany).toHaveBeenCalledWith({
+      where: { id: 'old-session', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
   });
 
   it('revokes a session on logout so its refresh token cannot be used again', async () => {

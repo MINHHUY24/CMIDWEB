@@ -40,7 +40,7 @@ export interface UserContextValue {
   profile: CustomerProfile;
   isAuthLoading: boolean;
   isSigningIn: boolean;
-  signInWithGoogle: () => Promise<AuthenticatedUser>;
+  signInWithGoogle: (credential: string, type?: "code" | "id_token") => Promise<AuthenticatedUser>;
   updateProfile: (profile: CustomerProfile) => Promise<void>;
   signOut: () => Promise<void>;
 }

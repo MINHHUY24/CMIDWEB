@@ -24,6 +24,7 @@ export interface ServerAuthenticatedUser {
 export interface AuthSessionResponse {
   accessToken: string;
   accessTokenExpiresIn: number;
+  sessionExpiresIn?: number;
   user: ServerAuthenticatedUser;
 }
 
@@ -37,6 +38,19 @@ export function loginWithGoogleCredential(credential: string) {
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAuthTabHeaders() },
     body: JSON.stringify({ credential }),
+    skipAuth: true,
+  });
+}
+
+export function loginWithGoogleCode(code: string) {
+  return apiFetch<AuthSessionResponse>("/auth/google/code", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "XMLHttpRequest",
+      ...getAuthTabHeaders(),
+    },
+    body: JSON.stringify({ code }),
     skipAuth: true,
   });
 }

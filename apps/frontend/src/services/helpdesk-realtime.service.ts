@@ -2,9 +2,8 @@
  * Vai trò: Subscribe sự kiện realtime Helpdesk qua Server-Sent Events.
  */
 import { getAuthTabId } from "./auth-tab";
+import { getApiBaseUrl } from "./api";
 import type { HelpdeskNotification, HelpdeskTicket } from "./helpdesk.service";
-
-const apiUrl = import.meta.env.VITE_API_URL;
 
 type TicketEventPayload = {
   ticket?: HelpdeskTicket;
@@ -34,6 +33,7 @@ export type HelpdeskRealtimeEvent = {
 export function subscribeToHelpdeskEvents(
   onEvent: (event: HelpdeskRealtimeEvent) => void,
 ) {
+  const apiUrl = getApiBaseUrl("/admin/helpdesk/events");
   if (
     !apiUrl ||
     typeof window === "undefined" ||

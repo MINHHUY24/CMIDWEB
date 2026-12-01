@@ -73,6 +73,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/auth/:path*",
+      "destination": "https://cmidweb.onrender.com/api/auth/:path*"
+    },
+    {
+      "source": "/api/admin/helpdesk/events",
+      "destination": "https://cmidweb.onrender.com/api/admin/helpdesk/events"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

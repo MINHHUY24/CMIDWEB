@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -52,6 +53,7 @@ type RefreshTokenPayload = {
 
 type SessionUser = Omit<AuthenticatedUser, 'permissions'>;
 type AuthSessionScope = 'customer' | 'admin';
+const CUSTOMER_SESSION_TTL_MS = 60 * 60 * 1_000;
 
 type CustomerProfileUser = {
   email: string;
@@ -218,6 +220,28 @@ export class AuthService {
     return this.createNewSession(user, response, 'customer', tabId);
   }
 
+  async loginWithGoogleCode(
+    code: string,
+    origin: string,
+    response: Response,
+    tabId?: string | null,
+  ): Promise<AuthLoginResponse> {
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientSecret) {
+      throw new ServiceUnavailableException('Đăng nhập Google chưa được cấu hình đầy đủ.');
+    }
+    const client = new OAuth2Client(getAuthConfig().googleClientId, clientSecret);
+    let idToken: string | null | undefined;
+    try {
+      const result = await client.getToken({ code, redirect_uri: origin });
+      idToken = result.tokens.id_token;
+    } catch {
+      throw new UnauthorizedException('Không thể xác minh đăng nhập Google. Vui lòng thử lại.');
+    }
+    if (!idToken) throw new UnauthorizedException('Google không trả về thông tin xác thực hợp lệ.');
+    return this.loginWithGoogle(idToken, response, tabId);
+  }
+
   async loginWithPassword(
     username: string,
     password: string,
@@ -355,14 +379,29 @@ export class AuthService {
       );
     }
 
+    const customerDeadline = scope === 'customer'
+      ? new Date(session.createdAt.getTime() + CUSTOMER_SESSION_TTL_MS)
+      : null;
+    if (customerDeadline && customerDeadline <= now) {
+      await this.prisma.authSession.updateMany({
+        where: { id: session.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
+    }
+
     const config = getAuthConfig();
+    const remainingMilliseconds = customerDeadline
+      ? customerDeadline.getTime() - now.getTime()
+      : config.refreshTokenTtlMilliseconds;
     const nextRefreshToken = await this.createRefreshToken(
       session.userId,
       session.id,
+      remainingMilliseconds,
     );
     const nextHash = tokenHash(nextRefreshToken);
     const nextExpiresAt = new Date(
-      now.getTime() + config.refreshTokenTtlMilliseconds,
+      now.getTime() + remainingMilliseconds,
     );
     const rotated = await this.prisma.authSession.updateMany({
       where: {
@@ -381,11 +420,14 @@ export class AuthService {
       throw new UnauthorizedException('Phiên đăng nhập không còn hợp lệ.');
     }
 
-    this.setRefreshCookie(response, nextRefreshToken, scope, config, tabId);
+    this.setRefreshCookie(response, nextRefreshToken, scope, {
+      ...config,
+      refreshTokenTtlMilliseconds: remainingMilliseconds,
+    }, tabId);
     return this.createAccessResponse({
       ...session.user,
       roleName: session.user.roleDefinition?.name,
-    });
+    }, remainingMilliseconds, scope === 'customer');
   }
 
   async logout(
@@ -929,8 +971,11 @@ export class AuthService {
   ): Promise<AuthLoginResponse> {
     const config = getAuthConfig();
     const sessionId = randomUUID();
-    const refreshToken = await this.createRefreshToken(user.id, sessionId);
-    const expiresAt = new Date(Date.now() + config.refreshTokenTtlMilliseconds);
+    const sessionTtl = scope === 'customer'
+      ? CUSTOMER_SESSION_TTL_MS
+      : config.refreshTokenTtlMilliseconds;
+    const refreshToken = await this.createRefreshToken(user.id, sessionId, sessionTtl);
+    const expiresAt = new Date(Date.now() + sessionTtl);
 
     await this.prisma.authSession.create({
       data: {
@@ -941,27 +986,39 @@ export class AuthService {
       },
     });
 
-    this.setRefreshCookie(response, refreshToken, scope, config, tabId);
-    return this.createAccessResponse(user);
+    this.setRefreshCookie(response, refreshToken, scope, {
+      ...config,
+      refreshTokenTtlMilliseconds: sessionTtl,
+    }, tabId);
+    return this.createAccessResponse(user, sessionTtl, scope === 'customer');
   }
 
   private async createAccessResponse(
     user: SessionUser,
+    sessionTtlMilliseconds: number,
+    includeSessionExpiry: boolean,
   ): Promise<AuthLoginResponse> {
     const config = getAuthConfig();
+    const accessTokenTtlSeconds = Math.min(
+      config.accessTokenTtlSeconds,
+      Math.max(1, Math.floor(sessionTtlMilliseconds / 1_000)),
+    );
     const payload: AccessTokenPayload = {
       sub: user.id,
       typ: 'access',
     };
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: config.accessTokenSecret,
-      expiresIn: config.accessTokenTtlSeconds,
+      expiresIn: accessTokenTtlSeconds,
       algorithm: 'HS256',
     });
 
     return {
       accessToken,
-      accessTokenExpiresIn: config.accessTokenTtlSeconds,
+      accessTokenExpiresIn: accessTokenTtlSeconds,
+      ...(includeSessionExpiry
+        ? { sessionExpiresIn: Math.max(0, Math.floor(sessionTtlMilliseconds / 1_000)) }
+        : {}),
       user: toPublicAuthenticatedUser({
         ...user,
         permissions: await this.getPermissionCodes(user.role),
@@ -969,7 +1026,7 @@ export class AuthService {
     };
   }
 
-  private async createRefreshToken(userId: number, sessionId: string) {
+  private async createRefreshToken(userId: number, sessionId: string, ttlMilliseconds: number) {
     const config = getAuthConfig();
     const payload: RefreshTokenPayload = {
       sub: userId,
@@ -980,7 +1037,7 @@ export class AuthService {
 
     return this.jwtService.signAsync(payload, {
       secret: config.refreshTokenSecret,
-      expiresIn: Math.floor(config.refreshTokenTtlMilliseconds / 1_000),
+      expiresIn: Math.max(1, Math.floor(ttlMilliseconds / 1_000)),
       algorithm: 'HS256',
     });
   }

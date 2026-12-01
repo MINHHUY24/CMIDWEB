@@ -25,6 +25,7 @@ import {
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Permissions } from './decorators/permissions.decorator';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { GoogleCodeLoginDto } from './dto/google-code-login.dto';
 import { ChangeAdminPasswordDto } from './dto/change-admin-password.dto';
 import { PasswordLoginDto } from './dto/password-login.dto';
 import { UpdateAdminProfileDto } from './dto/update-admin-profile.dto';
@@ -54,6 +55,23 @@ export class AuthController {
       body.credential,
       response,
       this.getAuthTabId(request),
+    );
+  }
+
+  @Post('google/code')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(AUTH_THROTTLE)
+  loginWithGoogleCode(
+    @Body() body: GoogleCodeLoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.assertTrustedCookieRequest(request);
+    if (request.get('X-Requested-With') !== 'XMLHttpRequest') {
+      throw new ForbiddenException('Yêu cầu đăng nhập không hợp lệ.');
+    }
+    return this.authService.loginWithGoogleCode(
+      body.code, request.get('origin')!, response, this.getAuthTabId(request),
     );
   }
 

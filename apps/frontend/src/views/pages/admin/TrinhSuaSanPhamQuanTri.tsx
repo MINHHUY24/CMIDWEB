@@ -98,6 +98,13 @@ export function AdminProductEditor({
   const mediaBusy = modelBusy || uploadingImages.size > 0;
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const enteredStock = toStoreStocks(form.stockByStore).reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+  const heldStock = product?.reservedStock ?? 0;
+  const showStockShortage =
+    heldStock > enteredStock && !validateStoreStocks(form.stockByStore);
 
   function update<K extends keyof ProductEditorState>(
     key: K,
@@ -631,6 +638,13 @@ export function AdminProductEditor({
                   {form.unit.trim() || "cái"}
                 </strong>
               </div>
+              {showStockShortage ? (
+                <p className="admin-product-stock-picker__warning" role="status">
+                  Đang giữ {new Intl.NumberFormat("vi-VN").format(heldStock)} {form.unit.trim() || "cái"} cho đơn hàng.
+                  Tồn nhập thấp hơn số đang giữ; không thể bán thêm cho đến khi có đủ hàng.
+                  Hãy đối soát các đơn trước khi xuất hàng.
+                </p>
+              ) : null}
               <div
                 className="admin-product-stock-picker__labels"
                 aria-hidden="true"

@@ -2,12 +2,14 @@ import { expect } from '@jest/globals';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   OrderStatus,
+  Prisma,
   ProductStatus,
   SaleType,
 } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SaveProductDto } from './dto/save-product.dto';
 import { ProductsService } from './products.service';
+import { assertAvailable } from '../warehouse/local-inventory';
 
 type PrismaMock = {
   createdProductInputs: unknown[];
@@ -218,6 +220,31 @@ describe('ProductsService relation references', () => {
       { storeId: 'showroom-quan-1', quantity: 10 },
       { storeId: 'showroom-quan-2', quantity: 5 },
     ]);
+  });
+
+  it('saves actual stock below held stock without making it available to new orders', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findUnique.mockResolvedValue({ id: 5 });
+    prisma.product.update.mockResolvedValue({ id: 5, name: 'Sofa', stock: 1 });
+    prisma.orderItem.groupBy.mockResolvedValue([
+      { productId: 5, _sum: { quantity: new Prisma.Decimal(5) } },
+    ]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    const saved = await service.save(productInput({
+      id: 5,
+      stockByStore: [{ storeId: 'showroom-quan-1', quantity: 1 }],
+    }));
+
+    expect(saved).toMatchObject({ stock: 1, reservedStock: 5, availableStock: 0 });
+    expect(prisma.product.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ stock: 1 }),
+    }));
+    await expect(assertAvailable(
+      prisma as never,
+      [{ id: 5, name: 'Sofa', stock: 1 }],
+      new Map([[5, new Prisma.Decimal(1)]]),
+    )).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects a slug that is not present in the server catalogue', async () => {

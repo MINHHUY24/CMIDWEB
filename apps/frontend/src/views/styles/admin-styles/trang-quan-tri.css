@@ -5968,6 +5968,12 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
 .admin-product-stock-picker__remove:hover { background: var(--cmid-palette-fceee8); }
 .admin-product-stock-picker__add { justify-self: start; }
 .admin-product-stock-picker__empty { margin: 0; }
+.admin-product-stock-picker__warning {
+  margin: 0;
+  color: var(--admin-danger);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
 
 .admin-product-specification {
   display: grid;

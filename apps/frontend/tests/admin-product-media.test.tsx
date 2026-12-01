@@ -57,6 +57,21 @@ function editor(input = product, onSaved = () => {}) {
 }
 
 describe('product media', () => {
+  it('allows saving actual stock below the quantity held and warns about the shortage', async () => {
+    const onSaved = vi.fn()
+    editor({ ...product, stock: 6, reservedStock: 5,
+      stockByStore: [{ storeId: 'showroom-1', quantity: 6 }] }, onSaved)
+    await screen.findByText('TRELLIS đã kết nối')
+    fireEvent.change(screen.getByLabelText('Số lượng tồn kho tại cửa hàng 1'), { target: { value: '1' } })
+    expect(screen.getByText(/Tồn nhập thấp hơn số đang giữ/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({
+      stock: 1,
+      stockByStore: [{ storeId: 'showroom-1', quantity: 1 }],
+    }))
+  })
+
   it('finishes saving to the API even when the browser product cache is full', async () => {
     localStorage.setItem('cmid-admin-products', JSON.stringify([{ ...product, name: 'Old name' }]))
     const onSaved = vi.fn()

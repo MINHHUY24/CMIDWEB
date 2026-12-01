@@ -93,6 +93,17 @@ describe('customer auth bootstrap', () => {
     expect(screen.queryByRole('button', { name: 'Tiếp tục với Google' })).toBeNull()
   })
 
+  it('shows the original Google button when the customer is signed out', () => {
+    render(
+      <LanguageContext.Provider value={{ language: 'vi', setLanguage: () => {}, content: siteContent.vi }}>
+        <UserContext.Provider value={{ ...restoringUserContext, isAuthLoading: false }}>
+          <CartProvider><MemoryRouter><TrangDangNhapPage /></MemoryRouter></CartProvider>
+        </UserContext.Provider>
+      </LanguageContext.Provider>,
+    )
+    expect(screen.getByRole('button', { name: 'Tiếp tục với Google' }).className).toBe('auth-google-button')
+  })
+
   it('keeps the header account link neutral and routed to the account while auth is restoring', () => {
     renderWithCustomerAuth(
       <MemoryRouter>

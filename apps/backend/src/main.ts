@@ -41,7 +41,7 @@ export async function createApiApp() {
     },
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-CMID-Auth-Tab', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CMID-Auth-Tab', 'X-Requested-With', 'Idempotency-Key'],
     maxAge: 86_400,
   });
   app.enableShutdownHooks();

@@ -29,6 +29,7 @@ export type PublicAuthenticatedUser = {
 export type AuthLoginResponse = {
   accessToken: string;
   accessTokenExpiresIn: number;
+  sessionExpiresIn?: number;
   user: PublicAuthenticatedUser;
 };
 

@@ -11,6 +11,19 @@ import {
 /* Base URL chỉ có ở biến môi trường để không hard-code server trong source. */
 const apiUrl = import.meta.env.VITE_API_URL;
 
+export function getApiBaseUrl(path: string): string | undefined {
+  if (
+    import.meta.env.PROD &&
+    typeof window !== "undefined" &&
+    window.location.hostname.endsWith(".vercel.app") &&
+    (path.startsWith("/auth/") || path === "/admin/helpdesk/events") &&
+    apiUrl?.replace(/\/$/, "") === "https://cmidweb.onrender.com/api"
+  ) {
+    return "/api";
+  }
+  return apiUrl;
+}
+
 /* Lỗi chuẩn hoá để View/Controller có thể đọc message và HTTP status. */
 export class ApiError extends Error {
   public readonly status?: number;
@@ -30,11 +43,12 @@ type ApiFetchOptions = RequestInit & {
 
 /* Ghép base URL với path và báo lỗi cấu hình sớm nếu thiếu biến môi trường. */
 function getApiUrl(path: string): string {
-  if (!apiUrl) {
+  const base = getApiBaseUrl(path);
+  if (!base) {
     throw new ApiError("Thiếu biến môi trường VITE_API_URL.");
   }
 
-  const baseUrl = apiUrl.replace(/\/$/, "");
+  const baseUrl = base.replace(/\/$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
   return `${baseUrl}${normalizedPath}`;

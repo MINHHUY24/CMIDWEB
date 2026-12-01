@@ -16,6 +16,7 @@ import { UserContext } from "./NguoiDungContext";
 /* Service xác thực khách hàng bằng Google và khôi phục phiên từ server. */
 /* Kho access token và cơ chế đăng ký hàm refresh tập trung cho API client. */
 import {
+  loginWithGoogleCode,
   loginWithGoogleCredential,
   logoutCustomerAuthSession,
   refreshCustomerAuthSession,
@@ -55,29 +56,27 @@ const EMPTY_CUSTOMER_PROFILE: CustomerProfile = {
 };
 
 /* Kiểu tối thiểu của response Google mà ứng dụng thực sự sử dụng. */
-interface GoogleCredentialResponse {
-  credential?: string;
-}
-
-/* Trạng thái callback khi hộp đăng nhập Google không thể xuất hiện. */
-interface GooglePromptMomentNotification {
-  isNotDisplayed?: () => boolean;
-  isSkippedMoment?: () => boolean;
-}
-
 /* Một phần API Google Identity Services được khai báo để TypeScript kiểm tra an toàn. */
 interface GoogleIdentity {
   accounts: {
-    id: {
+    id?: {
       initialize: (config: {
         client_id: string;
-        callback: (response: GoogleCredentialResponse) => void;
-        auto_select?: boolean;
-        cancel_on_tap_outside?: boolean;
+        auto_select: boolean;
+        callback: (response: { credential?: string }) => void;
       }) => void;
-      prompt: (
-        listener?: (notification: GooglePromptMomentNotification) => void,
-      ) => void;
+      prompt: () => void;
+      cancel: () => void;
+    };
+    oauth2: {
+      initCodeClient: (config: {
+        client_id: string;
+        scope: string;
+        ux_mode: "popup";
+        prompt: "select_account";
+        callback: (response: { code?: string; error?: string }) => void;
+        error_callback: (error: { type?: string }) => void;
+      }) => { requestCode: () => void };
     };
   };
 }
@@ -297,7 +296,7 @@ function toAuthenticatedUser(user: ServerAuthenticatedUser): AuthenticatedUser {
 
 /* Nạp Google Identity Services đúng một lần, tái sử dụng script nếu đã tồn tại. */
 function loadGoogleIdentityScript(): Promise<void> {
-  if (window.google?.accounts.id) {
+  if (window.google?.accounts.oauth2) {
     return Promise.resolve();
   }
 
@@ -328,70 +327,56 @@ function loadGoogleIdentityScript(): Promise<void> {
   });
 }
 
-/* Mở luồng Google One Tap và trả credential cho service xác thực backend. */
-async function requestGoogleCredential(): Promise<string> {
+export async function prepareGoogleSignIn(
+  onCode: (code: string) => void,
+  onIdToken: (credential: string) => void,
+  onError: (message: string) => void,
+  isActive: () => boolean,
+): Promise<(() => void) | undefined> {
   if (!GOOGLE_CLIENT_ID) {
-    throw new Error(
-      "Google đăng nhập chưa được cấu hình. Thêm VITE_GOOGLE_CLIENT_ID vào file .env.",
-    );
+    throw new Error("Google đăng nhập chưa được cấu hình. Thêm VITE_GOOGLE_CLIENT_ID vào file .env.");
   }
-
   await loadGoogleIdentityScript();
-
-  const googleIdentity = window.google?.accounts.id;
-
-  if (!googleIdentity) {
-    throw new Error(
-      "Google Identity Services chưa sẵn sàng. Vui lòng thử lại.",
-    );
-  }
-
-  /* Bảo vệ callback bằng timeout và chỉ resolve/reject một lần. */
-  return new Promise((resolve, reject) => {
-    let isSettled = false;
-    const timeout = window.setTimeout(() => {
-      if (!isSettled) {
-        isSettled = true;
-        reject(new Error("Đăng nhập Google đã hết thời gian chờ."));
-      }
-    }, 60_000);
-
-    const rejectOnce = (message: string) => {
-      if (isSettled) return;
-      isSettled = true;
-      window.clearTimeout(timeout);
-      reject(new Error(message));
-    };
-
-    const resolveOnce = (credential: string) => {
-      if (isSettled) return;
-      isSettled = true;
-      window.clearTimeout(timeout);
-      resolve(credential);
-    };
-
-    googleIdentity.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      auto_select: false,
-      cancel_on_tap_outside: true,
-      callback: (response) => {
-        if (!response.credential) {
-          rejectOnce("Google không trả về credential hợp lệ.");
-          return;
-        }
-
-        resolveOnce(response.credential);
-      },
-    });
-
-    googleIdentity.prompt((notification) => {
-      if (notification.isNotDisplayed?.() || notification.isSkippedMoment?.()) {
-        rejectOnce(
-          "Không thể mở hộp thoại Google. Vui lòng kiểm tra cấu hình Google Login.",
-        );
-      }
-    });
+  if (!isActive()) return;
+  const identity = window.google?.accounts.oauth2;
+  if (!identity) throw new Error("Google Identity Services chưa sẵn sàng. Vui lòng thử lại.");
+  const client = identity.initCodeClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: "openid email profile",
+    ux_mode: "popup",
+    prompt: "select_account",
+    callback: ({ code }) => {
+      if (!isActive()) return;
+      if (code) onCode(code);
+      else onError("Không thể đăng nhập Google. Vui lòng thử lại.");
+    },
+    error_callback: () => {
+      if (isActive()) onError("Không thể mở cửa sổ Google hoặc cửa sổ đã đóng. Vui lòng thử lại.");
+    },
   });
+  const oneTap = window.google?.accounts.id;
+  if (oneTap) {
+    try {
+      oneTap.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        auto_select: false,
+        callback: ({ credential }) => {
+          if (isActive() && credential) onIdToken(credential);
+        },
+      });
+      oneTap.prompt();
+    } catch {
+      /* One Tap không khả dụng không được chặn nút mở cửa sổ Google. */
+    }
+  }
+  return () => {
+    try { oneTap?.cancel(); } catch { /* One Tap đã đóng. */ }
+    client.requestCode();
+  };
+}
+
+export function cancelGoogleOneTap() {
+  try { window.google?.accounts.id?.cancel(); } catch { /* One Tap đã đóng. */ }
 }
 
 /* Provider điều phối toàn bộ phiên khách: đăng nhập, refresh token và profile. */
@@ -404,6 +389,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [nextSessionRefreshAt, setNextSessionRefreshAt] = useState<
     number | null
   >(null);
+  const [sessionExpiresAt, setSessionExpiresAt] = useState<number | null>(null);
   /* Các phiên bản tăng dần chặn response cũ ghi đè phiên/hồ sơ mới hơn. */
   const authGenerationRef = useRef(0);
   const profileRevisionRef = useRef(0);
@@ -420,12 +406,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(createEmptyProfile());
     setNextSessionRefreshAt(null);
+    setSessionExpiresAt(null);
   }, []);
 
   /* Áp dụng session server, lên lịch refresh tiếp theo và trả user đã chuẩn hoá. */
   const applyAuthenticatedSession = useCallback(
     (session: Awaited<ReturnType<typeof refreshCustomerAuthSession>>) => {
       setAccessToken(session.accessToken);
+      setSessionExpiresAt(
+        typeof session.sessionExpiresIn === "number"
+          ? Date.now() + Math.max(0, session.sessionExpiresIn) * 1_000
+          : null,
+      );
       setNextSessionRefreshAt(
         Date.now() + session.accessTokenExpiresIn * 1_000,
       );
@@ -546,14 +538,25 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
   }, [applyAuthenticatedSession, clearCustomerSession, hydrateCustomerProfile]);
 
-  /* Đặt một timer refresh token sớm một phút trước thời điểm hết hạn. */
+  /* Hết phiên ngay cả khi mất mạng, đồng thời bỏ qua các phản hồi đến muộn. */
+  useEffect(() => {
+    if (!user || sessionExpiresAt === null) return undefined;
+    const timer = window.setTimeout(() => {
+      ++authGenerationRef.current;
+      clearCustomerSession();
+    }, Math.max(0, sessionExpiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [user, sessionExpiresAt, clearCustomerSession]);
+
+  /* Refresh sớm khi còn đủ thời gian, hoặc tại hạn khi phiên sắp kết thúc. */
   useEffect(() => {
     if (!user || nextSessionRefreshAt === null) return undefined;
 
     const authGeneration = authGenerationRef.current;
+    const remaining = nextSessionRefreshAt - Date.now();
     const refreshDelay = Math.max(
       5_000,
-      nextSessionRefreshAt - Date.now() - 60_000,
+      remaining > 120_000 ? remaining - 60_000 : remaining + 1_000,
     );
     const refreshTimer = window.setTimeout(() => {
       void refreshCustomerAuthSession()
@@ -563,8 +566,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
           const authenticatedUser = applyAuthenticatedSession(session);
           hydrateCustomerProfile(authenticatedUser, authGeneration);
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           if (authGenerationRef.current !== authGeneration) return;
+
+          if (error instanceof ApiError && error.status === 401) {
+            clearCustomerSession();
+            return;
+          }
 
           /* Mạng tạm mất không phải logout: thử lại ngắn hạn để tránh đá khách ra vô cớ. */
           setNextSessionRefreshAt(Date.now() + 30_000);
@@ -574,6 +582,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(refreshTimer);
   }, [
     applyAuthenticatedSession,
+    clearCustomerSession,
     hydrateCustomerProfile,
     nextSessionRefreshAt,
     user,
@@ -607,12 +616,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
   );
 
   /* Đăng nhập Google, nhận session backend rồi đồng bộ profile của khách. */
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (credential: string, type: "code" | "id_token" = "code") => {
     setIsSigningIn(true);
 
     try {
-      const credential = await requestGoogleCredential();
-      const session = await loginWithGoogleCredential(credential);
+      const session = type === "id_token"
+        ? await loginWithGoogleCredential(credential)
+        : await loginWithGoogleCode(credential);
       const authGeneration = ++authGenerationRef.current;
       const authenticatedUser = applyAuthenticatedSession(session);
       hydrateCustomerProfile(authenticatedUser, authGeneration);

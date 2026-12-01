@@ -8,7 +8,6 @@ import { OrderStatus, Prisma, ProductStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveProductDto } from './dto/save-product.dto';
 import {
-  heldByProduct,
   lockProducts,
   withStockAvailability,
 } from '../warehouse/local-inventory';
@@ -193,12 +192,6 @@ export class ProductsService {
         });
 
         if (existing) {
-          const held = (await heldByProduct(tx, [id])).get(id);
-          if (held && data.stock !== undefined && held.gt(data.stock ?? 0)) {
-            throw new ConflictException(
-              `Không thể giảm tồn thực tế dưới số lượng đang giữ (${held.toString()}).`,
-            );
-          }
           const saved = await tx.product.update({
             where: { id: existing.id },
             data: {
