@@ -289,7 +289,7 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
     ).toBe(1);
   });
 
-  it('records wrong amounts, code, recipient, bank and direction without settling', async () => {
+  it('rejects invalid transfers and accepts a minute-precision time in the order minute', async () => {
     const order = await checkout();
     const scenarios = [
       [{ amount: 10_999 }, 'UNDERPAID'],
@@ -309,6 +309,40 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
       ).toMatchObject({ outcome });
     }
     expect((await getPayment(order.id)).status).toBe('PENDING');
+    const minute = Math.floor(Date.now() / 60_000) * 60_000 - 120_000;
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { createdAt: new Date(minute + 38_000) },
+    });
+    const vietnamTime = (milliseconds: number) =>
+      new Date(milliseconds + 7 * 60 * 60 * 1_000)
+        .toISOString()
+        .slice(0, 19)
+        .replace('T', ' ');
+
+    for (const timestamp of [minute - 60_000, minute + 20_000]) {
+      const transfer = event(order.bankPayment!.code, {
+        transactionDateTime: vietnamTime(timestamp),
+      });
+      await send(transfer).expect(200, { success: true });
+      expect(
+        await prisma.cassoWebhookEvent.findUnique({
+          where: { transactionId: String(transfer.data.id) },
+        }),
+      ).toMatchObject({ outcome: 'INVALID_TRANSACTION_TIME' });
+      expect((await getPayment(order.id)).status).toBe('PENDING');
+    }
+
+    const transfer = event(order.bankPayment!.code, {
+      transactionDateTime: vietnamTime(minute),
+    });
+    await send(transfer).expect(200, { success: true });
+    expect((await getPayment(order.id)).status).toBe('PAID');
+    expect(
+      await prisma.cassoWebhookEvent.findUnique({
+        where: { transactionId: String(transfer.data.id) },
+      }),
+    ).toMatchObject({ outcome: 'PAID', orderId: order.id });
   });
 
   it('ignores late transfers, cancelled orders and the signed Casso test event', async () => {

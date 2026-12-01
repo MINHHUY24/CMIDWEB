@@ -177,10 +177,14 @@ export class CassoWebhookService {
     }
 
     const transferredAt = parseVietinBankTime(event.transactionDateTime);
+    // Some VietinBank events report only the minute, with seconds set to 00.
+    const orderCreatedAt = order.createdAt.getTime();
+    const earliestTransfer = event.transactionDateTime.endsWith(':00')
+      ? Math.floor(orderCreatedAt / 60_000) * 60_000
+      : Math.floor(orderCreatedAt / 1_000) * 1_000;
     if (
       !transferredAt ||
-      transferredAt.getTime() <
-        Math.floor(order.createdAt.getTime() / 1_000) * 1_000 ||
+      transferredAt.getTime() < earliestTransfer ||
       transferredAt.getTime() > now + 30_000
     ) {
       return { outcome: 'INVALID_TRANSACTION_TIME', orderId };
