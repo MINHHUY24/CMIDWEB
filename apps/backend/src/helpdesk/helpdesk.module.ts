@@ -9,5 +9,6 @@ import { HelpdeskService } from './helpdesk.service';
   imports: [AuthModule],
   controllers: [HelpdeskController, HelpdeskRealtimeController],
   providers: [HelpdeskService, HelpdeskRealtimeService],
+  exports: [HelpdeskRealtimeService],
 })
 export class HelpdeskModule {}

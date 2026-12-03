@@ -28,6 +28,17 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
   const originalEnv = { ...process.env };
   let simulateCasso: jest.SpiedFunction<typeof cassoConfig.isCassoLive>;
 
+  it('exposes limited metrics only to an authorized admin on a real local database', async () => {
+    const http = request(server);
+    await http.get('/api/admin/metrics').expect(401);
+    await http.get('/api/admin/metrics').set('Authorization', `Bearer ${customerToken}`).expect(403);
+    const response = await http.get('/api/admin/metrics').set('Authorization', `Bearer ${adminToken}`).expect(200);
+    expect(response.headers['x-request-id']).toMatch(/^[a-f\d-]+$/);
+    expect(response.body.database).toMatchObject({ total: expect.any(Number), idle: expect.any(Number), waiting: expect.any(Number) });
+    expect(response.body.database.queries.count).toBeGreaterThan(0);
+    expect(response.body.realtime.active).toBe(0);
+  });
+
   beforeAll(async () => {
     const url = new URL(testUrl!);
     if (

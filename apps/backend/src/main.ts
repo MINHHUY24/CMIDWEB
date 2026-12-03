@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { RuntimeMetricsService } from './observability/runtime-metrics';
 import { configureProductRequestBody } from './config/request-body.config';
 import {
   getPort,
@@ -18,6 +19,7 @@ export async function createApiApp() {
 
   const app = await NestFactory.create(AppModule);
 
+  app.use(app.get(RuntimeMetricsService).middleware);
   app.use(helmet());
   app.use(cookieParser());
   configureProductRequestBody(app);
@@ -42,6 +44,7 @@ export async function createApiApp() {
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CMID-Auth-Tab', 'X-Requested-With', 'Idempotency-Key'],
+    exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 86_400,
   });
   app.enableShutdownHooks();

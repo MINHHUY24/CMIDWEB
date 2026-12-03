@@ -9,13 +9,17 @@ export class InquiriesRealtimeService {
     this.changes.next(affectedOwners);
   }
 
+  updatesFor(ownerId: number | undefined, includeUnassigned: boolean): Observable<MessageEvent> {
+    return this.changes.pipe(
+      filter((owners) => ownerId === undefined || owners.includes(ownerId)
+        || (includeUnassigned && owners.includes(null))),
+      map(() => ({ type: 'inquiries.changed', data: {} })),
+    );
+  }
+
   streamFor(ownerId: number | undefined, includeUnassigned: boolean): Observable<MessageEvent> {
     return merge(
-      this.changes.pipe(
-        filter((owners) => ownerId === undefined || owners.includes(ownerId)
-          || (includeUnassigned && owners.includes(null))),
-        map(() => ({ type: 'inquiries.changed', data: {} })),
-      ),
+      this.updatesFor(ownerId, includeUnassigned),
       interval(25_000).pipe(map(() => ({ type: 'heartbeat', data: {} }))),
     );
   }

@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -46,20 +47,22 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [adminUser, setAdminUser] = useState<AuthenticatedUser | null>(null);
   const [isAdminAuthLoading, setIsAdminAuthLoading] = useState(true);
   const [isAdminSigningIn, setIsAdminSigningIn] = useState(false);
+  const sessionRevision = useRef(0);
 
   /* Khi Provider mount, thử khôi phục phiên Admin từ refresh token/httpOnly cookie. */
   useEffect(() => {
     /* Không cho request hoàn tất sau unmount sửa state hoặc token của phiên mới. */
     let isCurrent = true;
+    const revision = sessionRevision.current;
 
     void refreshAdminAuthSession()
       .then((session) => {
-        if (!isCurrent) return;
+        if (!isCurrent || revision !== sessionRevision.current) return;
         setAccessToken(session.accessToken, "admin");
         setAdminUser(toAuthenticatedUser(session.user));
       })
       .catch(() => {
-        if (!isCurrent) return;
+        if (!isCurrent || revision !== sessionRevision.current) return;
         clearAccessToken("admin");
         setAdminUser(null);
       })
@@ -77,12 +80,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       registerAccessTokenRefresher("admin", async () => {
+        const revision = sessionRevision.current;
         try {
           const session = await refreshAdminAuthSession();
+          if (revision !== sessionRevision.current) return null;
           setAccessToken(session.accessToken, "admin");
           setAdminUser(toAuthenticatedUser(session.user));
           return session.accessToken;
         } catch {
+          if (revision !== sessionRevision.current) return null;
           clearAccessToken("admin");
           setAdminUser(null);
           return null;
@@ -94,12 +100,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   /* Gửi thông tin đăng nhập, lưu token và trả người dùng để View chuyển trang. */
   const signInAdminWithPassword = useCallback(
     async (username: string, password: string) => {
+      const revision = ++sessionRevision.current;
       setIsAdminSigningIn(true);
       try {
         const session = await loginAdminWithPassword(username, password);
         const authenticatedUser = toAuthenticatedUser(session.user);
-        setAccessToken(session.accessToken, "admin");
-        setAdminUser(authenticatedUser);
+        if (revision === sessionRevision.current) {
+          setAccessToken(session.accessToken, "admin");
+          setAdminUser(authenticatedUser);
+        }
         return authenticatedUser;
       } finally {
         setIsAdminSigningIn(false);
@@ -110,6 +119,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   /* Khoá giao diện ngay, sau đó cố gắng huỷ phiên trên server. */
   const signOutAdmin = useCallback(async () => {
+    sessionRevision.current++;
     clearAccessToken("admin");
     setAdminUser(null);
 

@@ -107,6 +107,20 @@ describe('API endpoints (e2e, isolated)', () => {
   let app: INestApplication;
   const originalEnvironment = new Map<string, string | undefined>();
 
+  it('allows separate admin login budgets on one IP and throttles a repeated username', async () => {
+    const send = (username: string, path = '/api/auth/admin/login') => request(getHttpServer(app))
+      .post(path)
+      .set('Origin', 'http://localhost:5173')
+      .send({ username, password: 'test-only-not-a-real-password' });
+    prismaMock.user.findUnique.mockResolvedValue(null);
+    for (let index = 0; index < 100; index += 10) {
+      const results = await Promise.all(Array.from({ length: 10 }, (_, offset) => send(`fixture-user-${index + offset}`)));
+      expect(results.every((result) => result.status === 401)).toBe(true);
+    }
+    for (let index = 0; index < 5; index++) await send('fixture-repeat').expect(401);
+    await send('FIXTURE-REPEAT', '/api/Auth/Admin/Login/').expect(429);
+  });
+
   beforeAll(async () => {
     for (const [key, value] of Object.entries(TEST_ENV)) {
       originalEnvironment.set(key, process.env[key]);

@@ -10,6 +10,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from './auth.types';
@@ -395,6 +396,44 @@ export class AdminAccessController {
         take: 200,
       }),
     };
+  }
+
+  @Get('audit-logs/page')
+  @Permissions('audit.view')
+  async pageAuditLogs(
+    @Query('cursor') cursor?: string,
+    @Query('limit') rawLimit?: string,
+    @Query('module') rawModule?: string,
+    @Query('q') rawSearch?: string,
+  ) {
+    if (cursor !== undefined && (typeof cursor !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(cursor))) {
+      throw new BadRequestException('Vị trí phân trang không hợp lệ.');
+    }
+    const limit = rawLimit === undefined ? 50 : Number(rawLimit);
+    if ((rawLimit !== undefined && (typeof rawLimit !== 'string' || !/^\d{1,3}$/.test(rawLimit))) || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException('Số bản ghi mỗi trang phải từ 1 đến 100.');
+    }
+    if ([rawModule, rawSearch].some((value) => value !== undefined && (typeof value !== 'string' || value.length > 100))) {
+      throw new BadRequestException('Bộ lọc hoặc từ khóa không hợp lệ.');
+    }
+    const module = rawModule?.trim();
+    const search = rawSearch?.trim();
+    const rows = await this.prisma.auditLog.findMany({
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      where: {
+        ...(module ? { module } : {}),
+        ...(search ? { OR: [
+          { action: { contains: search, mode: 'insensitive' } },
+          { entityType: { contains: search, mode: 'insensitive' } },
+          { entityId: { contains: search, mode: 'insensitive' } },
+        ] } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: { id: true, actorId: true, action: true, module: true, entityType: true, entityId: true, createdAt: true },
+    });
+    const logs = rows.slice(0, limit);
+    return { logs, nextCursor: rows.length > limit ? logs[limit - 1].id : null };
   }
 
   private async saveRole(

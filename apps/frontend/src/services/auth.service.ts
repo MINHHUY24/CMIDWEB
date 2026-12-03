@@ -104,6 +104,7 @@ export function getCurrentAuthenticatedUser() {
 export function getCurrentAdmin() {
   return apiFetch<{ user: ServerAuthenticatedUser }>("/auth/admin/me", {
     authScope: "admin",
+    dedupe: true,
   });
 }
 

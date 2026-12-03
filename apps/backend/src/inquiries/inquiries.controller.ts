@@ -32,31 +32,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateContactInquiryDto } from './dto/create-contact-inquiry.dto';
 import { UpdateContactInquiryDto } from './dto/update-contact-inquiry.dto';
 import { InquiriesRealtimeService } from './inquiries-realtime.service';
+import { assignmentPermission, canClaimInquiry, employeePermissions, hasInquiryPermission as hasPermission, inquiryScope } from './inquiry-access';
 
 const assignedEmployee = { select: { id: true, fullName: true } } as const;
-const assignmentPermission = 'inquiry.assign';
-const employeePermissions = ['admin.access', 'quotation.view', 'quotation.update'];
-
-function hasPermission(actor: AuthenticatedUser, code: string) {
-  return actor.permissions.some((granted) => grantsPermission(granted, code));
-}
-
-function canClaimInquiry(actor: AuthenticatedUser) {
-  return employeePermissions.every((permission) => hasPermission(actor, permission));
-}
-
 function canDeleteInquiry(actor: AuthenticatedUser) {
   return actor.role === 'MANAGER' || actor.role === 'SUPER_ADMIN';
-}
-
-function inquiryScope(actor: AuthenticatedUser): { assignedToId?: number } {
-  if (actor.role === 'CUSTOMER') {
-    throw new ForbiddenException('Chỉ nhân viên được quản lý yêu cầu liên hệ.');
-  }
-  const handlesInquiries = actor.role === 'SALES_STAFF' || hasPermission(actor, 'quotation.update');
-  return handlesInquiries && !hasPermission(actor, assignmentPermission)
-    ? { assignedToId: actor.id }
-    : {};
 }
 
 async function eligibleEmployees(client: Pick<Prisma.TransactionClient, 'role'>): Promise<Prisma.UserWhereInput> {

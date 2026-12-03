@@ -16,7 +16,7 @@ export function getApiBaseUrl(path: string): string | undefined {
     import.meta.env.PROD &&
     typeof window !== "undefined" &&
     window.location.hostname.endsWith(".vercel.app") &&
-    (path.startsWith("/auth/") || path === "/admin/helpdesk/events" || path === "/inquiries/admin/events") &&
+    (path.startsWith("/auth/") || path === "/admin/events" || path === "/admin/helpdesk/events" || path === "/inquiries/admin/events") &&
     apiUrl?.replace(/\/$/, "") === "https://cmidweb.onrender.com/api"
   ) {
     return "/api";
@@ -39,7 +39,11 @@ export class ApiError extends Error {
 type ApiFetchOptions = RequestInit & {
   skipAuth?: boolean;
   authScope?: AuthTokenScope;
+  timeoutMs?: number;
+  dedupe?: boolean;
 };
+
+const pendingReads = new Map<string, Promise<unknown>>();
 
 /* Ghép base URL với path và báo lỗi cấu hình sớm nếu thiếu biến môi trường. */
 function getApiUrl(path: string): string {
@@ -75,24 +79,48 @@ function getErrorMessage(payload: unknown, status: number): string {
     }
   }
 
+  if (status === 401) return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+  if (status === 403) return "Bạn không có quyền truy cập dữ liệu này.";
+  if (status === 429 || status === 503) return "Máy chủ đang bận. Vui lòng thử lại sau.";
   return `Yêu cầu API thất bại (${status}).`;
 }
 
 /* HTTP client trung tâm: gắn auth, tự refresh token một lần, parse response và chuẩn hoá lỗi. */
-export async function apiFetch<T>(
+export function apiFetch<T>(
   path: string,
   options?: ApiFetchOptions,
 ): Promise<T> {
+  const { dedupe, ...requestOptions } = options ?? {};
+  if (!dedupe || requestOptions.signal || requestOptions.headers || requestOptions.method && requestOptions.method !== "GET") {
+    return sendApiRequest<T>(path, requestOptions);
+  }
+  const { authScope = "customer", skipAuth, cache, credentials, timeoutMs } = requestOptions;
+  const key = JSON.stringify([path, authScope, skipAuth, getAccessToken(authScope), cache, credentials, timeoutMs]);
+  const pending = pendingReads.get(key);
+  if (pending) return pending as Promise<T>;
+  const request = sendApiRequest<T>(path, requestOptions).finally(() => pendingReads.delete(key));
+  pendingReads.set(key, request);
+  return request;
+}
+
+async function sendApiRequest<T>(path: string, options: Omit<ApiFetchOptions, "dedupe">): Promise<T> {
   let response: Response;
 
   /* Tách tuỳ chọn nội bộ ra khỏi RequestInit sẽ truyền nguyên vẹn vào `fetch`. */
   const {
     skipAuth = false,
     authScope = "customer",
+    timeoutMs,
+    signal: callerSignal,
     ...requestOptions
-  } = options ?? {};
+  } = options;
   const accessToken = skipAuth ? null : getAccessToken(authScope);
   const requestUrl = getApiUrl(path);
+  const method = requestOptions.method?.toUpperCase() ?? "GET";
+  const safeRead = method === "GET" || method === "HEAD";
+  const deadline = new AbortController();
+  const signal = callerSignal ? AbortSignal.any([callerSignal, deadline.signal]) : deadline.signal;
+  const timer = setTimeout(() => deadline.abort(), timeoutMs ?? (safeRead ? 15_000 : 45_000));
 
   /* Tạo request với header mặc định nhưng không ghi đè header caller đã truyền. */
   const sendRequest = async (token: string | null) => {
@@ -112,6 +140,7 @@ export async function apiFetch<T>(
 
     return fetch(requestUrl, {
       ...requestOptions,
+      signal,
       credentials: requestOptions.credentials ?? "include",
       headers,
     });
@@ -122,50 +151,52 @@ export async function apiFetch<T>(
     response = await sendRequest(accessToken);
 
     /* Access token chỉ sống trong memory; refresh cookie HttpOnly giữ tab mở lâu vẫn dùng được. */
-    if (response.status === 401 && !skipAuth && accessToken) {
-      const refreshedAccessToken = await refreshAccessToken(authScope).catch(
+    if (response.status === 401 && !skipAuth && accessToken && getAccessToken(authScope) === accessToken) {
+      const refreshedAccessToken = await untilAborted(refreshAccessToken(authScope), signal).catch(
         () => null,
       );
-      if (refreshedAccessToken) {
+      signal.throwIfAborted();
+      if (refreshedAccessToken && getAccessToken(authScope) === refreshedAccessToken) {
         response = await sendRequest(refreshedAccessToken);
       }
     }
-  } catch {
-    throw new ApiError("Không thể kết nối đến máy chủ API.");
-  }
 
-  /* Response lỗi được chuyển thành ApiError để Controller xử lý thống nhất. */
-  if (!response.ok) {
-    let payload: unknown = null;
-
-    try {
-      payload = await response.json();
-    } catch {
-      /* Response lỗi không phải JSON vẫn nhận được thông báo fallback theo status. */
+    if (!response.ok) {
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        // Keep the HTTP status when a proxy returns a non-JSON error.
+      }
+      throw new ApiError(getErrorMessage(payload, response.status), response.status);
     }
 
-    throw new ApiError(
-      getErrorMessage(payload, response.status),
-      response.status,
-    );
+    if (response.status === 204 || method === "HEAD" || response.headers.get("content-length") === "0") return undefined as T;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) {
+      throw new ApiError("Máy chủ trả về định dạng dữ liệu không hợp lệ.", 502);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (deadline.signal.aborted) {
+      throw new ApiError(safeRead
+        ? "Yêu cầu tải dữ liệu quá thời gian chờ. Vui lòng thử lại."
+        : "Chưa nhận được kết quả. Hãy kiểm tra trạng thái trước khi thực hiện lại.", 408);
+    }
+    if (callerSignal?.aborted || error instanceof ApiError) throw error;
+    throw new ApiError("Không thể kết nối đến máy chủ API.");
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  /* Endpoint DELETE/204 hoặc response không body không cần parse JSON. */
-  if (
-    response.status === 204 ||
-    response.headers.get("content-length") === "0"
-  ) {
-    return undefined as T;
-  }
-
-  /* Chỉ parse khi server thực sự trả JSON, tránh lỗi với content khác. */
-  const contentType = response.headers.get("content-type") ?? "";
-
-  if (!contentType.includes("application/json")) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
+function untilAborted<T>(request: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+    void request.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
 }
 
 /* Chuẩn hoá mọi dạng HeadersInit thành object để merge header không mất dữ liệu. */

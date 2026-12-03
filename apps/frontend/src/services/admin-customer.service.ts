@@ -18,9 +18,10 @@ export interface ManagedCustomer {
 }
 
 /* Lấy danh sách khách hàng cho màn hình quản trị. */
-export function getManagedCustomers() {
+export function getManagedCustomers(signal?: AbortSignal) {
   return apiFetch<{ customers: ManagedCustomer[] }>("/admin/access/customers", {
     authScope: "admin",
+    signal,
   });
 }
 

@@ -573,12 +573,15 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           models3D: [],
         }),
       ]);
-      expect([purchase.http, competitor.http, change.http].sort()).toEqual([
-        201, 409, 409,
-      ]);
+      expect(change.http).toBe(201);
+      const checkoutStatuses = [purchase.http, competitor.http];
+      expect(checkoutStatuses.every((status) => status === 201 || status === 409)).toBe(true);
+      const accepted = checkoutStatuses.filter((status) => status === 201).length;
+      expect(accepted).toBeLessThanOrEqual(1);
       const after = await stockState(p.id);
-      expect(after.available).toBe(0);
-      expect(after.held).toBe(change.http === 201 ? 0 : 1);
+      // Stock reconciliation may record a shortage after a hold was placed.
+      // It must preserve the hold and never make that stock available again.
+      expect(after).toMatchObject({ stock: 0, held: accepted, orders: accepted, intents: accepted });
       const stock = await request(
         primary,
         'GET',
@@ -590,13 +593,13 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       expect(stock.body).toMatchObject({
         onHand: after.stock,
         reserved: after.held,
-        available: after.available,
+        available: 0,
       });
       expect(catalog.http).toBe(200);
       expect(catalog.body).toMatchObject({
         stock: after.stock,
         reservedStock: after.held,
-        availableStock: after.available,
+        availableStock: 0,
       });
       console.info(
         'R12',

@@ -1,7 +1,7 @@
 import { getAuthConfig } from '../auth/auth.config';
 
 const localDevelopmentOrigin =
-  /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+$/;
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+$/;
 
 function isProduction() {
   return process.env.NODE_ENV === 'production';

@@ -47,10 +47,13 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     };
 
     refresh();
-    const interval = window.setInterval(refresh, 60_000);
+    const refreshVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    const interval = window.setInterval(refreshVisible, 60_000);
+    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       isCurrent = false;
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, []);
 

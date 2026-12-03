@@ -1,5 +1,4 @@
 import type { MessageEvent } from '@nestjs/common';
-import type { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { HelpdeskRealtimeService } from './helpdesk-realtime.service';
 
@@ -18,17 +17,12 @@ const itAgent: AuthenticatedUser = {
   id: 9,
   email: 'it@cmid.com.vn',
   role: 'IT_ADMIN',
+  permissions: ['helpdesk.manage'],
 };
 
 describe('HelpdeskRealtimeService', () => {
   it('sends IT every ticket event but limits employees to their own ticket', async () => {
-    const auth = {
-      hasPermission: jest
-        .fn()
-        .mockResolvedValueOnce(false)
-        .mockResolvedValueOnce(true),
-    };
-    const service = new HelpdeskRealtimeService(auth as unknown as AuthService);
+    const service = new HelpdeskRealtimeService();
     const employeeEvents: MessageEvent[] = [];
     const itEvents: MessageEvent[] = [];
 

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { MessageEvent } from '@nestjs/common';
 import { Observable, Subject, filter, interval, map, merge } from 'rxjs';
-import { AuthService } from '../auth/auth.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { grantsPermission } from '../auth/guards/permissions.guard';
 
 export type HelpdeskRealtimeEventType =
   | 'ticket.created'
@@ -28,8 +28,6 @@ type HelpdeskRealtimeEvent = {
 export class HelpdeskRealtimeService {
   private readonly events = new Subject<HelpdeskRealtimeEvent>();
 
-  constructor(private readonly auth: AuthService) {}
-
   publishTicket(
     type: HelpdeskRealtimeEventType,
     ticket: unknown,
@@ -50,10 +48,9 @@ export class HelpdeskRealtimeService {
     });
   }
 
-  async streamFor(actor: AuthenticatedUser): Promise<Observable<MessageEvent>> {
-    const canManage = await this.auth.hasPermission(
-      actor.role,
-      'helpdesk.manage',
+  updatesFor(actor: AuthenticatedUser): Observable<MessageEvent> {
+    const canManage = actor.permissions.some((permission) =>
+      grantsPermission(permission, 'helpdesk.manage'),
     );
 
     const ticketEvents = this.events.pipe(
@@ -80,11 +77,12 @@ export class HelpdeskRealtimeService {
       })),
     );
 
-    // Keep otherwise-idle browser and proxy connections alive. The frontend
-    // ignores this named event; only ticket events mutate its state.
+    return merge(ticketEvents, notificationEvents);
+  }
+
+  streamFor(actor: AuthenticatedUser): Observable<MessageEvent> {
     return merge(
-      ticketEvents,
-      notificationEvents,
+      this.updatesFor(actor),
       interval(25_000).pipe(map(() => ({ type: 'heartbeat', data: {} }))),
     );
   }

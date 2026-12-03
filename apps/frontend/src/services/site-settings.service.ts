@@ -45,7 +45,7 @@ export const defaultSiteSettings: AdminSiteSettings = {
 
 /* Lấy settings công khai, không yêu cầu đăng nhập. */
 export function getPublicSiteSettings() {
-  return apiFetch<PublicSiteSettings>("/site-settings", { skipAuth: true });
+  return apiFetch<PublicSiteSettings>("/site-settings", { skipAuth: true, dedupe: true });
 }
 
 /* Lấy settings đầy đủ cho trang cấu hình Admin. */

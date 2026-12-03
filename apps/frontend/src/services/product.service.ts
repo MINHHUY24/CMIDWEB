@@ -6,10 +6,11 @@ import type { Product } from "../models/product";
 
 export function getProducts(options?: {
   includeModels?: boolean;
+  signal?: AbortSignal;
 }): Promise<Product[]> {
   return options?.includeModels
-    ? apiFetch<Product[]>("/products/admin", { authScope: "admin" })
-    : apiFetch<Product[]>("/products");
+    ? apiFetch<Product[]>("/products/admin", { authScope: "admin", signal: options.signal })
+    : apiFetch<Product[]>("/products", { signal: options?.signal });
 }
 
 export function getProductById(id: number): Promise<Product> {
@@ -20,6 +21,7 @@ export function saveProduct(product: Product): Promise<Product> {
   return apiFetch<Product>("/products", {
     method: "POST",
     authScope: "admin",
+    timeoutMs: 120_000,
     headers: {
       "Content-Type": "application/json",
     },

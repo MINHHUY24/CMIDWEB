@@ -1,13 +1,18 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '../generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
+import { LatencyHistogram } from '../observability/latency-histogram';
 import { withVerifiedPostgresTls } from '../config/postgres-ssl';
 
 @Injectable()
 export class PrismaService
-  extends PrismaClient
+  extends PrismaClient<{ adapter: PrismaPg; log: [{ emit: 'event'; level: 'query' }] }, 'query'>
   implements OnModuleInit, OnModuleDestroy
 {
+  private readonly pool: Pool;
+  private readonly queryLatency = new LatencyHistogram();
+
   constructor() {
     const connectionString = process.env.DATABASE_URL;
 
@@ -15,11 +20,17 @@ export class PrismaService
       throw new Error('DATABASE_URL is required to initialize Prisma.');
     }
 
-    const adapter = new PrismaPg({
+    const pool = new Pool({
       connectionString: withVerifiedPostgresTls(connectionString),
+      connectionTimeoutMillis: 12_000,
     });
+    super({ adapter: new PrismaPg(pool, { disposeExternalPool: true }), log: [{ emit: 'event', level: 'query' }] });
+    this.pool = pool;
+    this.$on('query', (event) => this.queryLatency.observe(event.duration));
+  }
 
-    super({ adapter });
+  performanceSnapshot() {
+    return { total: this.pool.totalCount, idle: this.pool.idleCount, waiting: this.pool.waitingCount, queries: this.queryLatency.snapshot() };
   }
 
   async onModuleInit() {

@@ -18,6 +18,10 @@ import { AdminWorkspaceModule } from './admin-workspace/admin-workspace.module';
 import { WarehouseModule } from './warehouse/warehouse.module';
 import { QuotationsModule } from './quotations/quotations.module';
 import { PromotionsModule } from './promotions/promotions.module';
+import { AdminRealtimeModule } from './realtime/admin-realtime.module';
+import { adminLoginAccountLimit, enterpriseRateTracker } from './auth/enterprise-rate-tracker';
+import { RuntimeMetricsService } from './observability/runtime-metrics';
+import { RuntimeMetricsController } from './observability/runtime-metrics.controller';
 
 @Module({
   imports: [
@@ -25,7 +29,9 @@ import { PromotionsModule } from './promotions/promotions.module';
       {
         ttl: 60_000,
         limit: 100,
+        getTracker: enterpriseRateTracker,
       },
+      adminLoginAccountLimit,
     ]),
     PrismaModule,
     AuditModule,
@@ -42,10 +48,12 @@ import { PromotionsModule } from './promotions/promotions.module';
     QuotationsModule,
     PromotionsModule,
     HelpdeskModule,
+    AdminRealtimeModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, RuntimeMetricsController],
   providers: [
     AppService,
+    RuntimeMetricsService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

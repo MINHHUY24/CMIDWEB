@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../services/api";
+import { useAdminRealtime } from "./admin-realtime-context";
 import {
   getManagedInquiries,
   subscribeToInquiryChanges,
@@ -7,6 +8,7 @@ import {
 } from "../../services/inquiry.service";
 
 export function useManagedInquiries(enabled: boolean) {
+  const realtime = useAdminRealtime();
   const [data, setData] = useState<ManagedInquiries | null>(null);
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -36,12 +38,21 @@ export function useManagedInquiries(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
 
-    const refresh = () => { void reload(); };
+    let pending: number | undefined;
+    const refresh = (delay = 150) => {
+      if (document.visibilityState !== "visible" || pending !== undefined) return;
+      pending = window.setTimeout(() => {
+        pending = undefined;
+        void reload();
+      }, delay);
+    };
     const refreshIfVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
-    const unsubscribe = subscribeToInquiryChanges(refresh);
-    refresh();
+    const unsubscribe = realtime
+      ? realtime.subscribe((type) => { if (type === "inquiries.changed" || type === "resync") refresh(); })
+      : subscribeToInquiryChanges(refresh);
+    refresh(0);
 
     // Reconcile events missed during disconnections or written by another API process.
     const fallback = window.setInterval(refreshIfVisible, 15_000);
@@ -49,12 +60,13 @@ export function useManagedInquiries(enabled: boolean) {
     window.addEventListener("online", refreshIfVisible);
     return () => {
       unsubscribe();
+      window.clearTimeout(pending);
       window.clearInterval(fallback);
       document.removeEventListener("visibilitychange", refreshIfVisible);
       window.removeEventListener("online", refreshIfVisible);
       request.current?.abort();
     };
-  }, [enabled, reload]);
+  }, [enabled, reload, realtime]);
 
   return { data: enabled ? data : null, error, reload };
 }

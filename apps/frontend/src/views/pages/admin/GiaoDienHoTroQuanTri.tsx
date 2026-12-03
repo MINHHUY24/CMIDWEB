@@ -49,6 +49,8 @@ import {
   type HelpdeskTicketStatus,
 } from "../../../services/helpdesk.service";
 import { subscribeToHelpdeskEvents } from "../../../services/helpdesk-realtime.service";
+import { useAdminRealtime } from "../../../controllers/state/admin-realtime-context";
+import { ApiError } from "../../../services/api";
 import { getLocalizedAdminError } from "./ThongBaoLoiQuanTri";
 import { HelpdeskKanban, HelpdeskList } from "./HelpdeskBoardQuanTri";
 import { HelpdeskTicketDetail } from "./ChiTietHelpdeskQuanTri";
@@ -168,6 +170,8 @@ export function AdminHelpdeskView({
   const [detailError, setDetailError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const requestSequence = useRef(0);
+  const listSequence = useRef(0);
+  const realtime = useAdminRealtime();
   const loadingTicketSequence = useRef(0);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
   const unreadTicketIdSet = useMemo(
@@ -175,14 +179,20 @@ export function AdminHelpdeskView({
     [unreadTicketIds],
   );
 
-  const loadTickets = useCallback(async () => {
-    setIsLoading(true);
-    setListError(null);
+  const loadTickets = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    const sequence = ++listSequence.current;
+    if (!silent) { setIsLoading(true); setListError(null); }
     try {
       const result = await getHelpdeskTickets();
+      if (sequence !== listSequence.current) return;
       setCanManage(result.canManage);
       setTickets(result.tickets.map(toTicketSummary));
+      setListError(null);
     } catch (error) {
+      if (sequence !== listSequence.current) return;
+      const accessDenied = error instanceof ApiError && (error.status === 401 || error.status === 403);
+      if (accessDenied) setTickets([]);
+      if (silent && !accessDenied) return;
       setListError(
         getLocalizedAdminError(
           error,
@@ -191,7 +201,7 @@ export function AdminHelpdeskView({
         ),
       );
     } finally {
-      setIsLoading(false);
+      if (sequence === listSequence.current) setIsLoading(false);
     }
   }, [language]);
 
@@ -211,7 +221,17 @@ export function AdminHelpdeskView({
         setActiveTicket(result.ticket);
         setTickets((current) => replaceTicketInList(current, result.ticket));
       } catch (error) {
-        if (!silent && sequence === requestSequence.current)
+        if (sequence !== requestSequence.current) return;
+        const accessDenied = error instanceof ApiError && (error.status === 401 || error.status === 403);
+        if (accessDenied) setActiveTicket(null);
+        if (silent && error instanceof ApiError && error.status === 404) {
+          setActiveTicketId(null);
+          setActiveTicket(null);
+          setDetailError(null);
+          updateTicketUrl(null, "replace");
+          return;
+        }
+        if (!silent || accessDenied)
           setDetailError(
             getLocalizedAdminError(
               error,
@@ -257,6 +277,19 @@ export function AdminHelpdeskView({
 
   useEffect(() => {
     if (!adminUser) return;
+    if (realtime) {
+      let pending: ReturnType<typeof setTimeout> | undefined;
+      const unsubscribe = realtime.subscribe((type) => {
+        if (!type.startsWith("ticket.") && type !== "resync") return;
+        if (pending) return;
+        pending = setTimeout(() => {
+          pending = undefined;
+          void loadTickets({ silent: true });
+          if (activeTicketId) void loadTicket(activeTicketId, { silent: true });
+        }, 150);
+      });
+      return () => { clearTimeout(pending); unsubscribe(); };
+    }
 
     return subscribeToHelpdeskEvents((event) => {
       if (event.type === "ticket.deleted" && event.ticketId) {
@@ -283,7 +316,7 @@ export function AdminHelpdeskView({
       if (activeTicketId === ticket.id)
         void loadTicket(ticket.id, { silent: true });
     });
-  }, [activeTicketId, adminUser, loadTicket]);
+  }, [activeTicketId, adminUser, loadTicket, loadTickets, realtime]);
 
   useEffect(() => {
     if (!canManage) return;

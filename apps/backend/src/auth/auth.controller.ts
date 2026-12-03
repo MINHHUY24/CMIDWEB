@@ -77,7 +77,8 @@ export class AuthController {
 
   @Post('admin/login')
   @HttpCode(HttpStatus.OK)
-  @Throttle(AUTH_THROTTLE)
+  // The named loginAccount bucket limits retries per account across IPs.
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   loginWithPassword(
     @Body() body: PasswordLoginDto,
     @Req() request: Request,

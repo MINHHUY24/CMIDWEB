@@ -15,6 +15,7 @@ type AdminWorkspaceResponse = {
 export function getAdminWorkspace() {
   return apiFetch<AdminWorkspaceResponse>("/admin-workspace", {
     authScope: "admin",
+    dedupe: true,
   });
 }
 

@@ -10,7 +10,9 @@ import { type AuthenticatedUser } from "../../../controllers/state/NguoiDungCont
 import { AdminAuthProvider } from "../../../controllers/state/QuanTriContext";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
 import { useManagedInquiries } from "../../../controllers/state/useManagedInquiries";
+import { AdminRealtimeProvider } from "../../../controllers/state/AdminRealtimeProvider";
 import { getCurrentAdmin } from "../../../services/auth.service";
+import { ApiError } from "../../../services/api";
 import { deleteProduct, saveProduct } from "../../../services/product.service";
 import {
   createAdminRefund,
@@ -93,6 +95,7 @@ export function TrangQuanTriPage() {
 
 function TrangQuanTriContent() {
   const { adminUser, isAdminAuthLoading, signOutAdmin } = useAdminAuth();
+  const signOut = useCallback(() => { void signOutAdmin(); }, [signOutAdmin]);
   if (isAdminAuthLoading) {
     return <AdminSessionSkeleton />;
   }
@@ -105,9 +108,7 @@ function TrangQuanTriContent() {
     return (
       <AdminAccessState
         message="Tài khoản này chưa được cấp quyền quản trị trên hệ thống."
-        onSignOut={() => {
-          void signOutAdmin();
-        }}
+        onSignOut={signOut}
       />
     );
   }
@@ -116,9 +117,7 @@ function TrangQuanTriContent() {
     <AdminAuthorizationGate
       key={`${adminUser.id}:${adminUser.role}`}
       user={adminUser}
-      onSignOut={() => {
-        void signOutAdmin();
-      }}
+      onSignOut={signOut}
     />
   );
 }
@@ -131,8 +130,10 @@ function AdminAuthorizationGate({
   onSignOut: () => void;
 }) {
   const [accessState, setAccessState] = useState<
-    "checking" | "allowed" | "denied"
+    "checking" | "allowed" | "denied" | "error"
   >("checking");
+  const [accessError, setAccessError] = useState("");
+  const [accessAttempt, setAccessAttempt] = useState(0);
 
   useEffect(() => {
     let isCurrent = true;
@@ -143,32 +144,40 @@ function AdminAuthorizationGate({
           setAccessState("allowed");
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (isCurrent) {
-          setAccessState("denied");
+          setAccessError(error instanceof Error ? error.message : "Không thể kiểm tra quyền truy cập.");
+          setAccessState(error instanceof ApiError && [401, 403].includes(error.status ?? 0) ? "denied" : "error");
         }
       });
 
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [accessAttempt]);
 
   if (accessState === "checking") {
     return <AdminSessionSkeleton />;
   }
 
-  if (accessState === "denied") {
+  if (accessState === "denied" || accessState === "error") {
     return (
       <AdminAccessState
-        message="Tài khoản này chưa được cấp quyền quản trị trên hệ thống."
+        message={accessError}
         onSignOut={onSignOut}
+        onRetry={accessState === "error" ? () => {
+          setAccessState("checking");
+          setAccessAttempt((attempt) => attempt + 1);
+        } : undefined}
       />
     );
   }
 
+  const session = toAdminSession(user);
   return (
-    <AuthenticatedAdmin session={toAdminSession(user)} onSignOut={onSignOut} />
+    <AdminRealtimeProvider enabled={canAccessAdminView(session.permissions, "helpdesk") || canAccessAdminView(session.permissions, "inquiries")}>
+      <AuthenticatedAdmin session={session} onSignOut={onSignOut} />
+    </AdminRealtimeProvider>
   );
 }
 
@@ -252,6 +261,13 @@ function AuthenticatedAdmin({
 }) {
   const [session, setSession] = useState(initialSession);
   const inquiryState = useManagedInquiries(canAccessAdminView(session.permissions, "inquiries"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeView = useMemo<AdminView>(() => {
+    const requestedView = searchParams.get("view");
+    return isAdminView(requestedView) ? requestedView : "dashboard";
+  }, [searchParams]);
+  const canAccessActiveView = canAccessAdminView(session.permissions, activeView);
+  const needsProducts = canAccessActiveView && ["dashboard", "products", "product-editor", "reports"].includes(activeView);
   const {
     products,
     isLoading,
@@ -259,8 +275,7 @@ function AuthenticatedAdmin({
     retry,
     removeProduct: removeProductFromList,
     upsertProduct,
-  } = useProducts({ includeModels: true });
-  const [searchParams, setSearchParams] = useSearchParams();
+  } = useProducts({ includeModels: true, enabled: needsProducts });
   const [database, setDatabase] = useState<AdminDatabase>(() => {
     const localDatabase = getAdminDatabase();
     return { ...localDatabase, orders: [], returns: [] };
@@ -275,21 +290,13 @@ function AuthenticatedAdmin({
   const toastCloseTimerRef = useRef<number | null>(null);
   const previousToastRef = useRef<string | null>(null);
 
-  const activeView = useMemo<AdminView>(() => {
-    const requestedView = searchParams.get("view");
-    return isAdminView(requestedView) ? requestedView : "dashboard";
-  }, [searchParams]);
   const previousView = useRef(activeView);
   useEffect(() => {
-    const enteringProducts = activeView === "products" && previousView.current !== activeView;
+    const enteringProducts = activeView === "products" && ["dashboard", "product-editor", "reports"].includes(previousView.current);
     previousView.current = activeView;
     if (enteringProducts) retry();
   }, [activeView, retry]);
   const shouldPollOrders = ["orders", "dashboard", "reports"].includes(activeView);
-  const canAccessActiveView = canAccessAdminView(
-    session.permissions,
-    activeView,
-  );
   const requestedProductId = useMemo(
     () => parseProductId(searchParams.get("product")),
     [searchParams],
@@ -939,10 +946,12 @@ function setProductFilterParam(
 function AdminAccessState({
   message,
   onSignOut,
+  onRetry,
   isLoading = false,
 }: {
   message: string;
   onSignOut?: () => void;
+  onRetry?: () => void;
   isLoading?: boolean;
 }) {
   return (
@@ -970,6 +979,9 @@ function AdminAccessState({
               <p>{message}</p>
             </div>
           )}
+          {onRetry ? (
+            <button className="admin-login-form__submit" type="button" onClick={onRetry}>Thử lại</button>
+          ) : null}
           {onSignOut ? (
             <button
               className="admin-login-form__submit"

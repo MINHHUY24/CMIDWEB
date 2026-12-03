@@ -66,13 +66,13 @@ it('shows reserved inventory as out of stock and returns it to active when stock
   expect(screen.getByText('Trong kho 5 · Đang giữ 5')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'Lọc trạng thái' }))
-  fireEvent.click(screen.getByRole('option', { name: 'Hết hàng', exact: true }))
+  fireEvent.click(screen.getByRole('option', { name: /^Hết hàng$/ }))
   expect(screen.getByText(product.name)).toBeTruthy()
 
   rerender(<ProductListFlow products={[{ ...reservedProduct, reservedStock: 4, availableStock: 1 }]} />)
   expect(screen.queryByText(product.name)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Lọc trạng thái' }))
-  fireEvent.click(screen.getByRole('option', { name: 'Đang bán', exact: true }))
+  fireEvent.click(screen.getByRole('option', { name: /^Đang bán$/ }))
   expect(status().textContent).toBe('Đang bán')
   expect(screen.getByText('1 chiếc khả dụng')).toBeTruthy()
 })

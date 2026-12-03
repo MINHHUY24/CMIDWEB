@@ -20,6 +20,7 @@ interface UseProductsResult {
 /* Tuỳ chọn tránh tải model 3D khi View không cần tới dữ liệu nặng này. */
 interface UseProductsOptions {
   includeModels?: boolean;
+  enabled?: boolean;
 }
 
 interface ProductMutation {
@@ -30,6 +31,7 @@ interface ProductMutation {
 /* Controller dùng chung cho catalogue, trang chủ và khu vực quản trị. */
 export function useProductsController({
   includeModels = false,
+  enabled = true,
 }: UseProductsOptions = {}): UseProductsResult {
   /* State cho danh sách, trạng thái xử lý, lỗi và tín hiệu tải lại. */
   const [products, setProducts] = useState<Product[]>([]);
@@ -41,6 +43,8 @@ export function useProductsController({
 
   /* Tải lại danh sách khi View thay đổi tuỳ chọn hoặc gọi `retry`. */
   useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
     let isCurrentRequest = true;
     const revisionAtStart = mutationRevision.current;
 
@@ -50,7 +54,7 @@ export function useProductsController({
       setErrorMessage(null);
 
       try {
-        const response = await getProducts({ includeModels });
+        const response = await getProducts({ includeModels, signal: controller.signal });
 
         if (isCurrentRequest) {
           const pending = [...productMutations.current.entries()].filter(
@@ -95,8 +99,9 @@ export function useProductsController({
 
     return () => {
       isCurrentRequest = false;
+      controller.abort();
     };
-  }, [includeModels, reloadKey]);
+  }, [enabled, includeModels, reloadKey]);
 
   /* Cho View thử tải lại mà không cần biết chi tiết API. */
   const retry = useCallback(() => {

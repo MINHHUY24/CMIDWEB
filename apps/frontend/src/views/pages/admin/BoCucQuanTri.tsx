@@ -35,6 +35,8 @@ import {
   type HelpdeskNotification,
 } from "../../../services/helpdesk.service";
 import { subscribeToHelpdeskEvents } from "../../../services/helpdesk-realtime.service";
+import { useAdminRealtime } from "../../../controllers/state/admin-realtime-context";
+import { ApiError } from "../../../services/api";
 import { HelpdeskNotificationContext } from "./useHelpdeskNotifications";
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "cmid-admin-sidebar-collapsed";
@@ -97,6 +99,7 @@ export function AdminLayout({
   } | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationFeed, setNotificationFeed] = useState<NotificationFeed | null>(null);
+  const realtime = useAdminRealtime();
   const { language, t } = useAdminCopy();
   const canAccessHelpdesk = hasPermission(
     session.permissions,
@@ -182,22 +185,41 @@ export function AdminLayout({
     if (!notificationOwner) return;
 
     let isCurrent = true;
-    void getHelpdeskNotifications()
-      .then((result) => {
-        if (!isCurrent) return;
-        setNotificationFeed({ ...result, owner: notificationOwner });
-      })
-      .catch(() => {
-        if (!isCurrent) return;
-        setNotificationFeed({ owner: notificationOwner, notifications: [], unreadCount: 0 });
-      });
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    let reading = false;
+    let readAgain = false;
+    const load = async () => {
+      if (reading) { readAgain = true; return; }
+      reading = true;
+      try {
+        const result = await getHelpdeskNotifications();
+        if (isCurrent) setNotificationFeed({ ...result, owner: notificationOwner });
+      } catch (error) {
+        if (isCurrent && error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          setNotificationFeed(null);
+        }
+      } finally {
+        reading = false;
+        if (isCurrent && readAgain) { readAgain = false; refresh(); }
+      }
+    };
+    const refresh = () => {
+      if (pending) return;
+      pending = setTimeout(() => { pending = undefined; void load(); }, 150);
+    };
+    const unsubscribe = realtime?.subscribe((type) => {
+      if (type === "notification.created" || type === "resync") refresh();
+    });
+    refresh();
     return () => {
       isCurrent = false;
+      clearTimeout(pending);
+      unsubscribe?.();
     };
-  }, [notificationOwner]);
+  }, [notificationOwner, realtime]);
 
   useEffect(() => {
-    if (!notificationOwner) return;
+    if (!notificationOwner || realtime) return;
 
     return subscribeToHelpdeskEvents((event) => {
       const incoming = event.notification;
@@ -215,7 +237,7 @@ export function AdminLayout({
         };
       });
     });
-  }, [notificationOwner]);
+  }, [notificationOwner, realtime]);
 
   useEffect(() => {
     try {

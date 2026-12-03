@@ -77,6 +77,10 @@
       "destination": "https://cmidweb.onrender.com/api/auth/:path*"
     },
     {
+      "source": "/api/admin/events",
+      "destination": "https://cmidweb.onrender.com/api/admin/events"
+    },
+    {
       "source": "/api/admin/helpdesk/events",
       "destination": "https://cmidweb.onrender.com/api/admin/helpdesk/events"
     },

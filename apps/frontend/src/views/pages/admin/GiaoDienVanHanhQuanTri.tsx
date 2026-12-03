@@ -785,25 +785,32 @@ function AdminCustomersView({
   const [customers, setCustomers] = useState<ManagedCustomer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
 
   const reload = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setIsLoading(true);
     setError(null);
     try {
-      const result = await getManagedCustomers();
+      const result = await getManagedCustomers(controller.signal);
+      if (controller.signal.aborted) return;
       setCustomers(
         result.customers.filter(
           (customer) => !qaDeploymentCustomerEmail.test(customer.email),
         ),
       );
     } catch (requestError) {
+      if (controller.signal.aborted) return;
       setError(
         requestError instanceof Error
           ? requestError.message
           : "Không thể tải danh sách khách hàng.",
       );
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
+      if (request.current === controller) request.current = null;
     }
   }, []);
 
@@ -811,7 +818,10 @@ function AdminCustomersView({
     const initialLoad = window.setTimeout(() => {
       void reload();
     }, 0);
-    return () => window.clearTimeout(initialLoad);
+    return () => {
+      window.clearTimeout(initialLoad);
+      request.current?.abort();
+    };
   }, [reload]);
 
   if (isLoading) {

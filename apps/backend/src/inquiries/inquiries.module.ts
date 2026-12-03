@@ -7,5 +7,6 @@ import { InquiriesRealtimeService } from './inquiries-realtime.service';
   imports: [AuthModule],
   controllers: [InquiriesController],
   providers: [InquiriesRealtimeService],
+  exports: [InquiriesRealtimeService],
 })
 export class InquiriesModule {}
