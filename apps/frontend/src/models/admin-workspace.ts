@@ -94,6 +94,7 @@ export interface AdminOrder {
     | "Hoàn thành"
     | "Đã hủy"
     | "Đã trả hàng";
+  allowedNextStatuses?: AdminOrder["status"][];
   refundedAmount: number;
   refunds: AdminReturn[];
   statusHistory: AdminOrderStatusHistory[];

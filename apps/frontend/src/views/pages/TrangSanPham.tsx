@@ -18,6 +18,7 @@ import { ProductCard } from "../components/product/TheSanPham";
 import { CatalogSortDropdown } from "../components/product/CatalogSortDropdown";
 import { useProductsController as useProducts } from "../../controllers/catalog/useProductsController";
 import type { Product } from "../../models/product";
+import { getEffectiveProductStatus } from "../../models/product-availability";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 import {
   DESKTOP_CATALOG_MEDIA_QUERY,
@@ -55,6 +56,11 @@ function useCatalogProductsPerPage() {
 function getProductPrice(product: Product): number {
   const price = Number(product.price);
   return Number.isFinite(price) ? price : 0;
+}
+
+function getCatalogAvailability(product: Product) {
+  const status = getEffectiveProductStatus(product);
+  return status === "ACTIVE" ? "AVAILABLE" : status === "OUT_OF_STOCK" ? status : "ORDER";
 }
 
 function toggleValue(values: string[], value: string): string[] {
@@ -231,21 +237,17 @@ export function TrangSanPhamPage() {
       {
         id: "AVAILABLE",
         label: content.product.inStock,
-        count: products.filter((product) => product.status === "ACTIVE").length,
+        count: products.filter((product) => getCatalogAvailability(product) === "AVAILABLE").length,
       },
       {
         id: "ORDER",
         label: content.product.madeToOrder,
-        count: products.filter(
-          (product) =>
-            product.status !== "ACTIVE" && product.status !== "OUT_OF_STOCK",
-        ).length,
+        count: products.filter((product) => getCatalogAvailability(product) === "ORDER").length,
       },
       {
         id: "OUT_OF_STOCK",
         label: content.product.outOfStock,
-        count: products.filter((product) => product.status === "OUT_OF_STOCK")
-          .length,
+        count: products.filter((product) => getCatalogAvailability(product) === "OUT_OF_STOCK").length,
       },
     ],
     [
@@ -286,13 +288,7 @@ export function TrangSanPhamPage() {
           selectedSaleTypes.includes(product.saleType);
         const statusMatches =
           selectedStatuses.length === 0 ||
-          selectedStatuses.includes(
-            product.status === "ACTIVE"
-              ? "AVAILABLE"
-              : product.status === "OUT_OF_STOCK"
-                ? "OUT_OF_STOCK"
-                : "ORDER",
-          );
+          selectedStatuses.includes(getCatalogAvailability(product));
         const modelMatches =
           !only3D ||
           product.has3DModel ||
@@ -323,27 +319,22 @@ export function TrangSanPhamPage() {
       requestedCategoryId,
     ],
   );
-  const sortedProducts = useMemo(() => {
-    const nextProducts = [...filteredProducts];
+  const sortedProducts = useMemo(
+    () => [...filteredProducts].sort((firstProduct, secondProduct) => {
+      const firstOutOfStock = getEffectiveProductStatus(firstProduct) === "OUT_OF_STOCK";
+      const secondOutOfStock = getEffectiveProductStatus(secondProduct) === "OUT_OF_STOCK";
+      if (firstOutOfStock !== secondOutOfStock) return firstOutOfStock ? 1 : -1;
 
-    if (sortOrder === "price-asc") {
-      return nextProducts.sort(
-        (firstProduct, secondProduct) =>
-          getProductPrice(firstProduct) - getProductPrice(secondProduct),
-      );
-    }
-
-    if (sortOrder === "price-desc") {
-      return nextProducts.sort(
-        (firstProduct, secondProduct) =>
-          getProductPrice(secondProduct) - getProductPrice(firstProduct),
-      );
-    }
-
-    return nextProducts.sort(
-      (firstProduct, secondProduct) => secondProduct.id - firstProduct.id,
-    );
-  }, [filteredProducts, sortOrder]);
+      if (sortOrder === "price-asc") {
+        return getProductPrice(firstProduct) - getProductPrice(secondProduct);
+      }
+      if (sortOrder === "price-desc") {
+        return getProductPrice(secondProduct) - getProductPrice(firstProduct);
+      }
+      return secondProduct.id - firstProduct.id;
+    }),
+    [filteredProducts, sortOrder],
+  );
   const totalPages = Math.max(
     1,
     Math.ceil(sortedProducts.length / productsPerPage),

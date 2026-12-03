@@ -26,7 +26,7 @@ import { chiNhanhCmid } from "../../models/branches";
 import { useCart } from "../../controllers/state/GioHangContext";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 import { useProductController as useProduct } from "../../controllers/catalog/useProductController";
-import { availableUnits } from "../../models/product-availability";
+import { availableUnits, getEffectiveProductStatus } from "../../models/product-availability";
 import { useProductsController as useProducts } from "../../controllers/catalog/useProductsController";
 import type { Product } from "../../models/product";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -387,7 +387,7 @@ export function TrangChiTietSanPham() {
     : productDetail.policyPoints;
   const isDirectOrder = product.saleType === "DIRECT_ORDER";
   const available = availableUnits(product);
-  const isOutOfStock = product.status === "OUT_OF_STOCK" || (isDirectOrder && product.status === "ACTIVE" && !available);
+  const isOutOfStock = getEffectiveProductStatus(product) === "OUT_OF_STOCK";
   const canAddToCart = available > 0;
   const hasStoreAvailability = canAddToCart;
   const orderQuantity = Math.min(quantity, available);
@@ -517,11 +517,13 @@ export function TrangChiTietSanPham() {
   const detailSpecs = [
     {
       label: productDetail.specs.availability,
-      value: isOutOfStock
-        ? content.product.outOfStock
-        : product.status === "ACTIVE"
-          ? content.product.inStock
-          : content.product.madeToOrder,
+      value: isOutOfStock ? (
+        <span className="product-detail-stock--out-of-stock">
+          {content.product.outOfStock}
+        </span>
+      ) : product.status === "ACTIVE"
+        ? content.product.inStock
+        : content.product.madeToOrder,
     },
     {
       label: productDetail.specs.purchaseType,
@@ -670,7 +672,7 @@ export function TrangChiTietSanPham() {
               <div className="product-detail-actions">
                 {isOutOfStock ? (
                   <button
-                    className="button button--gold product-detail-actions__primary"
+                    className="button product-detail-actions__primary product-detail-actions__out-of-stock"
                     type="button"
                     disabled
                   >

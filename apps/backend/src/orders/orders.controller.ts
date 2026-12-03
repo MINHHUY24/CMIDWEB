@@ -127,7 +127,12 @@ export class OrdersController {
     @Body() body: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const order = await this.ordersService.updateStatus(id, body, user.email);
+    const order = await this.ordersService.updateStatus(
+      id,
+      body,
+      user.email,
+      user.role === 'SUPER_ADMIN',
+    );
     await this.audit.record(user, {
       action: 'order.status.update',
       module: 'orders',

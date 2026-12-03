@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthenticatedRequest } from '../auth.types';
 import { PERMISSIONS_KEY } from '../decorators/permissions.decorator';
 
-function grantsPermission(granted: string, required: string) {
+export function grantsPermission(granted: string, required: string) {
   return (
     granted === '*' ||
     granted === required ||

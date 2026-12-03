@@ -1,9 +1,18 @@
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import {
+  Prisma,
+  WarehouseReservationSource,
+  WarehouseReservationStatus,
+} from '../generated/prisma/client';
 
 type Db = Prisma.TransactionClient;
 type Quantity = number | Prisma.Decimal;
 type StockProduct = { id: number; stock: Quantity | null };
+
+export const localStockHold = {
+  source: WarehouseReservationSource.LOCAL,
+  status: WarehouseReservationStatus.RESERVED,
+} as const;
 
 export function inventoryMode() {
   const mode = process.env.WAREHOUSE_MODE?.trim().toLowerCase();
@@ -42,7 +51,7 @@ export async function heldByProduct(db: Db, ids: number[]) {
     by: ['productId'],
     where: {
       productId: { in: ids },
-      order: { warehouseReservation: { source: 'LOCAL', status: 'RESERVED' } },
+      order: { warehouseReservation: localStockHold },
     },
     _sum: { quantity: true },
   });
@@ -62,16 +71,22 @@ export async function withStockAvailability<T extends StockProduct>(
     db,
     products.map((p) => p.id),
   );
-  return products.map((p) => {
-    const onHand = new Prisma.Decimal(p.stock ?? 0);
-    const reserved = held.get(p.id) ?? 0;
-    return {
-      ...p,
-      stock: p.stock == null ? null : onHand.toNumber(),
-      reservedStock: Number(reserved),
-      availableStock: Math.max(0, onHand.minus(reserved).toNumber()),
-    };
-  });
+  return products.map((product) =>
+    applyStockAvailability(product, held.get(product.id) ?? 0),
+  );
+}
+
+export function applyStockAvailability<T extends StockProduct>(
+  product: T,
+  reserved: Quantity,
+) {
+  const onHand = new Prisma.Decimal(product.stock ?? 0);
+  return {
+    ...product,
+    stock: product.stock == null ? null : onHand.toNumber(),
+    reservedStock: Number(reserved),
+    availableStock: Math.max(0, onHand.minus(reserved).toNumber()),
+  };
 }
 
 export function quantityByProduct(

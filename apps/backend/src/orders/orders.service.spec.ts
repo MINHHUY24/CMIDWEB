@@ -106,6 +106,46 @@ function createService(
 }
 
 describe('OrdersService workflow', () => {
+  it('returns only the available next statuses for admin orders', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findMany.mockResolvedValue([
+      orderRecord({ status: OrderStatus.PENDING_CONFIRMATION, paymentStatus: PaymentStatus.PAID }),
+      orderRecord({ status: OrderStatus.PENDING_CONFIRMATION }),
+      orderRecord({ status: OrderStatus.SHIPPING, paymentStatus: PaymentStatus.PAID }),
+      orderRecord({ status: OrderStatus.PENDING_PAYMENT, legacyPaymentReviewRequired: true }),
+      orderRecord({
+        status: OrderStatus.AWAITING_PICKUP,
+        paymentStatus: PaymentStatus.PAID,
+        warehouseReservation: { source: 'LOCAL', status: 'RELEASED' },
+      }),
+    ]);
+
+    const rows = await service.findAll();
+    expect(rows.map((order) => order.allowedNextStatuses)).toEqual([
+      [OrderStatus.PROCESSING],
+      [OrderStatus.CANCELLED],
+      [OrderStatus.COMPLETED, OrderStatus.RETURNED],
+      [],
+      [],
+    ]);
+  });
+
+  it('rejects completing a paid order before the shipping steps', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(
+      orderRecord({ status: OrderStatus.PENDING_CONFIRMATION, paymentStatus: PaymentStatus.PAID }),
+    );
+
+    await expect(service.updateStatus(
+      'CMID-TEST',
+      { status: OrderStatus.COMPLETED },
+      'admin@example.com',
+    )).rejects.toThrow('Hãy chọn trạng thái tiếp theo của đơn hàng.');
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
   it('creates a COD order in confirmation state with server-calculated totals', async () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);

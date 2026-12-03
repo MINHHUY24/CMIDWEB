@@ -2,6 +2,7 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
+  importFileExtension = ""
 }
 
 datasource db {
@@ -210,6 +211,7 @@ model User {
   quotationRequests        QuotationRequest[] @relation("CustomerQuotationRequests")
   assignedQuotationRequests QuotationRequest[] @relation("QuotationRequestAssignee")
   quotations               Quotation[]       @relation("CustomerQuotations")
+  contactInquiriesAssigned ContactInquiry[]
   roleDefinition           Role?             @relation(fields: [roleId], references: [id], onDelete: Restrict)
   helpdeskTicketsRequested HelpdeskTicket[]  @relation("HelpdeskTicketRequester")
   helpdeskTicketsAssigned  HelpdeskTicket[]  @relation("HelpdeskTicketAssignee")
@@ -370,11 +372,15 @@ model ContactInquiry {
   message String
   source  InquirySource @default(CONTACT)
   status  InquiryStatus @default(NEW)
+  assignedToId Int?     @map("assigned_to_id")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  assignedTo User? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
   @@index([status, createdAt])
+  @@index([assignedToId, status])
   @@index([email])
   @@map("contact_inquiries")
 }

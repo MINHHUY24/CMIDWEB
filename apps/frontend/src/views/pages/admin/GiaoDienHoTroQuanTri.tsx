@@ -53,6 +53,9 @@ import { getLocalizedAdminError } from "./ThongBaoLoiQuanTri";
 import { HelpdeskKanban, HelpdeskList } from "./HelpdeskBoardQuanTri";
 import { HelpdeskTicketDetail } from "./ChiTietHelpdeskQuanTri";
 import { AdminDropdown } from "./DropdownQuanTri";
+import { createHelpdeskSheet } from "./BaoCaoExcelQuanTri";
+import { AdminExportButton } from "./NutXuatBaoCaoQuanTri";
+import { exportAdminTableReport } from "./XuatBaoCaoQuanTri";
 import {
   categoryLabel,
   formatRelativeTime,
@@ -122,7 +125,7 @@ export function AdminHelpdeskView({
   onToast: (message: string) => void;
 }) {
   const { adminUser } = useAdminAuth();
-  const { language } = useAdminCopy();
+  const { language, t } = useAdminCopy();
   const { unreadTicketIds, markTicketAsRead } = useHelpdeskNotifications();
   const [tickets, setTickets] = useState<HelpdeskTicket[]>([]);
   const [activeTicketId, setActiveTicketId] = useState<string | null>(() =>
@@ -631,16 +634,25 @@ export function AdminHelpdeskView({
         }
         action={
           canManage ? (
-            <button
-              className="admin-button admin-button--primary"
-              type="button"
-              onClick={() => {
-                setCreateError(null);
-                setIsCreateOpen(true);
-              }}
-            >
-              <PlusIcon size={17} weight="bold" /> Tạo yêu cầu
-            </button>
+            <div className="admin-heading-actions">
+              <AdminExportButton
+                disabled={filteredTickets.length === 0}
+                onExport={(format) =>
+                  exportAdminTableReport(format, "cmid-bao-cao-ho-tro-it", createHelpdeskSheet(filteredTickets))
+                }
+                onError={onToast}
+              />
+              <button
+                className="admin-button admin-button--primary"
+                type="button"
+                onClick={() => {
+                  setCreateError(null);
+                  setIsCreateOpen(true);
+                }}
+              >
+                <PlusIcon size={17} weight="bold" /> {t("Tạo yêu cầu")}
+              </button>
+            </div>
           ) : undefined
         }
       />

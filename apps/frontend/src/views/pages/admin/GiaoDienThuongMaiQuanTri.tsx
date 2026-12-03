@@ -8,7 +8,6 @@ import {
   ChartBarIcon,
   CheckCircleIcon,
   ClockIcon,
-  DownloadSimpleIcon,
   EyeIcon,
   MagnifyingGlassIcon,
   PackageIcon,
@@ -28,7 +27,26 @@ import {
 } from "react";
 import { KhungXuong } from "../../components/common/KhungXuong";
 import type { Product, ProductStatus, SaleType } from "../../../models/product";
+import { getAvailableStock, getEffectiveProductStatus } from "../../../models/product-availability";
 import { formatCurrency } from "../../utils/formatCurrency";
+import {
+  createOrdersSheet,
+  excelCurrencyFormat,
+  exportStatisticsExcel,
+  type AdminReportSheet,
+} from "./BaoCaoExcelQuanTri";
+import { exportStatisticsPdf } from "./BaoCaoPdfQuanTri";
+import { AdminExportButton } from "./NutXuatBaoCaoQuanTri";
+import { exportAdminTableReport } from "./XuatBaoCaoQuanTri";
+import {
+  formatReportTimestamp,
+  getRecognizedOrderRevenue,
+  getReportRevenuePeriods,
+  revenueGroupingLabels,
+  type CommerceReport,
+  type ReportFormat,
+  type RevenueGrouping,
+} from "./DuLieuBaoCaoQuanTri";
 import {
   AdminBangKhungXuong,
   AdminChiSoKhungXuong,
@@ -46,7 +64,13 @@ type PaymentFilter = "ALL" | AdminOrder["paymentStatus"];
 export type ProductStatusFilter = "ALL" | ProductStatus;
 export type ProductSaleFilter = "ALL" | SaleType;
 type ReportPeriod = "30" | "90" | "365" | "ALL";
-type RevenueChartGrouping = "day" | "month" | "year";
+
+const reportPeriodOptions = [
+  { value: "30", label: "30 ngày gần nhất" },
+  { value: "90", label: "90 ngày gần nhất" },
+  { value: "365", label: "12 tháng gần nhất" },
+  { value: "ALL", label: "Toàn bộ dữ liệu" },
+] satisfies Array<{ value: ReportPeriod; label: string }>;
 
 const orderStatuses: AdminOrder["status"][] = [
   "Chờ thanh toán",
@@ -60,11 +84,6 @@ const orderStatuses: AdminOrder["status"][] = [
   "Đã hủy",
   "Đã trả hàng",
 ];
-
-const orderStatusOptions = orderStatuses.map((status) => ({
-  value: status,
-  label: status,
-}));
 
 const paymentStatuses: AdminOrder["paymentStatus"][] = [
   "Chưa thanh toán",
@@ -95,6 +114,12 @@ const productStatusLabels: Record<ProductStatus, string> = {
 const productStatusOptions = Object.entries(productStatusLabels).map(
   ([value, label]) => ({ value, label }),
 );
+const automaticOutOfStockOptions = productStatusOptions.map((option) => ({
+  ...option,
+  label: option.value === "ACTIVE" ? "Hết hàng"
+    : option.value === "OUT_OF_STOCK" ? "Hết hàng (thủ công)"
+    : option.label,
+}));
 
 const saleTypeLabels: Record<SaleType, string> = {
   DIRECT_ORDER: "Mua trực tiếp",
@@ -137,6 +162,8 @@ export interface AdminOrdersViewProps {
   selectedOrderId: string | null;
   onRetry: () => void;
   onCloseOrderDetail: () => void;
+  canUpdateStatus?: boolean;
+  canOverrideStatus?: boolean;
   onStatusChange: (
     orderId: string,
     status: AdminOrder["status"],
@@ -159,6 +186,8 @@ export interface AdminReportsViewProps {
   products: Product[];
   database: AdminDatabase;
   isLoading: boolean;
+  errorMessage?: string | null;
+  onRetry?: () => void;
 }
 
 export function AdminDashboardView({
@@ -407,7 +436,6 @@ export function AdminProductsListView({
   const [removedProductIds, setRemovedProductIds] = useState<number[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
@@ -499,7 +527,7 @@ export function AdminProductsListView({
         filters.category === "ALL" ||
         product.category?.slug === filters.category;
       const matchesStatus =
-        filters.status === "ALL" || product.status === filters.status;
+        filters.status === "ALL" || getEffectiveProductStatus(product) === filters.status;
       const matchesSaleType =
         filters.saleType === "ALL" || product.saleType === filters.saleType;
       return (
@@ -511,20 +539,6 @@ export function AdminProductsListView({
     (product) => !removedProductIds.includes(product.id),
   );
 
-  async function exportProducts() {
-    if (isExporting || visibleProducts.length === 0) return;
-
-    setIsExporting(true);
-    setExportError(null);
-    try {
-      await exportProductsExcel(visibleProducts);
-    } catch {
-      setExportError("Không thể tạo file Excel. Vui lòng thử lại.");
-    } finally {
-      setIsExporting(false);
-    }
-  }
-
   return (
     <>
       <AdminPageHeading
@@ -532,17 +546,16 @@ export function AdminProductsListView({
         description="Quản lý dữ liệu catalogue, loại bán, trạng thái hiển thị và tồn kho tham chiếu."
         action={
           <div className="admin-heading-actions">
-            <button
-              className="admin-button"
-              type="button"
-              disabled={
-                isLoading || isExporting || visibleProducts.length === 0
-              }
-              onClick={() => void exportProducts()}
-            >
-              <DownloadSimpleIcon size={17} weight="bold" />{" "}
-              {isExporting ? "Đang tạo file..." : "Xuất Excel"}
-            </button>
+            <AdminExportButton
+              disabled={isLoading || visibleProducts.length === 0}
+              onError={setExportError}
+              onExport={(format) => {
+                setExportError(null);
+                return exportAdminTableReport(
+                  format, "cmid-bao-cao-san-pham", createProductsSheet(visibleProducts),
+                );
+              }}
+            />
             <button
               className="admin-button admin-button--primary"
               type="button"
@@ -711,7 +724,8 @@ export function AdminProductsListView({
                     }
 
                     const image = getProductImage(product);
-                    const available = product.availableStock ?? product.stock ?? 0;
+                    const available = getAvailableStock(product);
+                    const isAutomaticallyOutOfStock = getEffectiveProductStatus(product) !== product.status;
                     return (
                       <tr key={product.id}>
                         <td>
@@ -738,11 +752,8 @@ export function AdminProductsListView({
                         </td>
                         <td>{saleTypeLabels[product.saleType]}</td>
                         <td>
-                          {typeof product.stock === "number"
-                            ? <>{`${product.stock} ${product.unit ?? ""}`.trim()}
-                                <small>Giữ {product.reservedStock ?? 0} · Khả dụng {available}
-                                  {available < 1 && product.saleType === "DIRECT_ORDER" ? " · Hết hàng" : ""}</small></>
-                            : "Chưa cập nhật"}
+                          <strong>{available} {product.unit ?? ""} khả dụng</strong>
+                          <small>Trong kho {product.stock ?? "chưa cập nhật"} · Đang giữ {product.reservedStock ?? 0}</small>
                         </td>
                         <td className="admin-table__cell--center">
                           <AdminSelect
@@ -751,13 +762,14 @@ export function AdminProductsListView({
                             onChange={(value) =>
                               void updateStatus(product, value as ProductStatus)
                             }
-                            options={productStatusOptions}
+                            options={isAutomaticallyOutOfStock ? automaticOutOfStockOptions : productStatusOptions}
                             disabled={
                               !canChangeStatus ||
                               updatingStatusId === product.id
                             }
                             aria-label={`Cập nhật trạng thái ${product.name}`}
                           />
+                          {isAutomaticallyOutOfStock ? <small>Tự động theo tồn kho</small> : null}
                         </td>
                         <td className="admin-table__cell--actions">
                           <div className="admin-row-actions">
@@ -888,36 +900,24 @@ function ProductDeletingSkeletonRow() {
   );
 }
 
-async function exportProductsExcel(products: Product[]) {
-  const { default: ExcelJS } = await import("exceljs");
-  const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet("Báo cáo sản phẩm", {
-    views: [{ showGridLines: false, state: "frozen", ySplit: 4 }],
-  });
-  const exportedAt = new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date());
-  const headers = [
-    "STT",
-    "Mã SKU",
-    "Tên sản phẩm",
-    "Danh mục",
-    "Thương hiệu",
-    "Giá bán (VND)",
-    "Tồn kho",
-    "Loại bán",
-    "Trạng thái",
-  ];
-
-  worksheet.mergeCells("A1:I1");
-  worksheet.getCell("A1").value = "BÁO CÁO DANH MỤC SẢN PHẨM";
-  worksheet.mergeCells("A2:I2");
-  worksheet.getCell("A2").value =
-    `Xuất ngày ${exportedAt} · ${products.length} sản phẩm`;
-  worksheet.getRow(4).values = headers;
-  products.forEach((product, index) => {
-    worksheet.addRow([
+function createProductsSheet(products: Product[]): AdminReportSheet {
+  return {
+    sheetName: "Báo cáo sản phẩm",
+    title: "BÁO CÁO DANH MỤC SẢN PHẨM",
+    recordLabel: "sản phẩm",
+    columns: [
+      { header: "STT", width: 9, align: "center" },
+      { header: "Mã SKU", width: 24 },
+      { header: "Tên sản phẩm", width: 42 },
+      { header: "Danh mục", width: 26 },
+      { header: "Thương hiệu", width: 25 },
+      { header: "Giá bán (VNĐ)", width: 20, style: { numFmt: excelCurrencyFormat } },
+      { header: "Trong kho", width: 13, align: "center" },
+      { header: "Khả dụng", width: 13, align: "center" },
+      { header: "Loại bán", width: 23, align: "center" },
+      { header: "Trạng thái", width: 19, align: "center" },
+    ],
+    rows: products.map((product, index) => [
       index + 1,
       product.sku,
       product.name,
@@ -925,132 +925,17 @@ async function exportProductsExcel(products: Product[]) {
       product.brand?.name ?? "Chưa có thương hiệu",
       toExcelNumber(product.price),
       product.stock ?? null,
+      getAvailableStock(product),
       saleTypeLabels[product.saleType],
-      productStatusLabels[product.status],
-    ]);
-  });
-
-  worksheet.columns = [
-    { width: 8 },
-    { width: 22 },
-    { width: 34 },
-    { width: 24 },
-    { width: 22 },
-    { width: 18 },
-    { width: 12 },
-    { width: 18 },
-    { width: 16 },
-  ];
-  worksheet.getRow(1).height = 30;
-  worksheet.getRow(2).height = 22;
-  worksheet.getCell("A1").font = {
-    bold: true,
-    size: 16,
-    color: { argb: "FFFFFFFF" },
+      productStatusLabels[getEffectiveProductStatus(product)],
+    ]),
   };
-  worksheet.getCell("A1").fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FF9A6D2F" },
-  };
-  worksheet.getCell("A1").alignment = {
-    horizontal: "center",
-    vertical: "middle",
-  };
-  worksheet.getCell("A2").font = {
-    italic: true,
-    size: 10,
-    color: { argb: "FF766E63" },
-  };
-  worksheet.getCell("A2").alignment = {
-    horizontal: "center",
-    vertical: "middle",
-  };
-
-  const headerRow = worksheet.getRow(4);
-  headerRow.height = 30;
-  headerRow.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: "FFC49545" },
-    };
-    cell.alignment = {
-      horizontal: "center",
-      vertical: "middle",
-      wrapText: true,
-    };
-  });
-
-  const lastRow = products.length + 4;
-  for (let rowNumber = 4; rowNumber <= lastRow; rowNumber += 1) {
-    worksheet.getRow(rowNumber).eachCell((cell) => {
-      cell.border = {
-        top: { style: "thin", color: { argb: "FFE1D8CA" } },
-        left: { style: "thin", color: { argb: "FFE1D8CA" } },
-        bottom: { style: "thin", color: { argb: "FFE1D8CA" } },
-        right: { style: "thin", color: { argb: "FFE1D8CA" } },
-      };
-    });
-  }
-  for (let rowNumber = 5; rowNumber <= lastRow; rowNumber += 1) {
-    const row = worksheet.getRow(rowNumber);
-    row.height = 31;
-    row.alignment = { vertical: "middle", wrapText: true };
-    if (rowNumber % 2 !== 0) {
-      row.eachCell((cell) => {
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: "FFFFFCF7" },
-        };
-      });
-    }
-    row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
-    row.getCell(6).numFmt = '#,##0 "₫"';
-    row.getCell(6).alignment = { horizontal: "right", vertical: "middle" };
-    row.getCell(7).numFmt = "#,##0";
-    row.getCell(7).alignment = { horizontal: "center", vertical: "middle" };
-    row.getCell(8).alignment = {
-      horizontal: "center",
-      vertical: "middle",
-      wrapText: true,
-    };
-    row.getCell(9).alignment = { horizontal: "center", vertical: "middle" };
-  }
-  worksheet.autoFilter = { from: "A4", to: `I${lastRow}` };
-  worksheet.pageSetup = {
-    orientation: "landscape",
-    fitToPage: true,
-    fitToWidth: 1,
-    fitToHeight: 0,
-  };
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  downloadFile(
-    `cmid-bao-cao-san-pham-${new Date().toISOString().slice(0, 10)}.xlsx`,
-    new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    }),
-  );
 }
 
 function toExcelNumber(value: string | number | null): number | null {
   if (value === null || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
-}
-
-function downloadFile(fileName: string, file: Blob) {
-  const url = URL.createObjectURL(file);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function AdminOrdersView({
@@ -1060,6 +945,8 @@ export function AdminOrdersView({
   selectedOrderId,
   onRetry,
   onCloseOrderDetail,
+  canUpdateStatus = true,
+  canOverrideStatus = false,
   onStatusChange,
   onMarkPaid,
   onCreateRefund,
@@ -1074,7 +961,7 @@ export function AdminOrdersView({
   const [lastRequestedOrder, setLastRequestedOrder] = useState(requestedOrder);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(requestedOrder ?? null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   if (requestedOrder !== lastRequestedOrder) {
     setLastRequestedOrder(requestedOrder);
@@ -1107,20 +994,28 @@ export function AdminOrdersView({
     });
   }, [activeTab, database.orders, paymentFilter, search]);
 
-  async function updateStatus(orderId: string, status: AdminOrder["status"], note?: string) {
+  async function updateStatus(
+    orderId: string,
+    status: AdminOrder["status"],
+    options: { note?: string; showErrorInDialog?: boolean } = {},
+  ) {
+    if (!canUpdateStatus || isUpdatingStatus) return;
     setActionError(null);
+    setIsUpdatingStatus(true);
     try {
-      const updatedOrder = await onStatusChange(orderId, status, note);
+      const updatedOrder = await onStatusChange(orderId, status, options.note);
       setSelectedOrder((current) =>
         current?.id === orderId ? updatedOrder : current,
       );
     } catch (error) {
-      if (note) throw error;
+      if (options.showErrorInDialog) throw error;
       setActionError(
         error instanceof Error
           ? error.message
           : "Không thể cập nhật trạng thái đơn hàng.",
       );
+    } finally {
+      setIsUpdatingStatus(false);
     }
   }
 
@@ -1182,35 +1077,22 @@ export function AdminOrdersView({
     }
   }
 
-  async function exportOrders() {
-    if (isExporting || filteredOrders.length === 0) return;
-
-    setIsExporting(true);
-    setActionError(null);
-    try {
-      await exportOrdersExcel(filteredOrders);
-    } catch {
-      setActionError("Không thể tạo file Excel đơn hàng. Vui lòng thử lại.");
-    } finally {
-      setIsExporting(false);
-    }
-  }
-
   return (
     <>
       <AdminPageHeading
         title="Quản lý đơn hàng"
         description="Tiếp nhận đơn từ website, kiểm tra thanh toán và theo dõi tiến độ xử lý."
         action={
-          <button
-            className="admin-button"
-            type="button"
-            disabled={isLoading || isExporting || filteredOrders.length === 0}
-            onClick={() => void exportOrders()}
-          >
-            <DownloadSimpleIcon size={17} />{" "}
-            {isExporting ? "Đang tạo file..." : "Xuất Excel"}
-          </button>
+          <AdminExportButton
+            disabled={isLoading || filteredOrders.length === 0}
+            onError={setActionError}
+            onExport={(format) => {
+              setActionError(null);
+              return exportAdminTableReport(
+                format, "cmid-bao-cao-don-hang", createOrdersSheet(filteredOrders),
+              );
+            }}
+          />
         }
       />
 
@@ -1327,19 +1209,14 @@ export function AdminOrdersView({
                         {order.legacyPaymentReviewRequired ? <small>Đơn cũ cần đối soát</small> : null}
                       </td>
                       <td className="admin-table__cell--center">
-                        <AdminSelect
+                        <OrderStatusPicker
+                          order={order}
+                          canUpdate={canUpdateStatus}
+                          canOverrideStatus={canOverrideStatus}
                           className="admin-inline-select admin-order-status-select"
-                          value={order.status}
-                          disabled={order.legacyPaymentReviewRequired}
-                          onChange={(value) =>
-                            void updateStatus(
-                              order.id,
-                              value as AdminOrder["status"],
-                            )
-                          }
-                          aria-label={`Trạng thái đơn ${order.id}`}
-                          options={orderStatusOptions}
-                          showAllOptions
+                          disabled={isUpdatingStatus}
+                          onChange={(status) => void updateStatus(order.id, status)}
+                          label={`Trạng thái đơn ${order.id}`}
                         />
                       </td>
                       <td className="admin-table__cell--actions">
@@ -1371,7 +1248,10 @@ export function AdminOrdersView({
         <OrderDetailDialog
           order={selectedOrder}
           onClose={closeOrderDetail}
-          onStatusChange={(status, note) => updateStatus(selectedOrder.id, status, note)}
+          canUpdateStatus={canUpdateStatus}
+          canOverrideStatus={canOverrideStatus}
+          isUpdatingStatus={isUpdatingStatus}
+          onStatusChange={(status, note) => updateStatus(selectedOrder.id, status, { note, showErrorInDialog: true })}
           onMarkPaid={() => markPaid(selectedOrder.id)}
           onCreateRefund={(amount, reason) =>
             createRefund(selectedOrder.id, amount, reason)
@@ -1387,11 +1267,14 @@ export function AdminReportsView({
   products,
   database,
   isLoading,
+  errorMessage,
+  onRetry,
 }: AdminReportsViewProps) {
   const [period, setPeriod] = useState<ReportPeriod>("365");
   const [revenueChartGrouping, setRevenueChartGrouping] =
-    useState<RevenueChartGrouping>("month");
+    useState<RevenueGrouping>("month");
   const [revenueChartPage, setRevenueChartPage] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
   const reportingAnchor = getReportingAnchor(database.orders);
   const orders = useMemo(
     () => filterOrdersByPeriod(database.orders, period, reportingAnchor),
@@ -1408,14 +1291,8 @@ export function AdminReportsView({
           sum(validOrders.map((order) => order.total)) / validOrders.length,
         )
       : 0;
-  const completionRate =
-    validOrders.length > 0
-      ? Math.round(
-          (validOrders.filter((order) => order.status === "Hoàn thành").length /
-            validOrders.length) *
-            100,
-        )
-      : 0;
+  const completedOrders = validOrders.filter((order) => order.status === "Hoàn thành").length;
+  const completionRate = validOrders.length ? completedOrders / validOrders.length : 0;
   const revenueChartAnchor = getRevenueChartAnchor(
     reportingAnchor,
     revenueChartGrouping,
@@ -1428,15 +1305,47 @@ export function AdminReportsView({
   );
   const maxRevenue = Math.max(1, ...revenueChart.map((item) => item.value));
   const topProducts = aggregateProducts(validOrders);
-  const maxStatusCount = Math.max(
-    1,
-    ...orderStatuses.map(
-      (status) => orders.filter((order) => order.status === status).length,
-    ),
-  );
+  const statusRows = orderStatuses.map((status) => ({
+    status, count: orders.filter((order) => order.status === status).length,
+  }));
+  const maxStatusCount = Math.max(1, ...statusRows.map(({ count }) => count));
+  const revenuePeriod = revenueGroupingLabels[revenueChartGrouping];
+
+  async function exportReport(format: ReportFormat) {
+    setExportError(null);
+    const periodLabel = reportPeriodOptions.find((option) => option.value === period)?.label ?? period;
+    const report: CommerceReport = {
+      period: period === "ALL"
+        ? periodLabel
+        : `${periodLabel} (${formatReportTimestamp(getReportPeriodStart(period, reportingAnchor))} - ${formatReportTimestamp(reportingAnchor)})`,
+      revenueGrouping: revenueChartGrouping,
+      metrics: [
+        { label: "Doanh thu thuần", value: revenue, unit: "currency", note: `${paidOrders.length} đơn có doanh thu sau hoàn tiền` },
+        { label: "Đơn hàng", value: orders.length, unit: "number", note: `${validOrders.length} đơn hợp lệ (chưa hủy)` },
+        { label: "Giá trị đơn trung bình", value: averageOrder, unit: "currency", note: "Tổng giá trị chia cho số đơn hợp lệ" },
+        { label: "Tỷ lệ hoàn thành", value: completionRate, unit: "percent", note: `${completedOrders} trên ${validOrders.length} đơn hợp lệ` },
+        { label: "Sản phẩm đang quản lý", value: products.length, unit: "number", note: "Số sản phẩm hiện có trong danh mục" },
+      ],
+      revenueRows: getReportRevenuePeriods(orders, revenueChartGrouping),
+      statusRows,
+      productRows: topProducts,
+      orders,
+    };
+    await (format === "excel" ? exportStatisticsExcel(report) : exportStatisticsPdf(report));
+  }
 
   if (isLoading) {
     return <AdminBaoCaoKhungXuong />;
+  }
+  if (errorMessage) {
+    return (
+      <AdminPanel title="Báo cáo & thống kê">
+        <p className="admin-form-error" role="alert">{errorMessage}</p>
+        {onRetry ? (
+          <button className="admin-button" type="button" onClick={onRetry}>Thử lại</button>
+        ) : null}
+      </AdminPanel>
+    );
   }
 
   return (
@@ -1445,29 +1354,22 @@ export function AdminReportsView({
         title="Báo cáo & thống kê"
         description="Theo dõi doanh thu, hiệu quả xử lý đơn và nhóm sản phẩm được quan tâm."
         action={
-          <div className="admin-heading-actions">
+          <div className="admin-report-actions">
             <AdminSelect
               className="admin-inline-select"
               value={period}
               onChange={(value) => setPeriod(value as ReportPeriod)}
               aria-label="Kỳ báo cáo"
-              options={[
-                { value: "30", label: "30 ngày gần nhất" },
-                { value: "90", label: "90 ngày gần nhất" },
-                { value: "365", label: "12 tháng gần nhất" },
-                { value: "ALL", label: "Toàn bộ dữ liệu" },
-              ]}
+              options={reportPeriodOptions}
             />
-            <button
-              className="admin-button admin-button--primary"
-              type="button"
-              onClick={() => exportReportCsv(orders)}
-            >
-              <DownloadSimpleIcon size={17} /> Xuất báo cáo CSV
-            </button>
+            <AdminExportButton onExport={exportReport} onError={setExportError} />
           </div>
         }
       />
+
+      {exportError ? (
+        <p className="admin-form-error" role="alert">{exportError}</p>
+      ) : null}
 
       <div className="admin-kpi-grid">
         <MetricCard
@@ -1491,7 +1393,7 @@ export function AdminReportsView({
         />
         <MetricCard
           label="Tỷ lệ hoàn thành"
-          value={`${completionRate}%`}
+          value={`${Math.round(completionRate * 100)}%`}
           helper={`${products.length} sản phẩm đang quản lý`}
           icon={<CheckCircleIcon size={19} />}
         />
@@ -1499,14 +1401,7 @@ export function AdminReportsView({
 
       <AdminPanel className="admin-commerce-chart-panel">
         <div className="admin-commerce-chart-panel__header">
-          <h2>
-            Doanh thu theo{" "}
-            {revenueChartGrouping === "day"
-              ? "ngày"
-              : revenueChartGrouping === "month"
-                ? "tháng"
-                : "năm"}
-          </h2>
+          <h2>Doanh thu theo {revenuePeriod}</h2>
           <div className="admin-commerce-chart-panel__actions">
             <div
               className="admin-chart-pagination"
@@ -1562,7 +1457,7 @@ export function AdminReportsView({
         </div>
         <div
           className={`admin-commerce-chart admin-commerce-chart--wide admin-commerce-chart--${revenueChartGrouping}`}
-          aria-label={`Biểu đồ doanh thu theo ${revenueChartGrouping === "day" ? "ngày" : revenueChartGrouping === "month" ? "tháng" : "năm"}`}
+          aria-label={`Biểu đồ doanh thu theo ${revenuePeriod}`}
         >
           {revenueChart.map((item) => (
             <div className="admin-commerce-chart__column" key={item.key}>
@@ -1626,11 +1521,7 @@ export function AdminReportsView({
 
         <AdminPanel title="Phân bổ trạng thái đơn">
           <div className="admin-commerce-distribution">
-            {orderStatuses.map((status) => {
-              const count = orders.filter(
-                (order) => order.status === status,
-              ).length;
-              return (
+            {statusRows.map(({ status, count }) => (
                 <div key={status}>
                   <p>
                     <span>{status}</span>
@@ -1640,8 +1531,7 @@ export function AdminReportsView({
                     {count}
                   </progress>
                 </div>
-              );
-            })}
+            ))}
           </div>
         </AdminPanel>
       </div>
@@ -1971,9 +1861,57 @@ function RevenueLineChart({
   );
 }
 
+function OrderStatusPicker({
+  order,
+  canUpdate,
+  canOverrideStatus,
+  disabled,
+  className,
+  label,
+  onChange,
+}: {
+  order: AdminOrder;
+  canUpdate: boolean;
+  canOverrideStatus: boolean;
+  disabled: boolean;
+  className: string;
+  label: string;
+  onChange: (status: AdminOrder["status"]) => void;
+}) {
+  const nextStatuses = order.legacyPaymentReviewRequired ? [] : (order.allowedNextStatuses ?? []);
+  if (!canUpdate || (!canOverrideStatus && nextStatuses.length === 0)) {
+    return <AdminStatus>{order.status}</AdminStatus>;
+  }
+
+  const statuses = canOverrideStatus
+    ? orderStatuses
+    : orderStatuses.filter((status) => status === order.status || nextStatuses.includes(status));
+
+  return (
+    <AdminSelect
+      className={className}
+      value={order.status}
+      disabled={disabled}
+      onChange={(value) => {
+        const status = statuses.find((option) => option === value);
+        if (status && status !== order.status) onChange(status);
+      }}
+      aria-label={label}
+      options={statuses.map((status) => ({
+        value: status,
+        label: status,
+      }))}
+      showAllOptions={canOverrideStatus}
+    />
+  );
+}
+
 function OrderDetailDialog({
   order,
   onClose,
+  canUpdateStatus,
+  canOverrideStatus,
+  isUpdatingStatus,
   onStatusChange,
   onMarkPaid,
   onCreateRefund,
@@ -1981,6 +1919,9 @@ function OrderDetailDialog({
 }: {
   order: AdminOrder;
   onClose: () => void;
+  canUpdateStatus: boolean;
+  canOverrideStatus: boolean;
+  isUpdatingStatus: boolean;
   onStatusChange: (status: AdminOrder["status"], note?: string) => Promise<void>;
   onMarkPaid: () => Promise<AdminOrder>;
   onCreateRefund: (amount: number, reason: string) => Promise<AdminOrder>;
@@ -2025,6 +1966,15 @@ function OrderDetailDialog({
       setDialogError(error instanceof Error ? error.message : "Không thể đóng đơn đã đối soát.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function changeStatus(status: AdminOrder["status"]) {
+    setDialogError(null);
+    try {
+      await onStatusChange(status);
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Không thể cập nhật trạng thái đơn hàng.");
     }
   }
 
@@ -2341,10 +2291,10 @@ function OrderDetailDialog({
             ) : null}
           </div>
 
-          {order.legacyPaymentReviewRequired ? (
+          {canUpdateStatus && order.legacyPaymentReviewRequired ? (
             <form className="admin-panel" onSubmit={(event) => void closeReviewedOrder(event)}>
               <h3>Đơn cũ cần đối soát</h3>
-              <p>Đối chiếu sao kê trước khi đóng đơn. Hàng tiếp tục được giữ trong thời gian kiểm tra.</p>
+              <p>Đối chiếu sao kê trước khi giải phóng hàng đang giữ.</p>
               <label>
                 Ghi chú xác nhận chưa nhận tiền
                 <textarea value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} maxLength={500} required />
@@ -2368,16 +2318,14 @@ function OrderDetailDialog({
             <button className="admin-button" type="button" onClick={onClose}>
               Đóng
             </button>
-            <AdminSelect
+            <OrderStatusPicker
+              order={order}
+              canUpdate={canUpdateStatus}
+              canOverrideStatus={canOverrideStatus}
               className="admin-inline-select admin-order-detail__status-select"
-              value={order.status}
-              disabled={isSaving || order.legacyPaymentReviewRequired}
-              onChange={(value) =>
-                void onStatusChange(value as AdminOrder["status"])
-              }
-              aria-label="Cập nhật trạng thái đơn hàng"
-              options={orderStatusOptions}
-              showAllOptions
+              disabled={isSaving || isUpdatingStatus}
+              onChange={(status) => void changeStatus(status)}
+              label="Cập nhật trạng thái đơn hàng"
             />
           </footer>
         </section>
@@ -2406,17 +2354,6 @@ function normalize(value: string) {
 
 function sum(values: number[]) {
   return values.reduce((total, value) => total + value, 0);
-}
-
-function getRecognizedOrderRevenue(order: AdminOrder) {
-  if (order.paymentStatus === "Đã hoàn tiền")
-    return 0;
-  if (
-    order.paymentStatus !== "Đã thanh toán" &&
-    order.paymentStatus !== "Hoàn tiền một phần"
-  )
-    return 0;
-  return Math.max(0, order.total - order.refundedAmount);
 }
 
 function formatDate(value: string) {
@@ -2477,7 +2414,7 @@ function filterOrdersByPeriod(
   anchor: Date,
 ) {
   if (period === "ALL") return orders;
-  const minimum = anchor.getTime() - Number(period) * 24 * 60 * 60 * 1000;
+  const minimum = getReportPeriodStart(period, anchor).getTime();
   return orders.filter((order) => {
     const timestamp = new Date(order.createdAt).getTime();
     return (
@@ -2486,6 +2423,10 @@ function filterOrdersByPeriod(
       timestamp <= anchor.getTime()
     );
   });
+}
+
+function getReportPeriodStart(period: Exclude<ReportPeriod, "ALL">, anchor: Date) {
+  return new Date(anchor.getTime() - Number(period) * 24 * 60 * 60 * 1000);
 }
 
 function getMonthlyRevenue(
@@ -2522,7 +2463,7 @@ function getMonthlyRevenue(
 
 function getRevenueChartData(
   orders: AdminOrder[],
-  grouping: RevenueChartGrouping,
+  grouping: RevenueGrouping,
   anchor: Date,
 ) {
   if (grouping === "day") return getDailyRevenue(orders, 7, anchor);
@@ -2532,7 +2473,7 @@ function getRevenueChartData(
 
 function getRevenueChartAnchor(
   anchor: Date,
-  grouping: RevenueChartGrouping,
+  grouping: RevenueGrouping,
   page: number,
 ) {
   const chartAnchor = new Date(anchor);
@@ -2624,232 +2565,4 @@ function aggregateProducts(orders: AdminOrder[]) {
   return [...products.values()].sort(
     (first, second) => second.revenue - first.revenue,
   );
-}
-
-async function exportOrdersExcel(orders: AdminOrder[]) {
-  const { default: ExcelJS } = await import("exceljs");
-  const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet("Báo cáo đơn hàng", {
-    views: [{ showGridLines: false, state: "frozen", ySplit: 4 }],
-  });
-  const exportedAt = new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date());
-  const headers = [
-    "STT",
-    "Mã đơn",
-    "Ngày đặt",
-    "Khách hàng",
-    "Email",
-    "Điện thoại",
-    "Sản phẩm",
-    "Tổng giá trị (VND)",
-    "Đã hoàn (VND)",
-    "Doanh thu thuần (VND)",
-    "Thanh toán",
-    "Trạng thái",
-  ];
-
-  worksheet.mergeCells("A1:L1");
-  worksheet.getCell("A1").value = "BÁO CÁO ĐƠN HÀNG";
-  worksheet.mergeCells("A2:L2");
-  worksheet.getCell("A2").value =
-    `Xuất ngày ${exportedAt} · ${orders.length} đơn hàng`;
-  worksheet.getRow(4).values = headers;
-  orders.forEach((order, index) => {
-    worksheet.addRow([
-      index + 1,
-      order.id,
-      formatDate(order.createdAt),
-      order.customer,
-      order.email,
-      order.phone,
-      order.items.map((item) => `${item.name} x${item.quantity}`).join("; "),
-      order.total,
-      order.refundedAmount,
-      getRecognizedOrderRevenue(order),
-      order.paymentStatus,
-      order.status,
-    ]);
-  });
-
-  worksheet.columns = [
-    { width: 8 },
-    { width: 16 },
-    { width: 14 },
-    { width: 24 },
-    { width: 28 },
-    { width: 17 },
-    { width: 42 },
-    { width: 20 },
-    { width: 18 },
-    { width: 24 },
-    { width: 21 },
-    { width: 18 },
-  ];
-  worksheet.getRow(1).height = 30;
-  worksheet.getRow(2).height = 22;
-  worksheet.getCell("A1").font = {
-    bold: true,
-    size: 16,
-    color: { argb: "FFFFFFFF" },
-  };
-  worksheet.getCell("A1").fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FF9A6D2F" },
-  };
-  worksheet.getCell("A1").alignment = {
-    horizontal: "center",
-    vertical: "middle",
-  };
-  worksheet.getCell("A2").font = {
-    italic: true,
-    size: 10,
-    color: { argb: "FF766E63" },
-  };
-  worksheet.getCell("A2").alignment = {
-    horizontal: "center",
-    vertical: "middle",
-  };
-
-  const headerRow = worksheet.getRow(4);
-  headerRow.height = 30;
-  headerRow.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: "FFC49545" },
-    };
-    cell.alignment = {
-      horizontal: "center",
-      vertical: "middle",
-      wrapText: true,
-    };
-  });
-
-  const lastRow = orders.length + 4;
-  for (let rowNumber = 4; rowNumber <= lastRow; rowNumber += 1) {
-    const row = worksheet.getRow(rowNumber);
-    row.eachCell((cell) => {
-      cell.border = {
-        top: { style: "thin", color: { argb: "FFE1D8CA" } },
-        left: { style: "thin", color: { argb: "FFE1D8CA" } },
-        bottom: { style: "thin", color: { argb: "FFE1D8CA" } },
-        right: { style: "thin", color: { argb: "FFE1D8CA" } },
-      };
-    });
-    if (rowNumber < 5) continue;
-
-    row.height = 36;
-    row.alignment = { vertical: "middle", wrapText: true };
-    if (rowNumber % 2 !== 0) {
-      row.eachCell((cell) => {
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: "FFFFFCF7" },
-        };
-      });
-    }
-    for (const cellNumber of [1, 3, 8, 9, 10, 11, 12]) {
-      row.getCell(cellNumber).alignment = {
-        horizontal: "center",
-        vertical: "middle",
-        wrapText: true,
-      };
-    }
-    for (const cellNumber of [8, 9, 10]) {
-      row.getCell(cellNumber).numFmt = '#,##0 "₫"';
-    }
-  }
-  worksheet.autoFilter = { from: "A4", to: `L${lastRow}` };
-  worksheet.pageSetup = {
-    orientation: "landscape",
-    fitToPage: true,
-    fitToWidth: 1,
-    fitToHeight: 0,
-  };
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  downloadFile(
-    `cmid-bao-cao-don-hang-${new Date().toISOString().slice(0, 10)}.xlsx`,
-    new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    }),
-  );
-}
-
-function exportReportCsv(orders: AdminOrder[]) {
-  downloadCsv(
-    `cmid-bao-cao-${new Date().toISOString().slice(0, 10)}.csv`,
-    [
-      "Mã đơn",
-      "Ngày",
-      "Khách hàng",
-      "Tạm tính",
-      "VAT",
-      "Tổng cộng",
-      "Đã hoàn",
-      "Doanh thu thuần",
-      "Thanh toán",
-      "Trạng thái",
-    ],
-    orders.map((order) => [
-      order.id,
-      formatDate(order.createdAt),
-      order.customer,
-      order.subtotal,
-      order.vat,
-      order.total,
-      order.refundedAmount,
-      getRecognizedOrderRevenue(order),
-      order.paymentStatus,
-      order.status,
-    ]),
-  );
-}
-
-function downloadCsv(
-  fileName: string,
-  headers: string[],
-  rows: Array<Array<string | number>>,
-) {
-  const separator = ";";
-  const content = [headers, ...rows]
-    .map((row) => row.map(escapeCsvValue).join(separator))
-    .join("\r\n");
-  // Excel in the Vietnamese locale expects a semicolon separator. UTF-16LE with
-  // its BOM is recognized reliably by Excel on both macOS and Windows.
-  const csv = `sep=${separator}\r\n${content}`;
-  const url = URL.createObjectURL(
-    new Blob([encodeUtf16Le(csv)], { type: "text/csv;charset=utf-16le" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
-
-function escapeCsvValue(value: string | number) {
-  return `"${String(value).replaceAll('"', '""')}"`;
-}
-
-function encodeUtf16Le(value: string) {
-  const bytes = new Uint8Array(2 + value.length * 2);
-  bytes[0] = 0xff;
-  bytes[1] = 0xfe;
-
-  for (let index = 0; index < value.length; index += 1) {
-    const codeUnit = value.charCodeAt(index);
-    bytes[index * 2 + 2] = codeUnit & 0xff;
-    bytes[index * 2 + 3] = codeUnit >> 8;
-  }
-
-  return bytes;
 }

@@ -4,17 +4,11 @@ import {
   Query,
   Req,
   Sse,
-  UnauthorizedException,
 } from '@nestjs/common';
 import type { MessageEvent } from '@nestjs/common';
 import type { Request } from 'express';
 import type { Observable } from 'rxjs';
-import { isTrustedBrowserOrigin } from '../config/runtime.config';
-import {
-  ADMIN_REFRESH_COOKIE_NAME,
-  getTabScopedRefreshCookieName,
-  normalizeAuthTabId,
-} from '../auth/auth.config';
+import { authenticateAdminEventStream } from '../auth/admin-event-stream';
 import { AuthService } from '../auth/auth.service';
 import { HelpdeskRealtimeService } from './helpdesk-realtime.service';
 
@@ -35,24 +29,7 @@ export class HelpdeskRealtimeController {
     @Query('tab') rawTabId: string | undefined,
     @Req() request: Request,
   ): Promise<Observable<MessageEvent>> {
-    const origin = request.get('origin');
-    if (origin && !isTrustedBrowserOrigin(origin)) {
-      throw new ForbiddenException('Nguồn yêu cầu không được tin cậy.');
-    }
-
-    const tabId = normalizeAuthTabId(rawTabId);
-    if (!tabId) {
-      throw new UnauthorizedException('Không tìm thấy phiên theo tab.');
-    }
-
-    const cookies = request.cookies as Record<string, unknown> | undefined;
-    const refreshToken =
-      cookies?.[
-        getTabScopedRefreshCookieName(ADMIN_REFRESH_COOKIE_NAME, tabId)
-      ];
-    const actor = await this.auth.authenticateAdminRefreshSession(
-      typeof refreshToken === 'string' ? refreshToken : undefined,
-    );
+    const actor = await authenticateAdminEventStream(this.auth, request, rawTabId);
 
     if (!(await this.auth.hasPermission(actor.role, 'helpdesk.access'))) {
       throw new ForbiddenException('Bạn không có quyền sử dụng Hỗ trợ IT.');

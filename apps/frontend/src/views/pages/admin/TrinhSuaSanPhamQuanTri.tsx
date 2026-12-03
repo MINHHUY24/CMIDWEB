@@ -15,6 +15,7 @@ import type {
   ProductTechnicalSpecification,
   SaleType,
 } from "../../../models/product";
+import { getAvailableStock, getEffectiveProductStatus } from "../../../models/product-availability";
 import { AdminImageUpload } from "./TaiAnhLenQuanTri";
 import { AdminTrellisModel } from "./MoHinhTrellisQuanTri";
 import {
@@ -77,6 +78,8 @@ interface ProductStoreStockDraft {
   quantity: string;
 }
 
+const stockNumberFormat = new Intl.NumberFormat("vi-VN");
+
 export function AdminProductEditor({
   product,
   categories,
@@ -98,13 +101,23 @@ export function AdminProductEditor({
   const mediaBusy = modelBusy || uploadingImages.size > 0;
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const enteredStock = toStoreStocks(form.stockByStore).reduce(
-    (total, item) => total + item.quantity,
-    0,
-  );
+  const stockDraftError = validateStoreStocks(form.stockByStore);
+  const enteredStock = stockDraftError
+    ? (product?.stock ?? 0)
+    : toStoreStocks(form.stockByStore).reduce((total, item) => total + item.quantity, 0);
   const heldStock = product?.reservedStock ?? 0;
-  const showStockShortage =
-    heldStock > enteredStock && !validateStoreStocks(form.stockByStore);
+  const availableStock = getAvailableStock({
+    stock: enteredStock,
+    reservedStock: heldStock,
+    availableStock: enteredStock === product?.stock ? product.availableStock : undefined,
+  });
+  const showStockShortage = heldStock > enteredStock && !stockDraftError;
+  const isAutomaticallyOutOfStock = getEffectiveProductStatus({
+    status: form.status,
+    saleType: form.saleType,
+    availableStock,
+  }) !== form.status;
+  const stockUnit = form.unit.trim() || "cái";
 
   function update<K extends keyof ProductEditorState>(
     key: K,
@@ -159,6 +172,7 @@ export function AdminProductEditor({
     key: keyof ProductStoreStockDraft,
     value: string,
   ) {
+    if (key === "quantity" && !/^\d*$/.test(value)) return;
     update(
       "stockByStore",
       form.stockByStore.map((storeStock, currentIndex) =>
@@ -202,9 +216,8 @@ export function AdminProductEditor({
       return;
     }
 
-    const stockError = validateStoreStocks(form.stockByStore);
-    if (stockError) {
-      setSaveError(stockError);
+    if (stockDraftError) {
+      setSaveError(stockDraftError);
       return;
     }
 
@@ -235,12 +248,7 @@ export function AdminProductEditor({
       unit: form.unit.trim() || null,
       saleType: form.saleType,
       status: form.status,
-      stock: stockByStore.length
-        ? stockByStore.reduce(
-            (total, storeStock) => total + storeStock.quantity,
-            0,
-          )
-        : null,
+      stock: stockByStore.length ? enteredStock : null,
       stockByStore,
       isFeatured: form.isFeatured,
       materialIds: product?.materialIds ?? [],
@@ -613,8 +621,8 @@ export function AdminProductEditor({
                 aria-label="Trạng thái catalogue"
                 disabled={!canPublish}
                 options={[
-                  { value: "ACTIVE", label: "Đang bán và hiển thị" },
-                  { value: "OUT_OF_STOCK", label: "Hết hàng, vẫn hiển thị" },
+                  { value: "ACTIVE", label: isAutomaticallyOutOfStock ? "Hết hàng (tự động)" : "Đang bán và hiển thị" },
+                  { value: "OUT_OF_STOCK", label: "Hết hàng (thủ công)" },
                   { value: "INACTIVE", label: "Ngưng bán" },
                   { value: "DRAFT", label: "Bản nháp" },
                 ]}
@@ -634,14 +642,15 @@ export function AdminProductEditor({
                   </p>
                 </div>
                 <strong>
-                  Tổng: {formatStockTotal(form.stockByStore)}{" "}
-                  {form.unit.trim() || "cái"}
+                  Khả dụng: {stockNumberFormat.format(availableStock)} {stockUnit}
                 </strong>
               </div>
+              <p className="admin-product-stock-picker__summary">
+                Trong kho: {stockNumberFormat.format(enteredStock)} {stockUnit} · Đang giữ: {stockNumberFormat.format(heldStock)} {stockUnit}
+              </p>
               {showStockShortage ? (
                 <p className="admin-product-stock-picker__warning" role="status">
-                  Đang giữ {new Intl.NumberFormat("vi-VN").format(heldStock)} {form.unit.trim() || "cái"} cho đơn hàng.
-                  Tồn nhập thấp hơn số đang giữ; không thể bán thêm cho đến khi có đủ hàng.
+                  Tồn nhập thấp hơn số đang giữ. Chỉ có thể bán thêm khi có hàng khả dụng.
                   Hãy đối soát các đơn trước khi xuất hàng.
                 </p>
               ) : null}
@@ -650,7 +659,7 @@ export function AdminProductEditor({
                 aria-hidden="true"
               >
                 <span>Cửa hàng</span>
-                <span>Số lượng tồn kho</span>
+                <span>Số lượng trong kho</span>
               </div>
               <div className="admin-product-stock-picker__rows">
                 {form.stockByStore.map((storeStock, index) => {
@@ -690,9 +699,9 @@ export function AdminProductEditor({
                         disabled={!canManageInventory}
                       />
                       <input
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         value={storeStock.quantity}
                         onChange={(event) =>
                           updateStoreStock(
@@ -702,7 +711,7 @@ export function AdminProductEditor({
                           )
                         }
                         aria-label={`Số lượng tồn kho tại cửa hàng ${index + 1}`}
-                        placeholder="0"
+                        placeholder="Nhập số lượng"
                         disabled={!canManageInventory}
                       />
                       <button
@@ -835,8 +844,8 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
     if (!hasStore) continue;
 
     const quantity = Number(draft.quantity);
-    if (!validStockQuantity(quantity))
-      return "Số lượng tồn kho phải không âm và có tối đa hai chữ số thập phân.";
+    if (!/^[0-9]+$/.test(draft.quantity.trim()) || !validStockQuantity(quantity))
+      return "Số lượng tồn kho phải là số nguyên dương.";
     if (selectedStores.has(draft.storeId))
       return "Mỗi cửa hàng chỉ được khai báo tồn kho một lần.";
     selectedStores.add(draft.storeId);
@@ -845,20 +854,8 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
   return null;
 }
 
-function formatStockTotal(drafts: ProductStoreStockDraft[]) {
-  const total = drafts.reduce((sum, draft) => {
-    const quantity = Number(draft.quantity);
-    return validStockQuantity(quantity)
-      ? sum + quantity
-      : sum;
-  }, 0);
-
-  return new Intl.NumberFormat("vi-VN").format(total);
-}
-
 function validStockQuantity(quantity: number) {
-  return Number.isFinite(quantity) && quantity >= 0 && quantity <= 2_147_483_647 &&
-    Math.abs(quantity - Math.round(quantity * 100) / 100) < 0.0000001;
+  return Number.isSafeInteger(quantity) && quantity > 0 && quantity <= 2_147_483_647;
 }
 
 function TextField({

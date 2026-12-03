@@ -13,6 +13,8 @@ import {
   PaymentStatus,
   Prisma,
   RefundStatus,
+  type Order,
+  type WarehouseReservation,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
@@ -28,6 +30,8 @@ import {
   assertAvailable,
   assertLocalCheckout,
   deductByStore,
+  heldByProduct,
+  inventoryMode,
   lockOrderAndReservation,
   lockProducts,
   quantityByProduct,
@@ -53,6 +57,11 @@ const orderInclude = {
   statusHistory: { orderBy: { createdAt: 'desc' as const } },
 } as const;
 
+const adminOrderInclude = {
+  ...orderInclude,
+  warehouseReservation: { select: { source: true, status: true } },
+} as const;
+
 const allowedOrderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING_PAYMENT: [OrderStatus.CANCELLED],
   PAYMENT_FAILED: [OrderStatus.CANCELLED],
@@ -73,6 +82,52 @@ const fulfillmentStatuses: readonly OrderStatus[] = [
   'SHIPPING',
   'COMPLETED',
 ];
+
+const dispatchedStatuses: readonly OrderStatus[] = [
+  'AWAITING_DELIVERY',
+  'SHIPPING',
+  'COMPLETED',
+];
+
+type OrderWorkflowState = Pick<Order, 'status' | 'paymentMethod' | 'paymentStatus' | 'legacyPaymentReviewRequired'> & {
+  warehouseReservation?: Pick<WarehouseReservation, 'source' | 'status'> | null;
+};
+
+function getOrderTransitionError(order: OrderWorkflowState, status: OrderStatus) {
+  if (!allowedOrderTransitions[order.status].includes(status)) {
+    return new BadRequestException('Bước này chưa khả dụng. Hãy chọn trạng thái tiếp theo của đơn hàng.');
+  }
+  if (status === 'CANCELLED') {
+    if (order.paymentStatus === 'PAID' || order.paymentStatus === 'PARTIALLY_REFUNDED') {
+      return new ConflictException('Đơn đã thu tiền. Hãy đối soát và ghi nhận hoàn tiền thực tế trước khi hủy.');
+    }
+    if (order.warehouseReservation?.status === 'CONSUMED') {
+      return new ConflictException('Đơn đã xuất kho. Cần xử lý trả hàng và nhập lại tồn thực tế.');
+    }
+  }
+  if (fulfillmentStatuses.includes(status) && order.paymentMethod !== 'COD'
+    && order.paymentStatus !== 'PAID' && order.paymentStatus !== 'PARTIALLY_REFUNDED') {
+    return new BadRequestException('Đơn không phải COD phải được thanh toán trước khi xử lý hoặc giao hàng.');
+  }
+  if (status === 'AWAITING_DELIVERY' && order.warehouseReservation?.source === 'LOCAL'
+    && order.warehouseReservation.status !== 'RESERVED'
+    && order.warehouseReservation.status !== 'CONSUMED') {
+    return new ConflictException('Đơn chưa có giữ hàng hợp lệ để xuất kho.');
+  }
+}
+
+function withAllowedNextStatuses<T extends OrderWorkflowState>(
+  order: T,
+  reservation?: OrderWorkflowState['warehouseReservation'],
+) {
+  const { warehouseReservation = reservation, ...details } = order;
+  const workflow = { ...details, warehouseReservation };
+  return {
+    ...details,
+    allowedNextStatuses: order.legacyPaymentReviewRequired ? [] : allowedOrderTransitions[order.status]
+      .filter((status) => !getOrderTransitionError(workflow, status)),
+  };
+}
 
 const allowedRefundTransitions: Record<RefundStatus, readonly RefundStatus[]> =
   {
@@ -133,11 +188,12 @@ export class OrdersService {
     @Optional() private readonly warehouse?: WarehouseService,
   ) {}
 
-  findAll() {
-    return this.prisma.order.findMany({
-      include: orderInclude,
+  async findAll() {
+    const orders = await this.prisma.order.findMany({
+      include: adminOrderInclude,
       orderBy: { createdAt: 'desc' },
     });
+    return orders.map((order) => withAllowedNextStatuses(order));
   }
 
   findOrdersForCustomer(customer: CheckoutCustomer) {
@@ -493,68 +549,68 @@ export class OrdersService {
     });
   }
 
-  async updateStatus(id: string, input: UpdateOrderStatusDto, actor: string) {
+  async updateStatus(
+    id: string,
+    input: UpdateOrderStatusDto,
+    actor: string,
+    canOverrideStatus = false,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       await lockOrderAndReservation(tx, id);
       const order = await tx.order.findUnique({
         where: { id },
-        include: { ...orderInclude, warehouseReservation: true },
+        include: adminOrderInclude,
       });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-      if (order.status === input.status) return order;
-      if (!allowedOrderTransitions[order.status].includes(input.status)) {
-        throw new BadRequestException(
-          `Không thể chuyển đơn từ ${order.status} sang ${input.status}.`,
-        );
-      }
-      if (input.status === 'CANCELLED') {
-        if (
-          order.paymentStatus === 'PAID' ||
-          order.paymentStatus === 'PARTIALLY_REFUNDED'
-        ) {
-          throw new ConflictException(
-            'Đơn đã thu tiền. Hãy đối soát và ghi nhận hoàn tiền thực tế trước khi hủy.',
-          );
+      const note = input.note?.trim();
+      const reviewRequired = order.legacyPaymentReviewRequired;
+      const closesLegacyReview =
+        reviewRequired && input.status === 'CANCELLED' && !!note;
+      const statusChanged = order.status !== input.status;
+      if (!statusChanged && !closesLegacyReview)
+        return withAllowedNextStatuses(order);
+      if (!canOverrideStatus) {
+        if (statusChanged) {
+          const transitionError = getOrderTransitionError(order, input.status);
+          if (transitionError) throw transitionError;
         }
-        if (order.warehouseReservation?.status === 'CONSUMED') {
-          throw new ConflictException(
-            'Đơn đã xuất kho. Cần xử lý trả hàng và nhập lại tồn thực tế.',
-          );
-        }
-        const note = input.note?.trim();
-        if (order.legacyPaymentReviewRequired && !note) {
+        if (reviewRequired && !closesLegacyReview) {
           throw new ConflictException(
             'Cần ghi chú đối soát xác nhận chưa nhận tiền để đóng đơn cũ.',
           );
         }
-        return this.closeUnpaidOrder(
+      }
+      if (
+        (input.status === 'CANCELLED' || input.status === 'PAYMENT_FAILED') &&
+        (!reviewRequired || closesLegacyReview)
+      ) {
+        const closureNote =
+          input.status === 'CANCELLED'
+            ? 'Đơn hàng bị hủy.'
+            : 'Đơn chuyển sang trạng thái thanh toán thất bại.';
+        const closed = await this.closeUnpaidOrder(
           tx,
           order,
-          'CANCELLED',
+          input.status,
           actor,
-          order.legacyPaymentReviewRequired
+          closesLegacyReview
             ? `Đã đối soát và xác nhận chưa nhận tiền. ${note}`
-            : note || 'Đơn hàng bị hủy.',
+            : note || closureNote,
         );
+        return withAllowedNextStatuses(closed);
       }
+
+      const reservation = order.warehouseReservation;
+      const dispatchesOrder = canOverrideStatus
+        ? dispatchedStatuses.includes(input.status)
+        : input.status === 'AWAITING_DELIVERY';
+      // Đơn chuyển khoản cũ tiếp tục giữ hàng trong thời gian đối soát.
       if (
-        fulfillmentStatuses.includes(input.status) &&
-        order.paymentMethod !== 'COD' &&
-        !['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)
+        !reviewRequired &&
+        reservation?.source === 'LOCAL' &&
+        reservation.status !== 'CONSUMED' &&
+        dispatchesOrder
       ) {
-        throw new BadRequestException(
-          'Đơn không phải COD phải được thanh toán trước khi xử lý hoặc giao hàng.',
-        );
-      }
-      if (
-        order.warehouseReservation?.source === 'LOCAL' &&
-        input.status === 'AWAITING_DELIVERY'
-      ) {
-        if (order.warehouseReservation.status !== 'RESERVED') {
-          throw new ConflictException(
-            'Đơn chưa có giữ hàng hợp lệ để xuất kho.',
-          );
-        }
         const quantities = quantityByProduct(order.items);
         const ids = [...quantities.keys()];
         await lockProducts(tx, ids);
@@ -565,10 +621,17 @@ export class OrdersService {
           throw new ConflictException(
             'Dữ liệu sản phẩm xuất kho không còn đầy đủ.',
           );
+        const otherHolds =
+          reservation.status === 'RESERVED'
+            ? undefined
+            : await heldByProduct(tx, ids);
         for (const product of products) {
           const quantity = quantities.get(product.id)!;
           const onHand = new Prisma.Decimal(product.stock ?? 0);
-          if (onHand.lt(quantity))
+          const availableToDispatch = onHand.minus(
+            otherHolds?.get(product.id) ?? 0,
+          );
+          if (availableToDispatch.lt(quantity))
             throw new ConflictException(
               'Tồn thực tế không đủ. Hãy đối soát trước khi xuất.',
             );
@@ -585,9 +648,10 @@ export class OrdersService {
           data: { status: 'CONSUMED' },
         });
       } else if (
-        order.warehouseReservation?.source !== 'LOCAL' &&
-        order.warehouseReservation &&
-        input.status === 'AWAITING_PICKUP'
+        !reviewRequired &&
+        (reservation?.source === 'REMOTE' ||
+          (reservation?.source === 'LEGACY' && inventoryMode() === 'remote')) &&
+        (input.status === 'AWAITING_PICKUP' || (canOverrideStatus && dispatchesOrder))
       ) {
         await this.warehouse?.requestOutbound({
           id,
@@ -598,7 +662,10 @@ export class OrdersService {
           })),
         });
       }
-      return tx.order.update({
+      if (canOverrideStatus && input.status === 'RETURNED' && !reviewRequired) {
+        await this.releaseLocalHold(tx, id);
+      }
+      const updated = await tx.order.update({
         where: { id },
         data: {
           status: input.status,
@@ -607,12 +674,13 @@ export class OrdersService {
               fromStatus: order.status,
               toStatus: input.status,
               actor,
-              note: input.note?.trim() || null,
+              note: note || null,
             },
           },
         },
-        include: orderInclude,
+        include: adminOrderInclude,
       });
+      return withAllowedNextStatuses(updated);
     });
   }
 
@@ -740,7 +808,7 @@ export class OrdersService {
       await lockOrderAndReservation(tx, id);
       const order = await tx.order.findUnique({
         where: { id },
-        include: { ...orderInclude, warehouseReservation: true },
+        include: adminOrderInclude,
       });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
       if (order.legacyPaymentReviewRequired) {
@@ -756,7 +824,7 @@ export class OrdersService {
           'Không thể thay đổi thanh toán của đơn đã hủy hoặc đã trả hàng, hoặc đã hoàn tiền.',
         );
       }
-      if (order.paymentStatus === status) return order;
+      if (order.paymentStatus === status) return withAllowedNextStatuses(order);
       if (status === 'FAILED') {
         if (
           order.status !== 'PENDING_PAYMENT' ||
@@ -766,13 +834,14 @@ export class OrdersService {
             'Chỉ có thể đánh dấu thất bại khi đơn đang chờ thanh toán.',
           );
         }
-        return this.closeUnpaidOrder(
+        const failed = await this.closeUnpaidOrder(
           tx,
           order,
           'PAYMENT_FAILED',
           actor,
           'Thanh toán được xác nhận thất bại.',
         );
+        return withAllowedNextStatuses(failed, order.warehouseReservation);
       }
       if (
         order.paymentMethod === 'BANK_TRANSFER' &&
@@ -812,7 +881,7 @@ export class OrdersService {
         order.status === 'PENDING_PAYMENT'
           ? OrderStatus.PENDING_CONFIRMATION
           : order.status;
-      return tx.order.update({
+      const updated = await tx.order.update({
         where: { id },
         data: {
           paymentStatus: 'PAID',
@@ -826,8 +895,9 @@ export class OrdersService {
             },
           },
         },
-        include: orderInclude,
+        include: adminOrderInclude,
       });
+      return withAllowedNextStatuses(updated);
     });
   }
 
@@ -1022,10 +1092,10 @@ export class OrdersService {
     }
     const order = await this.prisma.order.findUnique({
       where: { id: normalizedId },
-      include: orderInclude,
+      include: adminOrderInclude,
     });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-    return order;
+    return withAllowedNextStatuses(order);
   }
 }
 

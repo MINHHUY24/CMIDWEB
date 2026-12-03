@@ -20,8 +20,18 @@ export type ContactInquiryModel = runtime.Types.Result.DefaultSelection<Prisma.$
 
 export type AggregateContactInquiry = {
   _count: ContactInquiryCountAggregateOutputType | null
+  _avg: ContactInquiryAvgAggregateOutputType | null
+  _sum: ContactInquirySumAggregateOutputType | null
   _min: ContactInquiryMinAggregateOutputType | null
   _max: ContactInquiryMaxAggregateOutputType | null
+}
+
+export type ContactInquiryAvgAggregateOutputType = {
+  assignedToId: number | null
+}
+
+export type ContactInquirySumAggregateOutputType = {
+  assignedToId: number | null
 }
 
 export type ContactInquiryMinAggregateOutputType = {
@@ -33,6 +43,7 @@ export type ContactInquiryMinAggregateOutputType = {
   message: string | null
   source: $Enums.InquirySource | null
   status: $Enums.InquiryStatus | null
+  assignedToId: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -46,6 +57,7 @@ export type ContactInquiryMaxAggregateOutputType = {
   message: string | null
   source: $Enums.InquirySource | null
   status: $Enums.InquiryStatus | null
+  assignedToId: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -59,11 +71,20 @@ export type ContactInquiryCountAggregateOutputType = {
   message: number
   source: number
   status: number
+  assignedToId: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type ContactInquiryAvgAggregateInputType = {
+  assignedToId?: true
+}
+
+export type ContactInquirySumAggregateInputType = {
+  assignedToId?: true
+}
 
 export type ContactInquiryMinAggregateInputType = {
   id?: true
@@ -74,6 +95,7 @@ export type ContactInquiryMinAggregateInputType = {
   message?: true
   source?: true
   status?: true
+  assignedToId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -87,6 +109,7 @@ export type ContactInquiryMaxAggregateInputType = {
   message?: true
   source?: true
   status?: true
+  assignedToId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -100,6 +123,7 @@ export type ContactInquiryCountAggregateInputType = {
   message?: true
   source?: true
   status?: true
+  assignedToId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -143,6 +167,18 @@ export type ContactInquiryAggregateArgs<ExtArgs extends runtime.Types.Extensions
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: ContactInquiryAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+  **/
+  _sum?: ContactInquirySumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
   **/
   _min?: ContactInquiryMinAggregateInputType
@@ -173,6 +209,8 @@ export type ContactInquiryGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   _count?: ContactInquiryCountAggregateInputType | true
+  _avg?: ContactInquiryAvgAggregateInputType
+  _sum?: ContactInquirySumAggregateInputType
   _min?: ContactInquiryMinAggregateInputType
   _max?: ContactInquiryMaxAggregateInputType
 }
@@ -186,9 +224,12 @@ export type ContactInquiryGroupByOutputType = {
   message: string
   source: $Enums.InquirySource
   status: $Enums.InquiryStatus
+  assignedToId: number | null
   createdAt: Date
   updatedAt: Date
   _count: ContactInquiryCountAggregateOutputType | null
+  _avg: ContactInquiryAvgAggregateOutputType | null
+  _sum: ContactInquirySumAggregateOutputType | null
   _min: ContactInquiryMinAggregateOutputType | null
   _max: ContactInquiryMaxAggregateOutputType | null
 }
@@ -220,8 +261,10 @@ export type ContactInquiryWhereInput = {
   message?: Prisma.StringFilter<"ContactInquiry"> | string
   source?: Prisma.EnumInquirySourceFilter<"ContactInquiry"> | $Enums.InquirySource
   status?: Prisma.EnumInquiryStatusFilter<"ContactInquiry"> | $Enums.InquiryStatus
+  assignedToId?: Prisma.IntNullableFilter<"ContactInquiry"> | number | null
   createdAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
+  assignedTo?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
 }
 
 export type ContactInquiryOrderByWithRelationInput = {
@@ -233,8 +276,10 @@ export type ContactInquiryOrderByWithRelationInput = {
   message?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  assignedToId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  assignedTo?: Prisma.UserOrderByWithRelationInput
 }
 
 export type ContactInquiryWhereUniqueInput = Prisma.AtLeast<{
@@ -249,8 +294,10 @@ export type ContactInquiryWhereUniqueInput = Prisma.AtLeast<{
   message?: Prisma.StringFilter<"ContactInquiry"> | string
   source?: Prisma.EnumInquirySourceFilter<"ContactInquiry"> | $Enums.InquirySource
   status?: Prisma.EnumInquiryStatusFilter<"ContactInquiry"> | $Enums.InquiryStatus
+  assignedToId?: Prisma.IntNullableFilter<"ContactInquiry"> | number | null
   createdAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
+  assignedTo?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
 }, "id">
 
 export type ContactInquiryOrderByWithAggregationInput = {
@@ -262,11 +309,14 @@ export type ContactInquiryOrderByWithAggregationInput = {
   message?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  assignedToId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ContactInquiryCountOrderByAggregateInput
+  _avg?: Prisma.ContactInquiryAvgOrderByAggregateInput
   _max?: Prisma.ContactInquiryMaxOrderByAggregateInput
   _min?: Prisma.ContactInquiryMinOrderByAggregateInput
+  _sum?: Prisma.ContactInquirySumOrderByAggregateInput
 }
 
 export type ContactInquiryScalarWhereWithAggregatesInput = {
@@ -281,6 +331,7 @@ export type ContactInquiryScalarWhereWithAggregatesInput = {
   message?: Prisma.StringWithAggregatesFilter<"ContactInquiry"> | string
   source?: Prisma.EnumInquirySourceWithAggregatesFilter<"ContactInquiry"> | $Enums.InquirySource
   status?: Prisma.EnumInquiryStatusWithAggregatesFilter<"ContactInquiry"> | $Enums.InquiryStatus
+  assignedToId?: Prisma.IntNullableWithAggregatesFilter<"ContactInquiry"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ContactInquiry"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ContactInquiry"> | Date | string
 }
@@ -296,6 +347,7 @@ export type ContactInquiryCreateInput = {
   status?: $Enums.InquiryStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  assignedTo?: Prisma.UserCreateNestedOneWithoutContactInquiriesAssignedInput
 }
 
 export type ContactInquiryUncheckedCreateInput = {
@@ -307,6 +359,7 @@ export type ContactInquiryUncheckedCreateInput = {
   message: string
   source?: $Enums.InquirySource
   status?: $Enums.InquiryStatus
+  assignedToId?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -322,6 +375,7 @@ export type ContactInquiryUpdateInput = {
   status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignedTo?: Prisma.UserUpdateOneWithoutContactInquiriesAssignedNestedInput
 }
 
 export type ContactInquiryUncheckedUpdateInput = {
@@ -333,6 +387,7 @@ export type ContactInquiryUncheckedUpdateInput = {
   message?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumInquirySourceFieldUpdateOperationsInput | $Enums.InquirySource
   status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
+  assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -346,6 +401,7 @@ export type ContactInquiryCreateManyInput = {
   message: string
   source?: $Enums.InquirySource
   status?: $Enums.InquiryStatus
+  assignedToId?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -372,8 +428,19 @@ export type ContactInquiryUncheckedUpdateManyInput = {
   message?: Prisma.StringFieldUpdateOperationsInput | string
   source?: Prisma.EnumInquirySourceFieldUpdateOperationsInput | $Enums.InquirySource
   status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
+  assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ContactInquiryListRelationFilter = {
+  every?: Prisma.ContactInquiryWhereInput
+  some?: Prisma.ContactInquiryWhereInput
+  none?: Prisma.ContactInquiryWhereInput
+}
+
+export type ContactInquiryOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type ContactInquiryCountOrderByAggregateInput = {
@@ -385,8 +452,13 @@ export type ContactInquiryCountOrderByAggregateInput = {
   message?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  assignedToId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ContactInquiryAvgOrderByAggregateInput = {
+  assignedToId?: Prisma.SortOrder
 }
 
 export type ContactInquiryMaxOrderByAggregateInput = {
@@ -398,6 +470,7 @@ export type ContactInquiryMaxOrderByAggregateInput = {
   message?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  assignedToId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -411,8 +484,55 @@ export type ContactInquiryMinOrderByAggregateInput = {
   message?: Prisma.SortOrder
   source?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  assignedToId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ContactInquirySumOrderByAggregateInput = {
+  assignedToId?: Prisma.SortOrder
+}
+
+export type ContactInquiryCreateNestedManyWithoutAssignedToInput = {
+  create?: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput> | Prisma.ContactInquiryCreateWithoutAssignedToInput[] | Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput[]
+  connectOrCreate?: Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput | Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput[]
+  createMany?: Prisma.ContactInquiryCreateManyAssignedToInputEnvelope
+  connect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+}
+
+export type ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput = {
+  create?: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput> | Prisma.ContactInquiryCreateWithoutAssignedToInput[] | Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput[]
+  connectOrCreate?: Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput | Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput[]
+  createMany?: Prisma.ContactInquiryCreateManyAssignedToInputEnvelope
+  connect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+}
+
+export type ContactInquiryUpdateManyWithoutAssignedToNestedInput = {
+  create?: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput> | Prisma.ContactInquiryCreateWithoutAssignedToInput[] | Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput[]
+  connectOrCreate?: Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput | Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput[]
+  upsert?: Prisma.ContactInquiryUpsertWithWhereUniqueWithoutAssignedToInput | Prisma.ContactInquiryUpsertWithWhereUniqueWithoutAssignedToInput[]
+  createMany?: Prisma.ContactInquiryCreateManyAssignedToInputEnvelope
+  set?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  disconnect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  delete?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  connect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  update?: Prisma.ContactInquiryUpdateWithWhereUniqueWithoutAssignedToInput | Prisma.ContactInquiryUpdateWithWhereUniqueWithoutAssignedToInput[]
+  updateMany?: Prisma.ContactInquiryUpdateManyWithWhereWithoutAssignedToInput | Prisma.ContactInquiryUpdateManyWithWhereWithoutAssignedToInput[]
+  deleteMany?: Prisma.ContactInquiryScalarWhereInput | Prisma.ContactInquiryScalarWhereInput[]
+}
+
+export type ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput = {
+  create?: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput> | Prisma.ContactInquiryCreateWithoutAssignedToInput[] | Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput[]
+  connectOrCreate?: Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput | Prisma.ContactInquiryCreateOrConnectWithoutAssignedToInput[]
+  upsert?: Prisma.ContactInquiryUpsertWithWhereUniqueWithoutAssignedToInput | Prisma.ContactInquiryUpsertWithWhereUniqueWithoutAssignedToInput[]
+  createMany?: Prisma.ContactInquiryCreateManyAssignedToInputEnvelope
+  set?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  disconnect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  delete?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  connect?: Prisma.ContactInquiryWhereUniqueInput | Prisma.ContactInquiryWhereUniqueInput[]
+  update?: Prisma.ContactInquiryUpdateWithWhereUniqueWithoutAssignedToInput | Prisma.ContactInquiryUpdateWithWhereUniqueWithoutAssignedToInput[]
+  updateMany?: Prisma.ContactInquiryUpdateManyWithWhereWithoutAssignedToInput | Prisma.ContactInquiryUpdateManyWithWhereWithoutAssignedToInput[]
+  deleteMany?: Prisma.ContactInquiryScalarWhereInput | Prisma.ContactInquiryScalarWhereInput[]
 }
 
 export type EnumInquirySourceFieldUpdateOperationsInput = {
@@ -421,6 +541,127 @@ export type EnumInquirySourceFieldUpdateOperationsInput = {
 
 export type EnumInquiryStatusFieldUpdateOperationsInput = {
   set?: $Enums.InquiryStatus
+}
+
+export type ContactInquiryCreateWithoutAssignedToInput = {
+  id?: string
+  name: string
+  email: string
+  phone: string
+  subject: string
+  message: string
+  source?: $Enums.InquirySource
+  status?: $Enums.InquiryStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ContactInquiryUncheckedCreateWithoutAssignedToInput = {
+  id?: string
+  name: string
+  email: string
+  phone: string
+  subject: string
+  message: string
+  source?: $Enums.InquirySource
+  status?: $Enums.InquiryStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ContactInquiryCreateOrConnectWithoutAssignedToInput = {
+  where: Prisma.ContactInquiryWhereUniqueInput
+  create: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput>
+}
+
+export type ContactInquiryCreateManyAssignedToInputEnvelope = {
+  data: Prisma.ContactInquiryCreateManyAssignedToInput | Prisma.ContactInquiryCreateManyAssignedToInput[]
+  skipDuplicates?: boolean
+}
+
+export type ContactInquiryUpsertWithWhereUniqueWithoutAssignedToInput = {
+  where: Prisma.ContactInquiryWhereUniqueInput
+  update: Prisma.XOR<Prisma.ContactInquiryUpdateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedUpdateWithoutAssignedToInput>
+  create: Prisma.XOR<Prisma.ContactInquiryCreateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedCreateWithoutAssignedToInput>
+}
+
+export type ContactInquiryUpdateWithWhereUniqueWithoutAssignedToInput = {
+  where: Prisma.ContactInquiryWhereUniqueInput
+  data: Prisma.XOR<Prisma.ContactInquiryUpdateWithoutAssignedToInput, Prisma.ContactInquiryUncheckedUpdateWithoutAssignedToInput>
+}
+
+export type ContactInquiryUpdateManyWithWhereWithoutAssignedToInput = {
+  where: Prisma.ContactInquiryScalarWhereInput
+  data: Prisma.XOR<Prisma.ContactInquiryUpdateManyMutationInput, Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToInput>
+}
+
+export type ContactInquiryScalarWhereInput = {
+  AND?: Prisma.ContactInquiryScalarWhereInput | Prisma.ContactInquiryScalarWhereInput[]
+  OR?: Prisma.ContactInquiryScalarWhereInput[]
+  NOT?: Prisma.ContactInquiryScalarWhereInput | Prisma.ContactInquiryScalarWhereInput[]
+  id?: Prisma.StringFilter<"ContactInquiry"> | string
+  name?: Prisma.StringFilter<"ContactInquiry"> | string
+  email?: Prisma.StringFilter<"ContactInquiry"> | string
+  phone?: Prisma.StringFilter<"ContactInquiry"> | string
+  subject?: Prisma.StringFilter<"ContactInquiry"> | string
+  message?: Prisma.StringFilter<"ContactInquiry"> | string
+  source?: Prisma.EnumInquirySourceFilter<"ContactInquiry"> | $Enums.InquirySource
+  status?: Prisma.EnumInquiryStatusFilter<"ContactInquiry"> | $Enums.InquiryStatus
+  assignedToId?: Prisma.IntNullableFilter<"ContactInquiry"> | number | null
+  createdAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"ContactInquiry"> | Date | string
+}
+
+export type ContactInquiryCreateManyAssignedToInput = {
+  id?: string
+  name: string
+  email: string
+  phone: string
+  subject: string
+  message: string
+  source?: $Enums.InquirySource
+  status?: $Enums.InquiryStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ContactInquiryUpdateWithoutAssignedToInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumInquirySourceFieldUpdateOperationsInput | $Enums.InquirySource
+  status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ContactInquiryUncheckedUpdateWithoutAssignedToInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumInquirySourceFieldUpdateOperationsInput | $Enums.InquirySource
+  status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ContactInquiryUncheckedUpdateManyWithoutAssignedToInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  subject?: Prisma.StringFieldUpdateOperationsInput | string
+  message?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumInquirySourceFieldUpdateOperationsInput | $Enums.InquirySource
+  status?: Prisma.EnumInquiryStatusFieldUpdateOperationsInput | $Enums.InquiryStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -434,8 +675,10 @@ export type ContactInquirySelect<ExtArgs extends runtime.Types.Extensions.Intern
   message?: boolean
   source?: boolean
   status?: boolean
+  assignedToId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
 }, ExtArgs["result"]["contactInquiry"]>
 
 export type ContactInquirySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -447,8 +690,10 @@ export type ContactInquirySelectCreateManyAndReturn<ExtArgs extends runtime.Type
   message?: boolean
   source?: boolean
   status?: boolean
+  assignedToId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
 }, ExtArgs["result"]["contactInquiry"]>
 
 export type ContactInquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -460,8 +705,10 @@ export type ContactInquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   message?: boolean
   source?: boolean
   status?: boolean
+  assignedToId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
 }, ExtArgs["result"]["contactInquiry"]>
 
 export type ContactInquirySelectScalar = {
@@ -473,15 +720,27 @@ export type ContactInquirySelectScalar = {
   message?: boolean
   source?: boolean
   status?: boolean
+  assignedToId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ContactInquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "phone" | "subject" | "message" | "source" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["contactInquiry"]>
+export type ContactInquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "phone" | "subject" | "message" | "source" | "status" | "assignedToId" | "createdAt" | "updatedAt", ExtArgs["result"]["contactInquiry"]>
+export type ContactInquiryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
+}
+export type ContactInquiryIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
+}
+export type ContactInquiryIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assignedTo?: boolean | Prisma.ContactInquiry$assignedToArgs<ExtArgs>
+}
 
 export type $ContactInquiryPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ContactInquiry"
-  objects: {}
+  objects: {
+    assignedTo: Prisma.$UserPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
@@ -491,6 +750,7 @@ export type $ContactInquiryPayload<ExtArgs extends runtime.Types.Extensions.Inte
     message: string
     source: $Enums.InquirySource
     status: $Enums.InquiryStatus
+    assignedToId: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["contactInquiry"]>
@@ -887,6 +1147,7 @@ readonly fields: ContactInquiryFieldRefs;
  */
 export interface Prisma__ContactInquiryClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  assignedTo<T extends Prisma.ContactInquiry$assignedToArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ContactInquiry$assignedToArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -924,6 +1185,7 @@ export interface ContactInquiryFieldRefs {
   readonly message: Prisma.FieldRef<"ContactInquiry", 'String'>
   readonly source: Prisma.FieldRef<"ContactInquiry", 'InquirySource'>
   readonly status: Prisma.FieldRef<"ContactInquiry", 'InquiryStatus'>
+  readonly assignedToId: Prisma.FieldRef<"ContactInquiry", 'Int'>
   readonly createdAt: Prisma.FieldRef<"ContactInquiry", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ContactInquiry", 'DateTime'>
 }
@@ -943,6 +1205,10 @@ export type ContactInquiryFindUniqueArgs<ExtArgs extends runtime.Types.Extension
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  /**
    * Filter, which ContactInquiry to fetch.
    */
   where: Prisma.ContactInquiryWhereUniqueInput
@@ -961,6 +1227,10 @@ export type ContactInquiryFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Ex
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  /**
    * Filter, which ContactInquiry to fetch.
    */
   where: Prisma.ContactInquiryWhereUniqueInput
@@ -978,6 +1248,10 @@ export type ContactInquiryFindFirstArgs<ExtArgs extends runtime.Types.Extensions
    * Omit specific fields from the ContactInquiry
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
   /**
    * Filter, which ContactInquiry to fetch.
    */
@@ -1027,6 +1301,10 @@ export type ContactInquiryFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Ext
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  /**
    * Filter, which ContactInquiry to fetch.
    */
   where?: Prisma.ContactInquiryWhereInput
@@ -1074,6 +1352,10 @@ export type ContactInquiryFindManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Omit specific fields from the ContactInquiry
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
   /**
    * Filter, which ContactInquiries to fetch.
    */
@@ -1123,6 +1405,10 @@ export type ContactInquiryCreateArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  /**
    * The data needed to create a ContactInquiry.
    */
   data: Prisma.XOR<Prisma.ContactInquiryCreateInput, Prisma.ContactInquiryUncheckedCreateInput>
@@ -1156,6 +1442,10 @@ export type ContactInquiryCreateManyAndReturnArgs<ExtArgs extends runtime.Types.
    */
   data: Prisma.ContactInquiryCreateManyInput | Prisma.ContactInquiryCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1170,6 +1460,10 @@ export type ContactInquiryUpdateArgs<ExtArgs extends runtime.Types.Extensions.In
    * Omit specific fields from the ContactInquiry
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
   /**
    * The data needed to update a ContactInquiry.
    */
@@ -1222,6 +1516,10 @@ export type ContactInquiryUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.
    * Limit how many ContactInquiries to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1236,6 +1534,10 @@ export type ContactInquiryUpsertArgs<ExtArgs extends runtime.Types.Extensions.In
    * Omit specific fields from the ContactInquiry
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
   /**
    * The filter to search for the ContactInquiry to update in case it exists.
    */
@@ -1263,6 +1565,10 @@ export type ContactInquiryDeleteArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  /**
    * Filter which ContactInquiry to delete.
    */
   where: Prisma.ContactInquiryWhereUniqueInput
@@ -1283,6 +1589,25 @@ export type ContactInquiryDeleteManyArgs<ExtArgs extends runtime.Types.Extension
 }
 
 /**
+ * ContactInquiry.assignedTo
+ */
+export type ContactInquiry$assignedToArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
+}
+
+/**
  * ContactInquiry without action
  */
 export type ContactInquiryDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1294,4 +1619,8 @@ export type ContactInquiryDefaultArgs<ExtArgs extends runtime.Types.Extensions.I
    * Omit specific fields from the ContactInquiry
    */
   omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
 }

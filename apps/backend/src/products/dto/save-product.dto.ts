@@ -79,7 +79,7 @@ class ProductStoreStockInputDto {
   @MaxLength(120)
   storeId!: string;
 
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
   @Max(2_147_483_647)
   quantity!: number;

@@ -17,8 +17,9 @@ export class AuditService {
       beforeData?: Record<string, unknown>;
       afterData?: Record<string, unknown>;
     },
+    client: Pick<Prisma.TransactionClient, 'auditLog'> = this.prisma,
   ) {
-    await this.prisma.auditLog.create({
+    await client.auditLog.create({
       data: {
         actorId: actor.id,
         actorEmail: actor.email,

@@ -414,6 +414,7 @@ export type UserWhereInput = {
   quotationRequests?: Prisma.QuotationRequestListRelationFilter
   assignedQuotationRequests?: Prisma.QuotationRequestListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
+  contactInquiriesAssigned?: Prisma.ContactInquiryListRelationFilter
   roleDefinition?: Prisma.XOR<Prisma.RoleNullableScalarRelationFilter, Prisma.RoleWhereInput> | null
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketListRelationFilter
@@ -457,6 +458,7 @@ export type UserOrderByWithRelationInput = {
   quotationRequests?: Prisma.QuotationRequestOrderByRelationAggregateInput
   assignedQuotationRequests?: Prisma.QuotationRequestOrderByRelationAggregateInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryOrderByRelationAggregateInput
   roleDefinition?: Prisma.RoleOrderByWithRelationInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketOrderByRelationAggregateInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketOrderByRelationAggregateInput
@@ -503,6 +505,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   quotationRequests?: Prisma.QuotationRequestListRelationFilter
   assignedQuotationRequests?: Prisma.QuotationRequestListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
+  contactInquiriesAssigned?: Prisma.ContactInquiryListRelationFilter
   roleDefinition?: Prisma.XOR<Prisma.RoleNullableScalarRelationFilter, Prisma.RoleWhereInput> | null
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketListRelationFilter
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketListRelationFilter
@@ -616,6 +619,7 @@ export type UserCreateInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -659,6 +663,7 @@ export type UserUncheckedCreateInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -699,6 +704,7 @@ export type UserUpdateInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -742,6 +748,7 @@ export type UserUncheckedUpdateInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -1064,6 +1071,22 @@ export type UserUpdateOneRequiredWithoutAuthSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuthSessionsInput, Prisma.UserUpdateWithoutAuthSessionsInput>, Prisma.UserUncheckedUpdateWithoutAuthSessionsInput>
 }
 
+export type UserCreateNestedOneWithoutContactInquiriesAssignedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedCreateWithoutContactInquiriesAssignedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContactInquiriesAssignedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutContactInquiriesAssignedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedCreateWithoutContactInquiriesAssignedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutContactInquiriesAssignedInput
+  upsert?: Prisma.UserUpsertWithoutContactInquiriesAssignedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutContactInquiriesAssignedInput, Prisma.UserUpdateWithoutContactInquiriesAssignedInput>, Prisma.UserUncheckedUpdateWithoutContactInquiriesAssignedInput>
+}
+
 export type UserCreateNestedOneWithoutQuotationRequestsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationRequestsInput, Prisma.UserUncheckedCreateWithoutQuotationRequestsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationRequestsInput
@@ -1220,6 +1243,7 @@ export type UserCreateWithoutRoleDefinitionInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
@@ -1261,6 +1285,7 @@ export type UserUncheckedCreateWithoutRoleDefinitionInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -1361,6 +1386,7 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -1403,6 +1429,7 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -1458,6 +1485,7 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -1500,6 +1528,7 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -1539,6 +1568,7 @@ export type UserCreateWithoutAuthSessionsInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -1581,6 +1611,7 @@ export type UserUncheckedCreateWithoutAuthSessionsInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -1636,6 +1667,7 @@ export type UserUpdateWithoutAuthSessionsInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -1674,6 +1706,189 @@ export type UserUncheckedUpdateWithoutAuthSessionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserCreateWithoutContactInquiriesAssignedInput = {
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationCreateNestedManyWithoutRecipientInput
+}
+
+export type UserUncheckedCreateWithoutContactInquiriesAssignedInput = {
+  id?: number
+  email: string
+  passwordHash?: string | null
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  birthDate?: Date | string | null
+  gender?: string | null
+  city?: string | null
+  district?: string | null
+  ward?: string | null
+  address?: string | null
+  workEmail?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  directManager?: string | null
+  joinedAt?: Date | string | null
+  workBranch?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankAccountHolder?: string | null
+  bankBranch?: string | null
+  emailVerified?: boolean
+  lastLoginAt?: Date | string | null
+  role?: string
+  roleId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
+}
+
+export type UserCreateOrConnectWithoutContactInquiriesAssignedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedCreateWithoutContactInquiriesAssignedInput>
+}
+
+export type UserUpsertWithoutContactInquiriesAssignedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedUpdateWithoutContactInquiriesAssignedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedCreateWithoutContactInquiriesAssignedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutContactInquiriesAssignedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutContactInquiriesAssignedInput, Prisma.UserUncheckedUpdateWithoutContactInquiriesAssignedInput>
+}
+
+export type UserUpdateWithoutContactInquiriesAssignedInput = {
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
+  assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
+  helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
+  helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
+  helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
+  helpdeskNotifications?: Prisma.HelpdeskNotificationUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUncheckedUpdateWithoutContactInquiriesAssignedInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ward?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  employeeCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  department?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  directManager?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  joinedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  workBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranch?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  role?: Prisma.StringFieldUpdateOperationsInput | string
+  roleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
@@ -1717,6 +1932,7 @@ export type UserCreateWithoutQuotationRequestsInput = {
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -1759,6 +1975,7 @@ export type UserUncheckedCreateWithoutQuotationRequestsInput = {
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -1803,6 +2020,7 @@ export type UserCreateWithoutAssignedQuotationRequestsInput = {
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -1845,6 +2063,7 @@ export type UserUncheckedCreateWithoutAssignedQuotationRequestsInput = {
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -1900,6 +2119,7 @@ export type UserUpdateWithoutQuotationRequestsInput = {
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -1942,6 +2162,7 @@ export type UserUncheckedUpdateWithoutQuotationRequestsInput = {
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -1992,6 +2213,7 @@ export type UserUpdateWithoutAssignedQuotationRequestsInput = {
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -2034,6 +2256,7 @@ export type UserUncheckedUpdateWithoutAssignedQuotationRequestsInput = {
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -2073,6 +2296,7 @@ export type UserCreateWithoutQuotationsInput = {
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -2115,6 +2339,7 @@ export type UserUncheckedCreateWithoutQuotationsInput = {
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -2170,6 +2395,7 @@ export type UserUpdateWithoutQuotationsInput = {
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -2212,6 +2438,7 @@ export type UserUncheckedUpdateWithoutQuotationsInput = {
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -2252,6 +2479,7 @@ export type UserCreateWithoutHelpdeskTicketsRequestedInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
@@ -2294,6 +2522,7 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsRequestedInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
@@ -2338,6 +2567,7 @@ export type UserCreateWithoutHelpdeskTicketsAssignedInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskMessages?: Prisma.HelpdeskMessageCreateNestedManyWithoutSenderInput
@@ -2380,6 +2610,7 @@ export type UserUncheckedCreateWithoutHelpdeskTicketsAssignedInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
@@ -2435,6 +2666,7 @@ export type UserUpdateWithoutHelpdeskTicketsRequestedInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
@@ -2477,6 +2709,7 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsRequestedInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
@@ -2527,6 +2760,7 @@ export type UserUpdateWithoutHelpdeskTicketsAssignedInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
@@ -2569,6 +2803,7 @@ export type UserUncheckedUpdateWithoutHelpdeskTicketsAssignedInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
@@ -2608,6 +2843,7 @@ export type UserCreateWithoutHelpdeskMessagesInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -2650,6 +2886,7 @@ export type UserUncheckedCreateWithoutHelpdeskMessagesInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedCreateNestedManyWithoutRecipientInput
@@ -2705,6 +2942,7 @@ export type UserUpdateWithoutHelpdeskMessagesInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -2747,6 +2985,7 @@ export type UserUncheckedUpdateWithoutHelpdeskMessagesInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskNotifications?: Prisma.HelpdeskNotificationUncheckedUpdateManyWithoutRecipientNestedInput
@@ -2786,6 +3025,7 @@ export type UserCreateWithoutHelpdeskNotificationsInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -2828,6 +3068,7 @@ export type UserUncheckedCreateWithoutHelpdeskNotificationsInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -2883,6 +3124,7 @@ export type UserUpdateWithoutHelpdeskNotificationsInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -2925,6 +3167,7 @@ export type UserUncheckedUpdateWithoutHelpdeskNotificationsInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -2963,6 +3206,7 @@ export type UserCreateWithoutOrdersInput = {
   quotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryCreateNestedManyWithoutAssignedToInput
   roleDefinition?: Prisma.RoleCreateNestedOneWithoutUsersInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketCreateNestedManyWithoutAssigneeInput
@@ -3005,6 +3249,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutCustomerInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedCreateNestedManyWithoutAssignedToInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutCustomerInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedCreateNestedManyWithoutAssignedToInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutRequesterInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedCreateNestedManyWithoutAssigneeInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedCreateNestedManyWithoutSenderInput
@@ -3060,6 +3305,7 @@ export type UserUpdateWithoutOrdersInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   roleDefinition?: Prisma.RoleUpdateOneWithoutUsersNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
@@ -3102,6 +3348,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -3173,6 +3420,7 @@ export type UserUpdateWithoutRoleDefinitionInput = {
   quotationRequests?: Prisma.QuotationRequestUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUpdateManyWithoutSenderNestedInput
@@ -3214,6 +3462,7 @@ export type UserUncheckedUpdateWithoutRoleDefinitionInput = {
   quotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutCustomerNestedInput
   assignedQuotationRequests?: Prisma.QuotationRequestUncheckedUpdateManyWithoutAssignedToNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutCustomerNestedInput
+  contactInquiriesAssigned?: Prisma.ContactInquiryUncheckedUpdateManyWithoutAssignedToNestedInput
   helpdeskTicketsRequested?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutRequesterNestedInput
   helpdeskTicketsAssigned?: Prisma.HelpdeskTicketUncheckedUpdateManyWithoutAssigneeNestedInput
   helpdeskMessages?: Prisma.HelpdeskMessageUncheckedUpdateManyWithoutSenderNestedInput
@@ -3263,6 +3512,7 @@ export type UserCountOutputType = {
   quotationRequests: number
   assignedQuotationRequests: number
   quotations: number
+  contactInquiriesAssigned: number
   helpdeskTicketsRequested: number
   helpdeskTicketsAssigned: number
   helpdeskMessages: number
@@ -3276,6 +3526,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   quotationRequests?: boolean | UserCountOutputTypeCountQuotationRequestsArgs
   assignedQuotationRequests?: boolean | UserCountOutputTypeCountAssignedQuotationRequestsArgs
   quotations?: boolean | UserCountOutputTypeCountQuotationsArgs
+  contactInquiriesAssigned?: boolean | UserCountOutputTypeCountContactInquiriesAssignedArgs
   helpdeskTicketsRequested?: boolean | UserCountOutputTypeCountHelpdeskTicketsRequestedArgs
   helpdeskTicketsAssigned?: boolean | UserCountOutputTypeCountHelpdeskTicketsAssignedArgs
   helpdeskMessages?: boolean | UserCountOutputTypeCountHelpdeskMessagesArgs
@@ -3332,6 +3583,13 @@ export type UserCountOutputTypeCountAssignedQuotationRequestsArgs<ExtArgs extend
  */
 export type UserCountOutputTypeCountQuotationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.QuotationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountContactInquiriesAssignedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ContactInquiryWhereInput
 }
 
 /**
@@ -3399,6 +3657,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   quotationRequests?: boolean | Prisma.User$quotationRequestsArgs<ExtArgs>
   assignedQuotationRequests?: boolean | Prisma.User$assignedQuotationRequestsArgs<ExtArgs>
   quotations?: boolean | Prisma.User$quotationsArgs<ExtArgs>
+  contactInquiriesAssigned?: boolean | Prisma.User$contactInquiriesAssignedArgs<ExtArgs>
   roleDefinition?: boolean | Prisma.User$roleDefinitionArgs<ExtArgs>
   helpdeskTicketsRequested?: boolean | Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>
   helpdeskTicketsAssigned?: boolean | Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>
@@ -3513,6 +3772,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   quotationRequests?: boolean | Prisma.User$quotationRequestsArgs<ExtArgs>
   assignedQuotationRequests?: boolean | Prisma.User$assignedQuotationRequestsArgs<ExtArgs>
   quotations?: boolean | Prisma.User$quotationsArgs<ExtArgs>
+  contactInquiriesAssigned?: boolean | Prisma.User$contactInquiriesAssignedArgs<ExtArgs>
   roleDefinition?: boolean | Prisma.User$roleDefinitionArgs<ExtArgs>
   helpdeskTicketsRequested?: boolean | Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>
   helpdeskTicketsAssigned?: boolean | Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>
@@ -3536,6 +3796,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     quotationRequests: Prisma.$QuotationRequestPayload<ExtArgs>[]
     assignedQuotationRequests: Prisma.$QuotationRequestPayload<ExtArgs>[]
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
+    contactInquiriesAssigned: Prisma.$ContactInquiryPayload<ExtArgs>[]
     roleDefinition: Prisma.$RolePayload<ExtArgs> | null
     helpdeskTicketsRequested: Prisma.$HelpdeskTicketPayload<ExtArgs>[]
     helpdeskTicketsAssigned: Prisma.$HelpdeskTicketPayload<ExtArgs>[]
@@ -3972,6 +4233,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   quotationRequests<T extends Prisma.User$quotationRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotationRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assignedQuotationRequests<T extends Prisma.User$assignedQuotationRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$assignedQuotationRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.User$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  contactInquiriesAssigned<T extends Prisma.User$contactInquiriesAssignedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$contactInquiriesAssignedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ContactInquiryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   roleDefinition<T extends Prisma.User$roleDefinitionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$roleDefinitionArgs<ExtArgs>>): Prisma.Prisma__RoleClient<runtime.Types.Result.GetResult<Prisma.$RolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   helpdeskTicketsRequested<T extends Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskTicketsRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   helpdeskTicketsAssigned<T extends Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$helpdeskTicketsAssignedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$HelpdeskTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4577,6 +4839,30 @@ export type User$quotationsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.QuotationScalarFieldEnum | Prisma.QuotationScalarFieldEnum[]
+}
+
+/**
+ * User.contactInquiriesAssigned
+ */
+export type User$contactInquiriesAssignedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ContactInquiry
+   */
+  select?: Prisma.ContactInquirySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ContactInquiry
+   */
+  omit?: Prisma.ContactInquiryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ContactInquiryInclude<ExtArgs> | null
+  where?: Prisma.ContactInquiryWhereInput
+  orderBy?: Prisma.ContactInquiryOrderByWithRelationInput | Prisma.ContactInquiryOrderByWithRelationInput[]
+  cursor?: Prisma.ContactInquiryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ContactInquiryScalarFieldEnum | Prisma.ContactInquiryScalarFieldEnum[]
 }
 
 /**

@@ -78,13 +78,13 @@ async function setup(payload: unknown = serverOrder) {
 describe('order service', () => {
   it('maps the pickup and delivery queues from the server', async () => {
     const { service } = await setup([
-      { ...serverOrder, id: 'CMID-PICKUP', status: 'AWAITING_PICKUP' },
-      { ...serverOrder, id: 'CMID-DELIVERY', status: 'AWAITING_DELIVERY' },
+      { ...serverOrder, id: 'CMID-PICKUP', status: 'AWAITING_PICKUP', allowedNextStatuses: ['AWAITING_DELIVERY'] },
+      { ...serverOrder, id: 'CMID-DELIVERY', status: 'AWAITING_DELIVERY', allowedNextStatuses: ['SHIPPING'] },
     ])
 
     await expect(service.getAdminOrders()).resolves.toEqual([
-      expect.objectContaining({ id: 'CMID-PICKUP', status: 'Chờ lấy hàng' }),
-      expect.objectContaining({ id: 'CMID-DELIVERY', status: 'Chờ giao hàng' }),
+      expect.objectContaining({ id: 'CMID-PICKUP', status: 'Chờ lấy hàng', allowedNextStatuses: ['Chờ giao hàng'] }),
+      expect.objectContaining({ id: 'CMID-DELIVERY', status: 'Chờ giao hàng', allowedNextStatuses: ['Đang giao'] }),
     ])
   })
 

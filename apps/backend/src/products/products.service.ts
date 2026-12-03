@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, Prisma, ProductStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { readAdminProductCatalog } from './admin-product-catalog';
 import { SaveProductDto } from './dto/save-product.dto';
 import {
   lockProducts,
@@ -36,11 +37,12 @@ const publicProductFilter = {
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll({
-    includeModels = false,
-    includeDrafts = false,
-  }: { includeModels?: boolean; includeDrafts?: boolean } = {}) {
-    const where = includeDrafts ? catalogProductFilter : publicProductFilter;
+  findAllForAdmin() {
+    return readAdminProductCatalog(this.prisma, deploymentTestSkus);
+  }
+
+  async findAll({ includeModels = false }: { includeModels?: boolean } = {}) {
+    const where = publicProductFilter;
     return this.prisma.$transaction(
       async (tx) => {
         if (includeModels) {

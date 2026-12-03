@@ -3,10 +3,16 @@
  */
 /* HTTP client dùng cho form công khai và endpoint nội bộ cần quyền Admin. */
 import { apiFetch } from "./api";
+import { openAdminEventStream } from "./admin-event-stream";
 
 /* Mã trạng thái vòng đời và nguồn phát sinh yêu cầu tư vấn. */
 export type InquiryStatus = "NEW" | "IN_PROGRESS" | "RESPONDED" | "CLOSED";
 export type InquirySource = "CONTACT" | "SHOWROOM" | "QUOTE";
+
+export interface InquiryEmployee {
+  id: number;
+  fullName: string;
+}
 
 /* Bản ghi yêu cầu liên hệ/báo giá dùng ở cả trang công khai lẫn Admin. */
 export interface ContactInquiry {
@@ -20,6 +26,19 @@ export interface ContactInquiry {
   status: InquiryStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ManagedInquiry extends ContactInquiry {
+  assignedToId: number | null;
+  assignedTo: InquiryEmployee | null;
+}
+
+export interface ManagedInquiries {
+  inquiries: ManagedInquiry[];
+  assignees: InquiryEmployee[];
+  canAssign: boolean;
+  canClaim: boolean;
+  canDelete: boolean;
 }
 
 /* Gửi form công khai không cần token, nhưng cần cờ đồng ý của khách. */
@@ -39,20 +58,30 @@ export function createContactInquiry(body: {
   });
 }
 
-/* Lấy toàn bộ yêu cầu cho màn hình quản trị. */
-export function getManagedInquiries() {
-  return apiFetch<{ inquiries: ContactInquiry[] }>("/inquiries/admin", {
+/* Lấy yêu cầu trong phạm vi của người dùng và các lựa chọn phân công. */
+export function getManagedInquiries(signal?: AbortSignal) {
+  return apiFetch<ManagedInquiries>("/inquiries/admin", {
     authScope: "admin",
+    cache: "no-store",
+    signal,
   });
 }
 
-/* Cập nhật trạng thái xử lý của một yêu cầu trong Admin. */
-export function updateManagedInquiry(id: string, status: InquiryStatus) {
-  return apiFetch<{ inquiry: ContactInquiry }>(`/inquiries/admin/${id}`, {
+export function subscribeToInquiryChanges(onChange: () => void) {
+  const source = openAdminEventStream("/inquiries/admin/events");
+  if (!source) return () => undefined;
+
+  source.addEventListener("open", onChange);
+  source.addEventListener("inquiries.changed", onChange);
+  return () => source.close();
+}
+
+export function updateManagedInquiry(id: string, changes: { status?: InquiryStatus; assignedToId?: number | null }) {
+  return apiFetch<{ inquiry: ManagedInquiry }>(`/inquiries/admin/${id}`, {
     method: "PATCH",
     authScope: "admin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(changes),
   });
 }
 

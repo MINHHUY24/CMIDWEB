@@ -16,7 +16,7 @@ export function getApiBaseUrl(path: string): string | undefined {
     import.meta.env.PROD &&
     typeof window !== "undefined" &&
     window.location.hostname.endsWith(".vercel.app") &&
-    (path.startsWith("/auth/") || path === "/admin/helpdesk/events") &&
+    (path.startsWith("/auth/") || path === "/admin/helpdesk/events" || path === "/inquiries/admin/events") &&
     apiUrl?.replace(/\/$/, "") === "https://cmidweb.onrender.com/api"
   ) {
     return "/api";

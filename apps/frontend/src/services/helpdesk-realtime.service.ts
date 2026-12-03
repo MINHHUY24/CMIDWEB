@@ -1,8 +1,7 @@
 /*
  * Vai trò: Subscribe sự kiện realtime Helpdesk qua Server-Sent Events.
  */
-import { getAuthTabId } from "./auth-tab";
-import { getApiBaseUrl } from "./api";
+import { openAdminEventStream } from "./admin-event-stream";
 import type { HelpdeskNotification, HelpdeskTicket } from "./helpdesk.service";
 
 type TicketEventPayload = {
@@ -33,23 +32,8 @@ export type HelpdeskRealtimeEvent = {
 export function subscribeToHelpdeskEvents(
   onEvent: (event: HelpdeskRealtimeEvent) => void,
 ) {
-  const apiUrl = getApiBaseUrl("/admin/helpdesk/events");
-  if (
-    !apiUrl ||
-    typeof window === "undefined" ||
-    typeof EventSource === "undefined"
-  ) {
-    return () => undefined;
-  }
-
-  const baseUrl = apiUrl.replace(/\/$/, "");
-  const url = new URL(
-    `${baseUrl}/admin/helpdesk/events`,
-    window.location.origin,
-  );
-  url.searchParams.set("tab", getAuthTabId());
-
-  const source = new EventSource(url.toString(), { withCredentials: true });
+  const source = openAdminEventStream("/admin/helpdesk/events");
+  if (!source) return () => undefined;
   const handleTicket = (event: Event) => {
     if (!(event instanceof MessageEvent)) return;
 

@@ -60,6 +60,7 @@ type ServerOrder = {
   paymentExpiresAt?: string | null;
   legacyPaymentReviewRequired?: boolean;
   status: ServerOrderStatus;
+  allowedNextStatuses?: ServerOrderStatus[];
   createdAt: string;
   items: Array<{
     productId: number;
@@ -360,6 +361,7 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
     legacyPaymentReviewRequired: order.legacyPaymentReviewRequired,
     paymentStatus: paymentStatusFromServer[order.paymentStatus],
     status: orderStatusFromServer[order.status],
+    allowedNextStatuses: order.allowedNextStatuses?.map((status) => orderStatusFromServer[status]),
     note: order.note ?? "",
     createdAt: order.createdAt,
     refunds: (order.refunds ?? []).map((refund) => ({

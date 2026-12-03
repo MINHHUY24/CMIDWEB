@@ -3699,6 +3699,7 @@ export const ContactInquiryScalarFieldEnum = {
   message: 'message',
   source: 'source',
   status: 'status',
+  assignedToId: 'assignedToId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

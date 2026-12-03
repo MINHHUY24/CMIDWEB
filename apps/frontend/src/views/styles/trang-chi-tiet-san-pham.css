@@ -600,6 +600,14 @@ html[data-theme='light'] .product-detail-loading {
   background: var(--cmid-palette-b38d50);
 }
 
+.product-detail-stock--out-of-stock {
+  color: var(--cmid-palette-a83e34);
+}
+
+html[data-theme='dark'] .product-detail-stock--out-of-stock {
+  color: #e59a8a;
+}
+
 .product-detail-price {
   display: flex;
   align-items: center;
@@ -683,14 +691,6 @@ html[data-theme='light'] .product-detail-loading {
   grid-column: span 2;
   width: 100%;
   min-height: 47px;
-}
-
-.product-detail-actions__primary:disabled {
-  pointer-events: none;
-  cursor: not-allowed;
-  color: var(--cmid-palette-897e70);
-  border-color: var(--cmid-palette-ded5c8);
-  background: var(--cmid-palette-f2eee7);
 }
 
 .product-detail-actions__secondary {

@@ -29,6 +29,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
   let primary: Worker;
   let secondary: Worker;
   let admin: string;
+  let staff: string;
   let customers: string[];
   let group = 0;
   const tag = 'inv-' + randomUUID();
@@ -51,10 +52,11 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       adapter: new PrismaPg({ connectionString: url! }),
     });
     const fixtureUsers = await db.user.createManyAndReturn({
-      data: Array.from({ length: 101 }, (_, i) => ({
+      data: Array.from({ length: 102 }, (_, i) => ({
         email: `${tag}-${i}@example.test`,
         fullName: 'Inventory test',
-        role: i === 100 ? 'SUPER_ADMIN' : 'CUSTOMER',
+        role:
+          i === 100 ? 'SUPER_ADMIN' : i === 101 ? 'SALES_STAFF' : 'CUSTOMER',
       })),
     });
     const sign = (id: number) =>
@@ -67,6 +69,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       .filter((user) => user.role === 'CUSTOMER')
       .map((user) => sign(user.id));
     admin = sign(fixtureUsers.find((user) => user.role === 'SUPER_ADMIN')!.id);
+    staff = sign(fixtureUsers.find((user) => user.role === 'SALES_STAFF')!.id);
     [primary, secondary] = await Promise.all([
       startWorker(onlyClock),
       startWorker(false),
@@ -793,7 +796,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const before = await state(sale.body.id);
       const path = `/orders/admin/${sale.body.id}/status`;
       expect(
-        (await request(primary, 'PATCH', path, admin, { status: 'PROCESSING' }))
+        (await request(primary, 'PATCH', path, staff, { status: 'PROCESSING' }))
           .http,
       ).toBe(400);
       const responses = await Promise.all(
@@ -839,7 +842,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
         adminOrders.body.filter((item) => item.id === sale.body.id),
       ).toEqual([expect.objectContaining({ paymentStatus: 'PAID' })]);
       expect(
-        (await request(primary, 'PATCH', path, admin, { status: 'CANCELLED' }))
+        (await request(primary, 'PATCH', path, staff, { status: 'CANCELLED' }))
           .http,
       ).toBe(409);
       for (const status of [
@@ -849,7 +852,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
         'AWAITING_DELIVERY',
       ]) {
         expect(
-          (await request(primary, 'PATCH', path, admin, { status })).http,
+          (await request(primary, 'PATCH', path, staff, { status })).http,
         ).toBe(200);
       }
       const shipped = await stockState(p.id);
@@ -1122,7 +1125,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
   );
 
   standardIt.each(['cancel', 'webhook'] as const)(
-    'serializes admin cancellation and signed webhook with %s first',
+    'serializes staff cancellation and signed webhook with %s first',
     async (winner) => {
       const p = await createProduct(1);
       const order = await checkout(primary, ++group, 0, [
@@ -1131,7 +1134,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const id = order.body.id;
       const incoming = transaction(order.body.bankPayment!.code);
       const cancel = () =>
-        request(secondary, 'PATCH', `/orders/admin/${id}/status`, admin, {
+        request(secondary, 'PATCH', `/orders/admin/${id}/status`, staff, {
           status: 'CANCELLED',
         });
       const pay = () => webhook(primary, incoming);
@@ -1188,7 +1191,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       ).toBe(200);
       expect(
         (
-          await request(primary, 'PATCH', `/orders/admin/${id}/status`, admin, {
+          await request(primary, 'PATCH', `/orders/admin/${id}/status`, staff, {
             status: 'CANCELLED',
           })
         ).http,
@@ -1240,6 +1243,85 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
   );
 
   standardIt(
+    'lets only the super admin select any order status and dispatches a hold once',
+    async () => {
+      const product = await createProduct(2);
+      const sale = await checkout(primary, ++group, 0, [
+        { productId: product.id, quantity: 1 },
+      ]);
+      expect(
+        (await webhook(primary, transaction(sale.body.bankPayment!.code))).http,
+      ).toBe(200);
+      const path = `/orders/admin/${sale.body.id}/status`;
+      expect(
+        (await request(primary, 'PATCH', path, staff, { status: 'COMPLETED' }))
+          .http,
+      ).toBe(400);
+      expect(
+        (await request(primary, 'PATCH', path, staff, { status: 'PROCESSING' }))
+          .http,
+      ).toBe(200);
+
+      for (const status of [
+        'COMPLETED',
+        'PENDING_PAYMENT',
+        'PAYMENT_FAILED',
+        'PENDING_CONFIRMATION',
+        'AWAITING_PICKUP',
+        'AWAITING_DELIVERY',
+        'SHIPPING',
+        'CANCELLED',
+        'RETURNED',
+        'PROCESSING',
+        'COMPLETED',
+      ]) {
+        expect(
+          await request(primary, 'PATCH', path, admin, { status }),
+        ).toMatchObject({
+          http: 200,
+          body: { status, paymentStatus: 'PAID' },
+        });
+      }
+      expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0 });
+      expect(await state(sale.body.id)).toMatchObject({
+        hold: 'CONSUMED',
+        casso: 1,
+      });
+    },
+  );
+
+  standardIt(
+    'keeps other orders’ stock reserved when the super admin dispatches an order with a released hold',
+    async () => {
+      const product = await createProduct(1);
+      const items = [{ productId: product.id, quantity: 1 }];
+      const first = await checkout(primary, ++group, 0, items, {
+        method: 'COD',
+      });
+      expect(first.http).toBe(201);
+      const path = `/orders/admin/${first.body.id}/status`;
+      expect(
+        (await request(primary, 'PATCH', path, admin, { status: 'RETURNED' }))
+          .http,
+      ).toBe(200);
+      const second = await checkout(primary, ++group, 1, items, {
+        method: 'COD',
+      });
+      expect(second.http).toBe(201);
+      expect(
+        (await request(primary, 'PATCH', path, admin, { status: 'SHIPPING' }))
+          .http,
+      ).toBe(409);
+      expect(await state(first.body.id)).toMatchObject({
+        order: 'RETURNED',
+        hold: 'RELEASED',
+      });
+      expect(await state(second.body.id)).toMatchObject({ hold: 'RESERVED' });
+      expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 1 });
+    },
+  );
+
+  standardIt(
     'preserves a historical transfer hold until an Admin records no receipt',
     async () => {
       const item = await createProduct(1);
@@ -1286,11 +1368,19 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       ).toBe(409);
       expect(
         (
-          await request(primary, 'PATCH', adminPath, admin, {
+          await request(primary, 'PATCH', adminPath, staff, {
             status: 'CANCELLED',
           })
         ).http,
       ).toBe(409);
+      expect(
+        await request(primary, 'PATCH', adminPath, admin, {
+          status: 'CANCELLED',
+        }),
+      ).toMatchObject({
+        http: 200,
+        body: { status: 'CANCELLED', legacyPaymentReviewRequired: true },
+      });
       expect(
         (
           await checkout(secondary, ++group, 1, [

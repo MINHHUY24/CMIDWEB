@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { useCart } from '../../../controllers/state/GioHangContext'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import type { Product, ProductImage } from '../../../models/product'
-import { availableUnits } from '../../../models/product-availability'
+import { availableUnits, getEffectiveProductStatus } from '../../../models/product-availability'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { getBrandName, getCategoryName, getProductName } from '../../utils/localizeProduct'
 
@@ -59,7 +59,7 @@ export function ProductCard({ product, variant = 'catalog', className = '' }: Pr
   const isQuoteOnly = product.saleType === 'REQUEST_QUOTE'
   const available = availableUnits(product)
   const canAddToCart = available > 0
-  const isOutOfStock = product.status === 'OUT_OF_STOCK' || (!isQuoteOnly && product.status === 'ACTIVE' && !available)
+  const isOutOfStock = getEffectiveProductStatus(product) === 'OUT_OF_STOCK'
   const actionLabel = canAddToCart ? content.product.addToCart : content.product.quote
   const actionPath = `/lien-he?bao-gia-san-pham=${product.id}`
   const availabilityLabel = isOutOfStock

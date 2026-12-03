@@ -95,13 +95,12 @@ describe('ProductsService relation references', () => {
     );
   });
 
-  it('omits the seven deployment test SKUs and keeps other drafts in the admin catalogue', async () => {
+  it('omits the seven deployment test SKUs from the full public catalogue', async () => {
     const prisma = createPrismaMock();
     prisma.product.findMany.mockResolvedValue([]);
     const service = new ProductsService(prisma as unknown as PrismaService);
 
     await service.findAll({ includeModels: true });
-    await service.findAll({ includeModels: true, includeDrafts: true });
 
     const sku = {
       notIn: [
@@ -118,10 +117,51 @@ describe('ProductsService relation references', () => {
       1,
       expect.objectContaining({ where: { sku, status: { not: ProductStatus.DRAFT } } }),
     );
-    expect(prisma.product.findMany).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ where: { sku }, include: expect.objectContaining({ models3D: true }) }),
-    );
+  });
+
+  it('loads the full admin catalogue and available stock in one query', async () => {
+    const prisma = createPrismaMock();
+    const createdAt = '2026-12-01T09:00:01.234';
+    const utc = new Date('2026-12-01T09:00:01.234Z');
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        id: 5,
+        status: ProductStatus.DRAFT,
+        category: null,
+        brand: null,
+        images: [{ id: 9, createdAt }, { id: 10, createdAt }],
+        models3D: [{ id: 11, createdAt, updatedAt: createdAt }],
+        stock: new Prisma.Decimal('5.25'),
+        heldQuantity: new Prisma.Decimal('1.10'),
+      },
+    ]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+
+    await expect(service.findAllForAdmin()).resolves.toEqual([
+      {
+        id: 5,
+        status: ProductStatus.DRAFT,
+        category: null,
+        brand: null,
+        images: [{ id: 9, createdAt: utc }, { id: 10, createdAt: utc }],
+        models3D: [{ id: 11, createdAt: utc, updatedAt: utc }],
+        stock: 5.25,
+        reservedStock: 1.1,
+        availableStock: 4.15,
+      },
+    ]);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    const [, source, status, excludedSkus] = prisma.$queryRaw.mock.calls[0];
+    expect([source, status]).toEqual(['LOCAL', 'RESERVED']);
+    expect(excludedSkus.values).toEqual([
+      'CMID-QA-DEPLOY-MX0IU2SG-expiry',
+      'CMID-QA-DEPLOY-MX0IU2SG-last',
+      'CMID-QA-DEPLOY-MX0IU2SG-zero',
+      'CMID-QA-DEPLOY-MX0IU2SG-retry',
+      'CMID-QA-DEPLOY-MX0IU2SG-mixed',
+      'CMID-QA-DEPLOY-MX0IU2SG-edit',
+      'CMID-QA-DEPLOY-MX0IU2SG-quote',
+    ]);
   });
 
   it('loads a product with its model only when its detail is requested', async () => {

@@ -196,6 +196,7 @@ function getAdminStatusTone(value: string) {
   )
     return "is-processing";
   if (normalized.includes("đang giao")) return "is-shipping";
+  if (normalized === "đã đóng") return "is-closed";
   if (
     normalized.startsWith("chờ ") ||
     ["chưa thanh toán", "mới"].some((key) => normalized.includes(key))
@@ -226,6 +227,7 @@ function getAdminStatusTone(value: string) {
       "hoàn thành",
       "hoàn tất",
       "đã duyệt",
+      "đã phản hồi",
     ].some((key) => normalized.includes(key))
   )
     return "is-success";
@@ -235,6 +237,7 @@ function getAdminStatusTone(value: string) {
 export interface AdminSelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 interface AdminSelectProps {
@@ -246,7 +249,9 @@ interface AdminSelectProps {
   required?: boolean;
   disabled?: boolean;
   showAllOptions?: boolean;
+  searchPlaceholder?: string;
   className?: string;
+  triggerContent?: ReactNode;
   "aria-label"?: string;
 }
 
@@ -259,7 +264,9 @@ export function AdminSelect({
   required = false,
   disabled = false,
   showAllOptions = false,
+  searchPlaceholder,
   className = "",
+  triggerContent,
   "aria-label": ariaLabel,
 }: AdminSelectProps) {
   const isControlled = value !== undefined;
@@ -269,15 +276,18 @@ export function AdminSelect({
   );
   const [isOpen, setIsOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [optionSearch, setOptionSearch] = useState("");
   const [menuPosition, setMenuPosition] = useState<{
     left: number;
     top: number;
     width: number;
+    maxHeight: number;
     opensAbove: boolean;
   } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const closeTimerRef = useRef<number | null>(null);
   const menuId = useId();
   const selectedValue = isControlled ? value : internalValue;
@@ -289,29 +299,36 @@ export function AdminSelect({
   const hasStatusOptions = options.some(
     (option) => getAdminStatusTone(option.label) !== "is-muted",
   );
+  const visibleOptions = searchPlaceholder
+    ? options.filter(({ label }) => normalizeOptionSearch(label).includes(normalizeOptionSearch(optionSearch)))
+    : options;
 
   const updateMenuPosition = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     const minimumWidth = Math.max(rect.width, 180);
+    const menuHeightLimit = showAllOptions ? 480 : 280;
     const estimatedMenuHeight = Math.min(
-      options.length * 45 + 20,
-      showAllOptions ? 480 : 260,
+      options.length * 45 + (searchPlaceholder ? 60 : 20),
+      menuHeightLimit,
     );
-    const opensAbove =
-      window.innerHeight - rect.bottom < estimatedMenuHeight + 12 &&
-      rect.top > estimatedMenuHeight + 12;
+    const positionBelow = Math.max(8, rect.bottom + 6);
+    const positionAbove = Math.min(window.innerHeight - 8, rect.top - 6);
+    const spaceBelow = window.innerHeight - positionBelow - 8;
+    const spaceAbove = positionAbove - 8;
+    const opensAbove = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
     setMenuPosition({
       left: Math.max(
         8,
         Math.min(rect.left, window.innerWidth - minimumWidth - 8),
       ),
-      top: opensAbove ? rect.top - 6 : rect.bottom + 6,
+      top: opensAbove ? positionAbove : positionBelow,
       width: minimumWidth,
+      maxHeight: Math.max(0, Math.min(menuHeightLimit, opensAbove ? spaceAbove : spaceBelow)),
       opensAbove,
     });
-  }, [options.length, showAllOptions]);
+  }, [options.length, searchPlaceholder, showAllOptions]);
 
   function openMenu() {
     if (disabled) return;
@@ -319,6 +336,7 @@ export function AdminSelect({
       window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = null;
     setIsClosing(false);
+    setOptionSearch("");
     setIsOpen(true);
     requestAnimationFrame(updateMenuPosition);
   }
@@ -411,6 +429,7 @@ export function AdminSelect({
   useEffect(() => {
     if (!isOpen || !menuPosition) return;
 
+    if (searchPlaceholder) return;
     const menu = menuRef.current;
     const selectedOption = menu?.querySelector<HTMLElement>(
       '[aria-selected="true"]',
@@ -420,7 +439,31 @@ export function AdminSelect({
     const selectedCenter =
       selectedOption.offsetTop + selectedOption.offsetHeight / 2;
     menu.scrollTop = Math.max(0, selectedCenter - menu.clientHeight / 2);
-  }, [isOpen, menuPosition]);
+  }, [isOpen, menuPosition, searchPlaceholder]);
+
+  const menuIsVisible = isOpen && menuPosition !== null;
+  useEffect(() => {
+    if (menuIsVisible) searchRef.current?.focus();
+  }, [menuIsVisible]);
+
+  const optionButtons = visibleOptions.map((option) => {
+    const isSelected = option.value === selectedValue;
+    const tone = getAdminStatusTone(option.label);
+    return (
+      <button
+        className={`${isSelected ? "is-selected" : ""}${tone !== "is-muted" ? ` is-status ${tone}` : ""}`.trim() || undefined}
+        type="button"
+        key={option.value}
+        role="option"
+        aria-selected={isSelected}
+        disabled={option.disabled}
+        onClick={() => selectOption(option.value)}
+      >
+        <span>{option.label}</span>
+        {isSelected ? <CheckIcon size={16} weight="bold" aria-hidden="true" /> : null}
+      </button>
+    );
+  });
 
   return (
     <div
@@ -446,51 +489,58 @@ export function AdminSelect({
         aria-controls={isOpen ? menuId : undefined}
         onClick={() => (isOpen ? closeMenu() : openMenu())}
       >
-        <span>{selectedOption?.label ?? "Chọn giá trị"}</span>
+        <span>{triggerContent ?? selectedOption?.label ?? "Chọn giá trị"}</span>
         <CaretDownIcon size={17} weight="bold" aria-hidden="true" />
       </button>
       {(isOpen || isClosing) && typeof document !== "undefined" && menuPosition
         ? createPortal(
             <div
               className={`admin-select__menu${hasStatusOptions ? " admin-select__menu--status" : ""}${showAllOptions ? " admin-select__menu--show-all" : ""}${menuPosition.opensAbove ? " admin-select__menu--above" : ""}${isClosing ? " is-closing" : ""}`}
-              id={menuId}
+              id={searchPlaceholder ? undefined : menuId}
               ref={menuRef}
-              role="listbox"
-              aria-label={ariaLabel}
+              role={searchPlaceholder ? undefined : "listbox"}
+              aria-label={searchPlaceholder ? undefined : ariaLabel}
               style={{
                 left: menuPosition.left,
                 top: menuPosition.top,
                 minWidth: menuPosition.width,
+                maxHeight: menuPosition.maxHeight,
               }}
             >
-              {options.map((option) => {
-                const isSelected = option.value === selectedValue;
-                const tone = getAdminStatusTone(option.label);
-                return (
-                  <button
-                    className={
-                      `${isSelected ? "is-selected" : ""}${tone !== "is-muted" ? ` is-status ${tone}` : ""}`.trim() ||
-                      undefined
-                    }
-                    type="button"
-                    key={option.value}
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => selectOption(option.value)}
-                  >
-                    <span>{option.label}</span>
-                    {isSelected ? (
-                      <CheckIcon size={16} weight="bold" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                );
-              })}
+              {searchPlaceholder ? (
+                <>
+                  <input
+                    className="admin-select__search"
+                    ref={searchRef}
+                    type="search"
+                    autoComplete="off"
+                    value={optionSearch}
+                    aria-label={searchPlaceholder}
+                    placeholder={searchPlaceholder}
+                    onChange={(event) => setOptionSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      const first = visibleOptions.find((option) => !option.disabled);
+                      if (first) selectOption(first.value);
+                    }}
+                  />
+                  <div className="admin-select__options" id={menuId} role="listbox" aria-label={ariaLabel}>
+                    {optionButtons}
+                  </div>
+                  {!visibleOptions.length ? <p className="admin-select__no-options" role="status">Không tìm thấy lựa chọn.</p> : null}
+                </>
+              ) : optionButtons}
             </div>,
             document.body,
           )
         : null}
     </div>
   );
+}
+
+function normalizeOptionSearch(value: string) {
+  return value.trim().toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");
 }
 
 export function AdminToast({
@@ -561,7 +611,8 @@ export interface AdminFieldConfig {
     onClick: (setFieldValue: (value: string) => void) => void;
   };
   permissionGroups?: AdminPermissionGroup[];
-  options?: Array<{ value: string; label: string }>;
+  options?: AdminSelectOption[];
+  searchPlaceholder?: string;
   helper?: string;
   readOnly?: boolean;
 }
@@ -699,12 +750,16 @@ interface AdminCollectionManagerProps {
   rows: AdminEditableRecord[];
   columns: AdminColumnConfig[];
   fields: AdminFieldConfig[];
-  onSave: (record: AdminEditableRecord) => void | Promise<void>;
+  onSave: (record: AdminEditableRecord, previous?: AdminEditableRecord) => void | Promise<void>;
   onDelete: (id: string) => void | Promise<void>;
   allowCreate?: boolean;
+  allowSave?: boolean;
   allowDelete?: boolean;
+  canSaveRow?: (row: AdminEditableRecord) => boolean;
+  canDeleteRow?: (row: AdminEditableRecord) => boolean;
   deleteDescription?: string;
-  headingAction?: ReactNode;
+  renderHeadingAction?: (filteredRows: readonly AdminEditableRecord[]) => ReactNode;
+  toolbarEnd?: ReactNode;
   searchPlaceholder?: string;
   addLabel?: string;
   readOnly?: boolean;
@@ -721,9 +776,13 @@ export function AdminCollectionManager({
   onSave,
   onDelete,
   allowCreate = true,
+  allowSave = true,
   allowDelete = true,
+  canSaveRow,
+  canDeleteRow,
   deleteDescription,
-  headingAction,
+  renderHeadingAction,
+  toolbarEnd,
   searchPlaceholder = "Tìm kiếm...",
   addLabel,
   readOnly = false,
@@ -748,11 +807,13 @@ export function AdminCollectionManager({
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const editorCloseTimerRef = useRef<number | null>(null);
   const deleteCloseTimerRef = useRef<number | null>(null);
+  const canSaveEditor = allowSave && (!editing || (canSaveRow?.(editing) ?? true));
 
   const inlineStatusField = fields.find(
     (field) =>
       field.key === "status" &&
       field.type === "select" &&
+      !field.readOnly &&
       (field.options?.length ?? 0) > 0,
   );
 
@@ -880,7 +941,7 @@ export function AdminCollectionManager({
     setInlineStatusError(null);
     setUpdatingStatusId(record.id);
     try {
-      await onSave({ ...record, status });
+      await onSave({ ...record, status }, record);
     } catch (error) {
       setInlineStatusError(
         getLocalizedAdminError(
@@ -896,6 +957,7 @@ export function AdminCollectionManager({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSaveEditor) return;
     const formData = new FormData(event.currentTarget);
     const next: AdminEditableRecord = {
       ...(editing ?? {}),
@@ -950,7 +1012,7 @@ export function AdminCollectionManager({
     }
 
     try {
-      await onSave(next);
+      await onSave(next, editing ?? undefined);
       closeEditor();
     } catch (error) {
       setEditorError(
@@ -975,7 +1037,7 @@ export function AdminCollectionManager({
               {addLabel ? t(addLabel) : `${t("Thêm")} ${t(singularLabel)}`}
             </button>
           ) : (
-            headingAction
+            renderHeadingAction?.(filteredRows)
           )
         }
       />
@@ -984,7 +1046,7 @@ export function AdminCollectionManager({
         className="admin-searchable-workspace"
         aria-label={`${t("Danh sách")} ${t(singularLabel)}`}
       >
-        <AdminPanel className="admin-toolbar">
+        <AdminPanel className={toolbarEnd ? "admin-toolbar admin-toolbar--with-end" : "admin-toolbar"}>
           <label>
             <MagnifyingGlassIcon size={17} />
             <input
@@ -993,6 +1055,7 @@ export function AdminCollectionManager({
               placeholder={t(searchPlaceholder)}
             />
           </label>
+          {toolbarEnd}
         </AdminPanel>
 
         {inlineStatusError ? (
@@ -1034,6 +1097,7 @@ export function AdminCollectionManager({
                       >
                         {column.key === "status" &&
                         inlineStatusField &&
+                        (canSaveRow?.(row) ?? true) &&
                         !readOnly ? (
                           <AdminSelect
                             className="admin-inline-select"
@@ -1058,11 +1122,11 @@ export function AdminCollectionManager({
                           <button
                             type="button"
                             onClick={() => openEditor(row)}
-                            aria-label={`${t("Sửa")} ${t(singularLabel)}`}
+                            aria-label={`${t(allowSave && (canSaveRow?.(row) ?? true) ? "Sửa" : "Xem")} ${t(singularLabel)}`}
                           >
                             <PencilSimpleIcon size={17} />
                           </button>
-                          {allowDelete ? (
+                          {allowDelete && (canDeleteRow?.(row) ?? true) ? (
                             <button
                               type="button"
                               className="is-danger"
@@ -1107,10 +1171,10 @@ export function AdminCollectionManager({
                 <div>
                   <h2 id="admin-editor-title">
                     {editing
-                      ? `${t("Cập nhật")} ${t(singularLabel)}`
+                      ? `${t(canSaveEditor ? "Cập nhật" : "Xem")} ${t(singularLabel)}`
                       : `${t("Thêm")} ${t(singularLabel)}`}
                   </h2>
-                  <p>{t("Dữ liệu được lưu ngay sau khi xác nhận.")}</p>
+                  {canSaveEditor ? <p>{t("Dữ liệu được lưu ngay sau khi xác nhận.")}</p> : null}
                 </div>
                 <button
                   type="button"
@@ -1245,11 +1309,12 @@ export function AdminCollectionManager({
                               initialValue ?? field.options?.[0]?.value ?? "",
                             )}
                             options={field.options ?? []}
+                            searchPlaceholder={field.searchPlaceholder}
                             required={Boolean(
                               field.required ||
                               (field.requiredOnCreate && !editing),
                             )}
-                            disabled={field.readOnly}
+                            disabled={field.readOnly || !canSaveEditor}
                             aria-label={field.label}
                           />
                         ) : field.type === "password" ? (
@@ -1320,14 +1385,16 @@ export function AdminCollectionManager({
                     type="button"
                     onClick={closeEditor}
                   >
-                    {t("Hủy")}
+                    {t(canSaveEditor ? "Hủy" : "Đóng")}
                   </button>
+                  {canSaveEditor ? (
                   <button
                     className="admin-button admin-button--primary"
                     type="submit"
                   >
                     {t("Lưu thay đổi")}
                   </button>
+                  ) : null}
                 </footer>
               </form>
             </section>

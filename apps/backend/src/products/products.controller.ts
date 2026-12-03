@@ -41,7 +41,7 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('admin.access')
   findAllForAdmin() {
-    return this.productsService.findAll({ includeModels: true, includeDrafts: true });
+    return this.productsService.findAllForAdmin();
   }
 
   @Get(':id')

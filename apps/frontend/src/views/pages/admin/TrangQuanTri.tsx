@@ -9,6 +9,7 @@ import { useProductsController as useProducts } from "../../../controllers/catal
 import { type AuthenticatedUser } from "../../../controllers/state/NguoiDungContext";
 import { AdminAuthProvider } from "../../../controllers/state/QuanTriContext";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
+import { useManagedInquiries } from "../../../controllers/state/useManagedInquiries";
 import { getCurrentAdmin } from "../../../services/auth.service";
 import { deleteProduct, saveProduct } from "../../../services/product.service";
 import {
@@ -38,7 +39,7 @@ import {
   hasPermission,
 } from "./PhanQuyenQuanTri";
 import { AdminLanguageProvider } from "./NgonNguQuanTri";
-import { AdminOperationalView } from "./GiaoDienVanHanhQuanTri";
+import { AdminInquiriesView, AdminOperationalView } from "./GiaoDienVanHanhQuanTri";
 import { AdminHelpdeskView } from "./GiaoDienHoTroQuanTri";
 import { AdminEmployeeProfileView } from "./HoSoNhanVienQuanTri";
 import { AdminProductEditor } from "./TrinhSuaSanPhamQuanTri";
@@ -75,7 +76,6 @@ const operationalViews = new Set<AdminView>([
   "customer-groups",
   "gifts",
   "banners",
-  "inquiries",
   "showrooms",
   "settings",
   "users",
@@ -251,12 +251,14 @@ function AuthenticatedAdmin({
   onSignOut: () => void;
 }) {
   const [session, setSession] = useState(initialSession);
+  const inquiryState = useManagedInquiries(canAccessAdminView(session.permissions, "inquiries"));
   const {
     products,
     isLoading,
     errorMessage,
     retry,
     removeProduct: removeProductFromList,
+    upsertProduct,
   } = useProducts({ includeModels: true });
   const [searchParams, setSearchParams] = useSearchParams();
   const [database, setDatabase] = useState<AdminDatabase>(() => {
@@ -277,6 +279,12 @@ function AuthenticatedAdmin({
     const requestedView = searchParams.get("view");
     return isAdminView(requestedView) ? requestedView : "dashboard";
   }, [searchParams]);
+  const previousView = useRef(activeView);
+  useEffect(() => {
+    const enteringProducts = activeView === "products" && previousView.current !== activeView;
+    previousView.current = activeView;
+    if (enteringProducts) retry();
+  }, [activeView, retry]);
   const shouldPollOrders = ["orders", "dashboard", "reports"].includes(activeView);
   const canAccessActiveView = canAccessAdminView(
     session.permissions,
@@ -610,6 +618,7 @@ function AuthenticatedAdmin({
 
   async function changeProductStatus(product: Product, status: ProductStatus) {
     const savedProduct = await saveProduct({ ...product, status });
+    upsertProduct(savedProduct);
     setEditingProduct((current) =>
       current?.id === savedProduct.id ? savedProduct : current,
     );
@@ -632,9 +641,7 @@ function AuthenticatedAdmin({
           returns: database.returns.filter(
             (item) => item.status === "Chờ duyệt",
           ).length,
-          inquiries: database.inquiries.filter(
-            (inquiry) => inquiry.status === "Mới",
-          ).length,
+          inquiries: inquiryState.data?.inquiries.filter((inquiry) => inquiry.status === "NEW").length ?? 0,
         }}
       >
         {!canAccessActiveView ? (
@@ -696,6 +703,7 @@ function AuthenticatedAdmin({
               canPublish={hasPermission(session.permissions, "product.publish")}
               onCancel={() => navigate("products")}
               onSaved={(product) => {
+                upsertProduct(product);
                 setEditingProduct(product);
                 setToast(
                   editorProduct
@@ -717,6 +725,8 @@ function AuthenticatedAdmin({
             selectedOrderId={requestedOrderId}
             onRetry={() => void refreshOrders()}
             onCloseOrderDetail={closeOrderDetail}
+            canUpdateStatus={hasPermission(session.permissions, "order.update")}
+            canOverrideStatus={session.role === "SUPER_ADMIN"}
             onStatusChange={changeOrderStatus}
             onMarkPaid={markOrderPaid}
             onCreateRefund={refundOrder}
@@ -733,6 +743,15 @@ function AuthenticatedAdmin({
             products={products}
             database={database}
             isLoading={isLoading || ordersLoading}
+            errorMessage={
+              hasPermission(session.permissions, "order.view")
+                ? ordersError ?? errorMessage
+                : "Cần quyền xem đơn hàng để tải dữ liệu báo cáo."
+            }
+            onRetry={hasPermission(session.permissions, "order.view") ? () => {
+              if (ordersError) void refreshOrders();
+              if (errorMessage) retry();
+            } : undefined}
           />
         ) : null}
 
@@ -746,6 +765,10 @@ function AuthenticatedAdmin({
 
         {canAccessActiveView && activeView === "helpdesk" ? (
           <AdminHelpdeskView onToast={setToast} />
+        ) : null}
+
+        {canAccessActiveView && activeView === "inquiries" ? (
+          <AdminInquiriesView inquiryState={inquiryState} onToast={setToast} />
         ) : null}
 
         {canAccessActiveView && activeView === "profile" ? (

@@ -4070,14 +4070,14 @@ html[data-theme='light'] .app-shell--site:not(.app-shell--home)
 .app-shell--site .product-detail-actions :is(
   .product-detail-actions__primary,
   .product-detail-actions__secondary
-):hover {
+):not(:disabled):hover {
   transform: translateY(0);
   border-color: #805017;
   color: #fffdf9 !important;
   background-color: #805017;
 }
 
-html[data-theme='light'] .app-shell--site .product-detail-actions__primary {
+html[data-theme='light'] .app-shell--site .product-detail-actions__primary:not(:disabled) {
   background-image: none;
   background-color: #b98032;
 }
@@ -5724,9 +5724,10 @@ html[data-theme='light'] .app-shell--site:not(.app-shell--home)
   }
 }
 
-.app-shell--site:not(.app-shell--home)
-  .product-card--catalog
-  .product-card__action--out-of-stock:disabled {
+.app-shell--site:not(.app-shell--home) :is(
+  .product-card--catalog .product-card__action--out-of-stock,
+  .product-detail-actions__out-of-stock
+):disabled {
   pointer-events: none;
   cursor: not-allowed;
   border-color: var(--cmid-palette-be4d42) !important;

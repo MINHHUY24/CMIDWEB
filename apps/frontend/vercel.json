@@ -81,6 +81,10 @@
       "destination": "https://cmidweb.onrender.com/api/admin/helpdesk/events"
     },
     {
+      "source": "/api/inquiries/admin/events",
+      "destination": "https://cmidweb.onrender.com/api/inquiries/admin/events"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

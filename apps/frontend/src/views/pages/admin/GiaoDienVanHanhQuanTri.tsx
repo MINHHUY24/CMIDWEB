@@ -39,13 +39,14 @@ import {
   updateManagedCustomer,
   type ManagedCustomer,
 } from "../../../services/admin-customer.service";
+import { ApiError } from "../../../services/api";
 import {
   deleteManagedInquiry,
-  getManagedInquiries,
   updateManagedInquiry,
   type ContactInquiry,
   type InquiryStatus,
 } from "../../../services/inquiry.service";
+import type { useManagedInquiries } from "../../../controllers/state/useManagedInquiries";
 import {
   createManagedRole,
   createManagedUser,
@@ -66,10 +67,16 @@ import {
   AdminModalPortal,
   AdminPageHeading,
   AdminPanel,
+  AdminSelect,
   AdminStatus,
   type AdminEditableRecord,
+  type AdminSelectOption,
 } from "./ThanhPhanCoBanQuanTri";
 import { getLocalizedAdminError } from "./ThongBaoLoiQuanTri";
+import { createCustomersSheet } from "./BaoCaoExcelQuanTri";
+import { toVietnamDate, vietnamTimeZone } from "./DuLieuBaoCaoQuanTri";
+import { AdminExportButton } from "./NutXuatBaoCaoQuanTri";
+import { exportAdminTableReport } from "./XuatBaoCaoQuanTri";
 import {
   mutateAdminDatabase,
   type AdminDatabase,
@@ -165,6 +172,7 @@ const rolePermissionGroups = [
       { value: "quotation.create", label: "Tạo báo giá" },
       { value: "quotation.update", label: "Cập nhật báo giá" },
       { value: "quotation.approve", label: "Duyệt báo giá/chiết khấu" },
+      { value: "inquiry.assign", label: "Phân công yêu cầu liên hệ" },
       { value: "order.view", label: "Xem đơn hàng" },
       { value: "order.create", label: "Tạo đơn hàng" },
       { value: "order.update", label: "Cập nhật trạng thái đơn" },
@@ -723,10 +731,6 @@ export function AdminOperationalView({
     );
   }
 
-  if (view === "inquiries") {
-    return <AdminInquiriesView onToast={onToast} />;
-  }
-
   if (view === "showrooms") {
     return <AdminShowroomsView onToast={onToast} />;
   }
@@ -770,11 +774,14 @@ export function AdminOperationalView({
   return null;
 }
 
+const qaDeploymentCustomerEmail = /^cmid-qa-deploy-[a-z0-9]+-\d+@example\.test$/i;
+
 function AdminCustomersView({
   onToast,
 }: {
   onToast: (message: string) => void;
 }) {
+  const { t } = useAdminCopy();
   const [customers, setCustomers] = useState<ManagedCustomer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -784,7 +791,11 @@ function AdminCustomersView({
     setError(null);
     try {
       const result = await getManagedCustomers();
-      setCustomers(result.customers);
+      setCustomers(
+        result.customers.filter(
+          (customer) => !qaDeploymentCustomerEmail.test(customer.email),
+        ),
+      );
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -864,12 +875,26 @@ function AdminCustomersView({
       rows={rows}
       allowCreate={false}
       allowDelete={false}
-      headingAction={
+      toolbarEnd={
         <div className="admin-customer-total">
-          <span>Tổng khách hàng</span>
+          <span>{t("Tổng khách hàng")}</span>
           <strong>{customers.length}</strong>
         </div>
       }
+      renderHeadingAction={(filteredRows) => (
+        <AdminExportButton
+          disabled={filteredRows.length === 0}
+          onError={onToast}
+          onExport={(format) => {
+            const visibleIds = new Set(filteredRows.map((row) => row.id));
+            return exportAdminTableReport(
+              format,
+              "cmid-bao-cao-khach-hang",
+              createCustomersSheet(customers.filter((customer) => visibleIds.has(customer.id))),
+            );
+          }}
+        />
+      )}
       columns={[
         {
           key: "name",
@@ -952,40 +977,45 @@ function getInquirySourceLabel(source: ContactInquiry["source"]) {
   return labels[source];
 }
 
-function AdminInquiriesView({
+const inquiryDateFormat = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit", month: "2-digit", year: "numeric", timeZone: vietnamTimeZone,
+});
+
+export function AdminInquiriesView({
+  inquiryState,
   onToast,
 }: {
+  inquiryState: ReturnType<typeof useManagedInquiries>;
   onToast: (message: string) => void;
 }) {
-  const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { adminUser } = useAdminAuth();
+  const { language } = useAdminCopy();
+  const { data, error, reload } = inquiryState;
+  const inquiries = data?.inquiries ?? [];
+  const assignees = data?.assignees ?? [];
+  const canAssign = data?.canAssign ?? false;
+  const canClaim = data?.canClaim ?? false;
+  const canDeleteInquiry = data?.canDelete ?? false;
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const pendingUpdate = useRef(false);
+  const canUpdateStatus = canAssign || hasPermission(adminUser?.permissions ?? [], "quotation.update");
 
-  const reload = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  async function saveInquiry(id: string, changes: { assignedToId?: number | null; status?: InquiryStatus }) {
+    if (pendingUpdate.current) throw new Error("Đang lưu yêu cầu. Vui lòng thử lại sau.");
+    pendingUpdate.current = true;
+    setSavingId(id);
     try {
-      const result = await getManagedInquiries();
-      setInquiries(result.inquiries);
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "Không thể tải yêu cầu liên hệ.",
-      );
+      await updateManagedInquiry(id, changes);
+      await reload();
+      onToast("Đã cập nhật yêu cầu liên hệ.");
     } finally {
-      setIsLoading(false);
+      pendingUpdate.current = false;
+      setSavingId(null);
     }
-  }, []);
+  }
 
-  useEffect(() => {
-    const initialLoad = window.setTimeout(() => {
-      void reload();
-    }, 0);
-    return () => window.clearTimeout(initialLoad);
-  }, [reload]);
-
-  if (isLoading) {
+  if (!data && !error) {
     return (
       <div
         className="admin-access-skeleton"
@@ -1004,7 +1034,7 @@ function AdminInquiriesView({
         </AdminPanel>
         <AdminPanel className="admin-table-panel">
           <AdminBangKhungXuong
-            columns={6}
+            columns={8}
             rows={5}
             label="Đang tải yêu cầu liên hệ"
           />
@@ -1013,7 +1043,7 @@ function AdminInquiriesView({
     );
   }
 
-  if (error) {
+  if (!data && error) {
     return (
       <AdminPanel title="Liên hệ và yêu cầu tư vấn">
         <p className="admin-form-error">{error}</p>
@@ -1028,9 +1058,28 @@ function AdminInquiriesView({
     );
   }
 
-  const rows = inquiries.map((inquiry) => ({
-    ...inquiry,
-  })) as AdminEditableRecord[];
+  const employeeOptions = new Map<string, AdminSelectOption>();
+  for (const { assignedTo } of inquiries) {
+    if (assignedTo) {
+      employeeOptions.set(String(assignedTo.id), {
+        value: String(assignedTo.id), label: assignedTo.fullName, disabled: true,
+      });
+    }
+  }
+  for (const employee of assignees) {
+    employeeOptions.set(String(employee.id), { value: String(employee.id), label: employee.fullName });
+  }
+  const employees = [...employeeOptions.values()].sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  const assignmentOptions = [{ value: "", label: "Chưa phân công" }, ...employees];
+  const rows = inquiries
+    .filter((inquiry) => statusFilter === "all" || inquiry.status === statusFilter)
+    .map((inquiry) => ({
+      ...inquiry,
+      receivedDate: inquiryDateFormat.format(new Date(inquiry.createdAt)),
+      assignedToId: String(inquiry.assignedToId ?? ""),
+      assigneeName: inquiry.assignedTo?.fullName ?? "Chưa phân công",
+    }));
+  const canModifyInquiry = (row: AdminEditableRecord) => !canClaim || row.assignedToId === adminUser?.id;
   return (
     <AdminCollectionManager
       title="Liên hệ và yêu cầu tư vấn"
@@ -1038,8 +1087,57 @@ function AdminInquiriesView({
       singularLabel="yêu cầu liên hệ"
       rows={rows}
       allowCreate={false}
+      allowSave={canUpdateStatus}
+      allowDelete={canDeleteInquiry}
+      canSaveRow={canModifyInquiry}
+      canDeleteRow={canModifyInquiry}
+      searchPlaceholder="Tìm yêu cầu hoặc nhân viên phụ trách"
+      tableClassName="admin-table--inquiries"
+      toolbarEnd={
+        <AdminSelect
+          className="admin-inquiry-status-filter"
+          aria-label="Lọc theo trạng thái yêu cầu"
+          options={[{ value: "all", label: "Tất cả trạng thái" }, ...inquiryStatusOptions]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
+      }
+      renderHeadingAction={(filteredRows) => (
+        <AdminExportButton
+          disabled={filteredRows.length === 0}
+          onError={onToast}
+          onExport={(format) => exportAdminTableReport(format, "cmid-bao-cao-lien-he", {
+            sheetName: "Liên hệ và Báo giá",
+            title: "BÁO CÁO LIÊN HỆ VÀ BÁO GIÁ",
+            recordLabel: "yêu cầu",
+            columns: [
+              { header: "Ngày gửi", width: 16, style: { numFmt: "dd/mm/yyyy" } },
+              { header: "Khách hàng", width: 26 },
+              { header: "Chủ đề", width: 32 },
+              { header: "Điện thoại", width: 18, style: { numFmt: "@" } },
+              { header: "Nguồn", width: 22 },
+              { header: "Nhân viên phụ trách", width: 27 },
+              { header: "Trạng thái", width: 19 },
+            ],
+            rows: filteredRows.map((row) => [
+              toVietnamDate(String(row.createdAt)),
+              String(row.name),
+              String(row.subject),
+              String(row.phone),
+              getInquirySourceLabel(row.source as ContactInquiry["source"]),
+              String(row.assigneeName),
+              getInquiryStatusLabel(row.status as InquiryStatus),
+            ]),
+          })}
+        />
+      )}
       deleteDescription="Yêu cầu liên hệ này sẽ bị xóa vĩnh viễn. Không thể hoàn tác."
       columns={[
+        {
+          key: "receivedDate",
+          label: "Ngày gửi",
+          render: (row) => <time dateTime={String(row.createdAt)}>{String(row.receivedDate)}</time>,
+        },
         {
           key: "name",
           label: "Khách hàng",
@@ -1056,6 +1154,30 @@ function AdminInquiriesView({
             ),
         },
         {
+          key: "assignedToId",
+          label: "Nhân viên phụ trách",
+          render: (row) => canAssign || (canClaim && !row.assignedToId) ? (
+            <AdminSelect
+              className="admin-inline-select admin-inquiry-assignee"
+              value={String(row.assignedToId)}
+              options={row.assignedToId ? assignmentOptions : [
+                { value: "", label: "Chọn nhân viên", disabled: true },
+                ...employees,
+              ]}
+              searchPlaceholder={canAssign ? "Tìm nhân viên" : undefined}
+              disabled={savingId !== null}
+              aria-label={`Phân công ${String(row.subject)}`}
+              onChange={(value) => {
+                if (value === row.assignedToId) return;
+                void saveInquiry(row.id, { assignedToId: value ? Number(value) : null }).catch(async (requestError) => {
+                  if (requestError instanceof ApiError && requestError.status === 409) await reload();
+                  onToast(getLocalizedAdminError(requestError, language, "Không thể phân công yêu cầu liên hệ."));
+                });
+              }}
+            />
+          ) : String(row.assigneeName),
+        },
+        {
           key: "status",
           label: "Trạng thái",
           render: (row) => (
@@ -1066,25 +1188,36 @@ function AdminInquiriesView({
         },
       ]}
       fields={[
+        { key: "receivedDate", label: "Ngày gửi", readOnly: true },
         { key: "name", label: "Khách hàng", readOnly: true },
         { key: "email", label: "Email", type: "email", readOnly: true },
         { key: "phone", label: "Điện thoại", type: "tel", readOnly: true },
         { key: "subject", label: "Chủ đề", readOnly: true },
         { key: "message", label: "Nội dung", type: "textarea", readOnly: true },
+        canAssign ? {
+          key: "assignedToId",
+          label: "Nhân viên phụ trách",
+          type: "select",
+          options: assignmentOptions,
+          searchPlaceholder: "Tìm nhân viên",
+        } : { key: "assigneeName", label: "Nhân viên phụ trách", readOnly: true },
         {
           key: "status",
           label: "Trạng thái",
           type: "select",
           options: inquiryStatusOptions,
+          readOnly: !canUpdateStatus,
         },
       ]}
-      onSave={async (record) => {
-        await updateManagedInquiry(
-          record.id,
-          String(record.status) as InquiryStatus,
-        );
-        await reload();
-        onToast("Đã cập nhật trạng thái yêu cầu liên hệ.");
+      onSave={async (record, previous) => {
+        const changes: { assignedToId?: number | null; status?: InquiryStatus } = {};
+        if (canAssign && record.assignedToId !== previous?.assignedToId) {
+          changes.assignedToId = record.assignedToId ? Number(record.assignedToId) : null;
+        }
+        if (canUpdateStatus && record.status !== previous?.status) {
+          changes.status = record.status as InquiryStatus;
+        }
+        if (Object.keys(changes).length) await saveInquiry(record.id, changes);
       }}
       onDelete={async (id) => {
         await deleteManagedInquiry(id);

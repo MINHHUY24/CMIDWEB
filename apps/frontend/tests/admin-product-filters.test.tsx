@@ -52,7 +52,32 @@ it('keeps category and sale type filters after returning from a product editor',
   expect(screen.getByRole('button', { name: 'Lọc loại bán' }).textContent).toContain('Liên hệ báo giá')
 })
 
-function ProductListFlow() {
+it('shows reserved inventory as out of stock and returns it to active when stock is available', () => {
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  const reservedProduct: Product = { ...product, saleType: 'DIRECT_ORDER', stock: 5, reservedStock: 5, availableStock: 0 }
+  const { rerender } = render(<ProductListFlow products={[reservedProduct]} />)
+  const status = () => screen.getByRole('button', { name: `Cập nhật trạng thái ${product.name}` })
+  expect(status().textContent).toBe('Hết hàng')
+  expect(status().classList.contains('is-danger')).toBe(true)
+  expect(screen.getByText('0 chiếc khả dụng')).toBeTruthy()
+  expect(screen.getByText('Trong kho 5 · Đang giữ 5')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Lọc trạng thái' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Hết hàng', exact: true }))
+  expect(screen.getByText(product.name)).toBeTruthy()
+
+  rerender(<ProductListFlow products={[{ ...reservedProduct, reservedStock: 4, availableStock: 1 }]} />)
+  expect(screen.queryByText(product.name)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Lọc trạng thái' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Đang bán', exact: true }))
+  expect(status().textContent).toBe('Đang bán')
+  expect(screen.getByText('1 chiếc khả dụng')).toBeTruthy()
+})
+
+function ProductListFlow({ products = [product] }: { products?: Product[] }) {
   const [filters, setFilters] = useState<AdminProductListFilters>({
     search: '',
     category: 'ALL',
@@ -67,7 +92,7 @@ function ProductListFlow() {
 
   return (
     <AdminProductsListView
-      products={[product]}
+      products={products}
       filters={filters}
       isLoading={false}
       errorMessage={null}

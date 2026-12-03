@@ -57,16 +57,40 @@ function editor(input = product, onSaved = () => {}) {
 }
 
 describe('product media', () => {
+  it('accepts typed positive integers only for store stock', async () => {
+    editor({ ...product, stock: 6, stockByStore: [{ storeId: 'showroom-1', quantity: 6 }] })
+    await screen.findByText('TRELLIS đã kết nối')
+    const input = screen.getByLabelText('Số lượng tồn kho tại cửa hàng 1') as HTMLInputElement
+    expect(input.type).toBe('text')
+    expect(input.inputMode).toBe('numeric')
+    for (const invalid of ['5.22', '5,22', '-1', '1e3']) {
+      fireEvent.change(input, { target: { value: invalid } })
+      expect(input.value).toBe('6')
+    }
+    fireEvent.change(input, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
+    expect(screen.getByText('Số lượng tồn kho phải là số nguyên dương.')).toBeTruthy()
+    expect(productService.saveProduct).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: '15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
+    await waitFor(() => expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({ stock: 15 })))
+  })
+
   it('allows saving actual stock below the quantity held and warns about the shortage', async () => {
     const onSaved = vi.fn()
     editor({ ...product, stock: 6, reservedStock: 5,
       stockByStore: [{ storeId: 'showroom-1', quantity: 6 }] }, onSaved)
     await screen.findByText('TRELLIS đã kết nối')
+    expect(screen.getByText('Khả dụng: 1 cái')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Số lượng tồn kho tại cửa hàng 1'), { target: { value: '1' } })
+    expect(screen.getByText('Khả dụng: 0 cái')).toBeTruthy()
+    expect(screen.getByText('Trong kho: 1 cái · Đang giữ: 5 cái')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Trạng thái catalogue' }).textContent).toBe('Hết hàng (tự động)')
     expect(screen.getByText(/Tồn nhập thấp hơn số đang giữ/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
     expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'ACTIVE',
       stock: 1,
       stockByStore: [{ storeId: 'showroom-1', quantity: 1 }],
     }))
