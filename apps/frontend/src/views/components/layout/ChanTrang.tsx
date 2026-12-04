@@ -5,9 +5,11 @@ import { EnvelopeSimpleIcon, MapPinIcon, PhoneIcon } from "@phosphor-icons/react
 import { Link } from "react-router-dom";
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
+import { companyContact } from '../../../models/company-contact'
+import { DepartmentPhoneLinks } from '../common/DepartmentPhoneLinks'
 
 export function SiteFooter() {
-  const { content } = useLanguage()
+  const { content, language } = useLanguage()
   const { settings } = useSiteSettings()
   const { footer } = content
   const footerGroups = [
@@ -44,7 +46,9 @@ export function SiteFooter() {
           >
             <span className="brand__copy"><strong>CMID</strong><small>Stone &amp; Interior</small></span>
           </Link>
+          <p><strong>{settings.businessName}</strong></p>
           <p>{footer.description}</p>
+          <p>{companyContact.registration[language]}</p>
         </div>
 
         {footerGroups.map((group) => (
@@ -60,10 +64,10 @@ export function SiteFooter() {
 
         <div className="site-footer__contact">
           <h2>{footer.contactInformation}</h2>
-          <a href={`tel:${settings.phone.replaceAll(/[^+\d]/g, '')}`}>
+          <div className="site-footer__phones">
             <PhoneIcon size={15} aria-hidden="true" />
-            {footer.phone} {settings.phone}
-          </a>
+            <DepartmentPhoneLinks language={language} primaryPhone={settings.phone} />
+          </div>
           <a href={`mailto:${settings.email}`}>
             <EnvelopeSimpleIcon size={15} aria-hidden="true" />
             {settings.email}

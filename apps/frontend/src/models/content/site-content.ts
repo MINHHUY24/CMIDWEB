@@ -45,7 +45,6 @@ export interface SiteContent {
     tiles: string;
     bathroom: string;
     furniture: string;
-    phone: string;
     office: string;
     copyright: string;
     privacy: string;
@@ -451,10 +450,9 @@ export interface SiteContent {
     heroDescription: string;
     quickInfoLabel: string;
     phone: string;
-    phoneDescription: string;
     email: string;
     emailDescription: string;
-    mainShowroom: string;
+    headOffice: string;
     openingHours: string;
     openingHoursDescription: string;
     formTitle: string;
@@ -501,8 +499,7 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       hotline: "Hotline:",
     },
     footer: {
-      description:
-        "Công ty Cổ phần Vật liệu Xây dựng & Trang trí Nội thất TP. HCM. Đơn vị cung cấp giải pháp đá tự nhiên cao cấp và kiến trúc tinh tế.",
+      description: "Đơn vị cung cấp giải pháp đá tự nhiên cao cấp và kiến trúc tinh tế.",
       quickLinks: "Liên kết nhanh",
       premiumProducts: "Sản phẩm cao cấp",
       contactInformation: "Thông tin liên hệ",
@@ -516,7 +513,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       tiles: "Gạch ốp lát cao cấp",
       bathroom: "Thiết bị phòng tắm",
       furniture: "Nội thất chế tác",
-      phone: "SĐT:",
       office: "Trụ sở:",
       copyright:
         "© 2025 CMID Jsc. Bảo lưu mọi quyền. Thiết kế bởi CMID Architectures.",
@@ -1151,10 +1147,9 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
         "CMID luôn sẵn sàng lắng nghe và hỗ trợ bạn lựa chọn giải pháp phù hợp.",
       quickInfoLabel: "Thông tin liên hệ nhanh",
       phone: "Điện thoại",
-      phoneDescription: "Hỗ trợ tư vấn mỗi ngày",
       email: "Email",
       emailDescription: "Phản hồi trong vòng 24 giờ",
-      mainShowroom: "Showroom chính",
+      headOffice: "Trụ sở chính",
       openingHours: "Giờ làm việc",
       openingHoursDescription: "Hẹn trước để được phục vụ tốt hơn",
       formTitle: "Gửi yêu cầu liên hệ",
@@ -1219,8 +1214,7 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       hotline: "Hotline:",
     },
     footer: {
-      description:
-        "CMID Building Materials & Interior Decoration JSC. A trusted provider of premium natural-stone and refined architectural solutions.",
+      description: "A trusted provider of premium natural-stone and refined architectural solutions.",
       quickLinks: "Quick links",
       premiumProducts: "Premium products",
       contactInformation: "Contact information",
@@ -1234,7 +1228,6 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
       tiles: "Premium tiles",
       bathroom: "Bathroom fixtures",
       furniture: "Custom furniture",
-      phone: "Tel:",
       office: "Head office:",
       copyright:
         "© 2025 CMID Jsc. All rights reserved. Designed by CMID Architectures.",
@@ -1869,10 +1862,9 @@ export const siteContent: Record<AppLanguage, SiteContent> = {
         "CMID is ready to listen and help you choose the right solution.",
       quickInfoLabel: "Quick contact information",
       phone: "Phone",
-      phoneDescription: "Consultation support every day",
       email: "Email",
       emailDescription: "Reply within 24 hours",
-      mainShowroom: "Main showroom",
+      headOffice: "Head office",
       openingHours: "Opening hours",
       openingHoursDescription: "Please book ahead for the best service",
       formTitle: "Send an enquiry",

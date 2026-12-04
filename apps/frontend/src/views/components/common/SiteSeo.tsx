@@ -12,6 +12,7 @@ import heroServiceImage from '../../../models/assets/images/hero-dich-vu-cmid.pn
 import heroShowroomImage from '../../../models/assets/images/hero-showroom-cmid.png'
 import heroSolutionImage from '../../../models/assets/images/hero-giai-phap-cmid.png'
 import logoImage from '../../../models/assets/images/logo.webp'
+import { companyContact, companyWebsiteUrl } from '../../../models/company-contact'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
 import type { PublicSiteSettings } from '../../../services/site-settings.service'
@@ -170,9 +171,11 @@ function createHomeStructuredData(language: 'vi' | 'en', settings: PublicSiteSet
         '@type': 'Organization',
         '@id': `${siteUrl}/#organization`,
         name: settings.businessName,
-        url: `${siteUrl}/`,
+        url: companyWebsiteUrl,
         logo: getAbsoluteUrl(logoImage),
         email: settings.email,
+        address: settings.address,
+        identifier: companyContact.registrationNumber,
         telephone: phone,
         contactPoint: {
           '@type': 'ContactPoint',

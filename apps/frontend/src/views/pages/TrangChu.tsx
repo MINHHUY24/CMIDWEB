@@ -26,6 +26,7 @@ import aboutImage from "../../models/assets/images/khong-gian-trung-bay-vat-lieu
 import heroImage from "../../models/assets/images/noi-that-phong-khach-cao-cap.jpg";
 import modelImage from "../../models/assets/images/mo-hinh-khong-gian-3d.jpg";
 import { CategoryShortcut } from "../components/common/DanhMucNhanh";
+import { BrandPartners } from "../components/common/DoiTacThuongHieu";
 import {
   KhungXuong,
   TrangDangTaiKhungXuong,
@@ -82,16 +83,6 @@ const danhMucNhanh = [
     to: "/products?category=noi-that-van-phong",
     icon: <StorefrontIcon size={32} weight="thin" />,
   },
-];
-
-const thuongHieu = [
-  "INSEE",
-  "VICOSTONE",
-  "TOTO",
-  "Dulux",
-  "HÄFELE",
-  "AN CƯỜNG",
-  "CAESAR",
 ];
 
 function FeaturedProductsSkeleton({ label }: { label: string }) {
@@ -375,25 +366,7 @@ export function TrangChuPage() {
           </div>
         </section>
 
-        <section className="brand-strip" aria-label={home.brandsLabel}>
-          <div className="brand-strip__track">
-            {[...thuongHieu, ...thuongHieu].map((brand, index) => (
-              <span
-                key={`${brand}-${index}`}
-                className={
-                  brand === "TOTO"
-                    ? "brand-strip__item brand-strip__item--toto"
-                    : brand === "Dulux"
-                      ? "brand-strip__item brand-strip__item--dulux"
-                      : "brand-strip__item"
-                }
-                aria-hidden={index >= thuongHieu.length ? true : undefined}
-              >
-                {brand}
-              </span>
-            ))}
-          </div>
-        </section>
+        <BrandPartners label={home.brandsLabel} />
 
         <section
           className="experience-3d"

@@ -76,6 +76,7 @@ const prismaMock = {
   auditLog: {
     create: jest.fn(),
   },
+  $queryRaw: jest.fn(),
   $transaction: jest.fn(),
 };
 
@@ -161,6 +162,26 @@ describe('API endpoints (e2e, isolated)', () => {
         process.env[key] = value;
       }
     }
+  });
+
+  it('publishes only active partner display fields without exposing the admin workspace', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ brands: [
+      { id: 'partner-one', name: 'Partner One', logo: '', website: 'https://partner.example', status: 'ACTIVE', description: 'internal metadata' },
+      { id: 'hidden', name: 'Inactive Partner', status: 'INACTIVE' },
+      { id: 'missing-name', status: 'ACTIVE' },
+    ] }]);
+
+    await request(getHttpServer(app)).get('/api/brand-partners').expect(200, { brands: [
+      { id: 'partner-one', name: 'Partner One', logo: '', website: 'https://partner.example' },
+    ] });
+    await request(getHttpServer(app)).get('/api/admin-workspace').expect(401);
+  });
+
+  it('distinguishes a workspace without brands from an intentionally empty list', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ brands: [] }]);
+
+    await request(getHttpServer(app)).get('/api/brand-partners').expect(200, { brands: null });
+    await request(getHttpServer(app)).get('/api/brand-partners').expect(200, { brands: [] });
   });
 
   async function createAccessToken() {

@@ -1,13 +1,17 @@
 /*
  * Vai trò: Nút Zalo/liên hệ và cuộn lên đầu trang.
  */
-import { ArrowUpIcon } from '@phosphor-icons/react'
+import { ArrowUpIcon, PhoneIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
+import { useSiteSettings } from '../../../controllers/state/useThongTinWebsite'
+import { phoneHref } from '../../../models/company-contact'
 
 const SCROLL_TOP_THRESHOLD = 320
-const zaloContactUrl = import.meta.env.VITE_ZALO_URL?.trim() || 'https://zalo.me/'
-const zaloPhone = import.meta.env.VITE_ZALO_PHONE?.trim() || '1800 6868'
+const configuredZaloUrl = import.meta.env.VITE_ZALO_URL?.trim() ?? ''
+const zaloContactUrl = /^https?:\/\/(?:www\.)?zalo\.me\/?$/i.test(configuredZaloUrl) ? '' : configuredZaloUrl
+const configuredZaloPhone = import.meta.env.VITE_ZALO_PHONE?.trim() ?? ''
+const zaloPhone = phoneHref(configuredZaloPhone) === 'tel:18006868' ? '' : configuredZaloPhone
 
 function easeInOutCubic(progress: number) {
   return progress < 0.5
@@ -17,11 +21,15 @@ function easeInOutCubic(progress: number) {
 
 export function FloatingActions() {
   const { language } = useLanguage()
+  const { settings } = useSiteSettings()
   const [isScrollTopVisible, setIsScrollTopVisible] = useState(false)
   const scrollAnimationFrameRef = useRef<number | null>(null)
   const previousScrollBehaviorRef = useRef<string | null>(null)
   const isVietnamese = language === 'vi'
-  const zaloLabel = isVietnamese ? 'Liên hệ qua Zalo' : 'Contact via Zalo'
+  const contactLabel = zaloContactUrl
+    ? (isVietnamese ? 'Liên hệ qua Zalo' : 'Contact via Zalo')
+    : (isVietnamese ? 'Gọi phòng kinh doanh' : 'Call sales')
+  const contactNumber = zaloContactUrl ? zaloPhone : settings.phone
   const scrollTopLabel = isVietnamese ? 'Cuộn lên đầu trang' : 'Back to top'
 
   useEffect(() => {
@@ -90,14 +98,18 @@ export function FloatingActions() {
     <div className="site-floating-actions" role="group" aria-label={isVietnamese ? 'Tiện ích nhanh' : 'Quick actions'}>
       <a
         className="site-floating-actions__button site-floating-actions__button--zalo"
-        href={zaloContactUrl}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`${zaloLabel}: ${zaloPhone}`}
-        title={zaloLabel}
+        href={zaloContactUrl || phoneHref(settings.phone)}
+        target={zaloContactUrl ? '_blank' : undefined}
+        rel={zaloContactUrl ? 'noreferrer' : undefined}
+        aria-label={contactNumber ? `${contactLabel}: ${contactNumber}` : contactLabel}
+        title={contactLabel}
       >
-        <span className="site-floating-actions__zalo-mark" aria-hidden="true">Zalo</span>
-        <span className="site-floating-actions__phone" aria-hidden="true">{zaloPhone}</span>
+        {zaloContactUrl ? (
+          <span className="site-floating-actions__zalo-mark" aria-hidden="true">Zalo</span>
+        ) : (
+          <PhoneIcon size={22} weight="fill" aria-hidden="true" />
+        )}
+        {contactNumber ? <span className="site-floating-actions__phone" aria-hidden="true">{contactNumber}</span> : null}
       </a>
 
       {isScrollTopVisible ? (

@@ -21,6 +21,7 @@ import projectPlanningImage from '../../models/assets/images/du-an-quy-hoach-do-
 import projectTowerImage from '../../models/assets/images/du-an-thap-do-thi.jpg'
 import projectRiverImage from '../../models/assets/images/du-an-ven-song.jpg'
 import { KhungDauTrang } from '../components/common/KhungDauTrang'
+import { BrandPartners } from '../components/common/DoiTacThuongHieu'
 import { ProjectCard } from '../components/common/TheDuAn'
 import { useLanguage } from '../../controllers/state/NgonNguContext'
 
@@ -49,8 +50,6 @@ const reachMetricTargets = [2, 63, 100]
 const categories = [
   { icon: <SquaresFourIcon weight="thin" /> }, { icon: <BathtubIcon weight="thin" /> }, { icon: <DiamondIcon weight="thin" /> }, { icon: <PaintBrushIcon weight="thin" /> }, { icon: <ArmchairIcon weight="thin" /> }, { icon: <StorefrontIcon weight="thin" /> },
 ]
-
-const partners = ['TOTO', 'Dulux', 'INAX', 'VICOSTONE', 'HÄFELE', 'AN CƯỜNG', 'CAESAR']
 
 const milestones = [
   { year: '2009' }, { year: '2013' }, { year: '2017' }, { year: '2021' }, { year: '2024' },
@@ -116,19 +115,7 @@ export function TrangVeCmidPage() {
         </div>
       </section>
 
-      <section className="about-partners khung-noi-dung" aria-labelledby="about-partners-title">
-        <h2 id="about-partners-title">{about.partnersTitle}</h2>
-        <div className="about-partners__viewport">
-          <div className="about-partners__track">
-            <div className="about-partners__group">
-              {partners.map((partner) => <strong key={partner}>{partner}</strong>)}
-            </div>
-            <div className="about-partners__group" aria-hidden="true">
-              {partners.map((partner) => <strong key={`duplicate-${partner}`}>{partner}</strong>)}
-            </div>
-          </div>
-        </div>
-      </section>
+      <BrandPartners label={about.partnersTitle} showHeading />
 
       <section className="about-projects khung-noi-dung" aria-labelledby="about-projects-title">
         <h2 id="about-projects-title">{about.projectsTitle}</h2>

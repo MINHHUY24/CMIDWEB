@@ -384,6 +384,78 @@ html[data-theme='light'] .app-shell--site .site-floating-actions {
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, color 180ms ease;
 }
 
+.partner-brands__viewport {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.partner-brands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partner-brands[aria-hidden='true'] {
+  display: none;
+}
+
+.partner-brands li {
+  display: grid;
+}
+
+.partner-brands li > :is(a, span) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.partner-brands a:hover strong {
+  text-decoration: underline;
+}
+
+.partner-brands img {
+  width: 88px;
+  height: 32px;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .partner-brands__viewport:not(:has(:focus-visible)) .partner-brands__track {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: max-content;
+    min-width: 200%;
+    animation: partner-brands-scroll var(--partner-brands-duration, 28s) linear infinite;
+  }
+
+  .partner-brands__viewport:not(:has(:focus-visible)) .partner-brands {
+    display: flex;
+    justify-content: space-around;
+    gap: clamp(32px, 5vw, 94px);
+    padding-inline: clamp(16px, 2.5vw, 47px);
+    white-space: nowrap;
+  }
+
+  .partner-brands__viewport:hover .partner-brands__track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes partner-brands-scroll {
+  to { transform: translateX(-50%); }
+}
+
 .site-floating-actions__button:hover {
   transform: translateY(-2px);
 }

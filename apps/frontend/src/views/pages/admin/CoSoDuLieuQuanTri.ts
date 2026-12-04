@@ -8,6 +8,8 @@ import type {
   AdminNamedRecord,
   AdminOrder,
 } from "../../../models/admin-workspace";
+import { companyContact } from "../../../models/company-contact";
+import { defaultAdminBrands } from "../../../models/brand-partners";
 
 export type {
   AdminActivity,
@@ -51,28 +53,7 @@ const seedDatabase: AdminDatabase = {
     named("cat-9", "Nội thất phòng ăn", "noi-that-phong-an"),
     named("cat-10", "Nội thất văn phòng", "noi-that-van-phong"),
   ],
-  brands: [
-    {
-      ...named("brand-1", "TOTO", "toto"),
-      logo: "",
-      website: "https://vn.toto.com",
-    },
-    {
-      ...named("brand-2", "Dulux", "dulux"),
-      logo: "",
-      website: "https://www.dulux.vn",
-    },
-    {
-      ...named("brand-3", "INSEE", "insee"),
-      logo: "",
-      website: "https://insee.com.vn",
-    },
-    {
-      ...named("brand-4", "VICOSTONE", "vicostone"),
-      logo: "",
-      website: "https://vicostone.com",
-    },
-  ],
+  brands: defaultAdminBrands,
   materials: [
     {
       ...named("material-1", "Đá Marble", "da-marble"),
@@ -400,10 +381,10 @@ const seedDatabase: AdminDatabase = {
     ),
   ],
   settings: {
-    businessName: "CMID Stone & Interior",
-    email: "info@cmid.vn",
-    phone: "1800 6868",
-    address: "123 Lê Duẩn, Quận 1, TP. Hồ Chí Minh",
+    businessName: companyContact.businessName,
+    email: companyContact.email,
+    phone: companyContact.phone,
+    address: companyContact.address,
     weekdayHours: "08:00 - 17:30",
     weekendHours: "08:00 - 17:00",
     freeShippingThreshold: 5000000,

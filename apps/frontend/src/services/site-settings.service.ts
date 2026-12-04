@@ -3,6 +3,7 @@
  */
 /* HTTP client dùng chung, tự gắn quyền Admin cho endpoint nội bộ. */
 import { apiFetch } from "./api";
+import { companyContact } from "../models/company-contact";
 
 /* Thiết lập công khai có thể dùng an toàn ở Header, Footer và SEO. */
 export type PublicSiteSettings = {
@@ -29,10 +30,10 @@ export type SiteSettingsUpdate = Partial<Omit<AdminSiteSettings, "updatedAt">>;
 
 /* Fallback giúp giao diện vẫn có thông tin hợp lệ trước khi API phản hồi. */
 export const defaultSiteSettings: AdminSiteSettings = {
-  businessName: "CMID Stone & Interior",
-  email: "info@cmid.vn",
-  phone: "1800 6868",
-  address: "123 Lê Duẩn, Quận 1, TP. Hồ Chí Minh",
+  businessName: companyContact.businessName,
+  email: companyContact.email,
+  phone: companyContact.phone,
+  address: companyContact.address,
   weekdayHours: "08:00 - 17:30",
   weekendHours: "08:00 - 17:00",
   paymentQrTimeoutSeconds: 300,

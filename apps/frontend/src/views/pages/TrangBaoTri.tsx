@@ -9,7 +9,9 @@ import {
 } from "@phosphor-icons/react";
 import logoImage from "../../models/assets/images/logo.webp";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
+import { useSiteSettings } from "../../controllers/state/useThongTinWebsite";
 import { useColorThemeController as useColorTheme } from "../../controllers/ui/useColorThemeController";
+import { phoneHref } from "../../models/company-contact";
 import maintenanceImage from "../../models/assets/images/khong-gian-trung-bay-vat-lieu.jpg";
 
 /* Nội dung độc lập với siteContent vì vẫn cần render khi website bị bảo trì. */
@@ -40,6 +42,7 @@ const maintenanceCopy = {
 export function TrangBaoTriPage() {
   /* Áp dụng theme hiện tại và chọn đúng bản copy theo LanguageProvider. */
   const { language } = useLanguage();
+  const { settings } = useSiteSettings();
   useColorTheme();
   const copy = maintenanceCopy[language];
 
@@ -70,13 +73,13 @@ export function TrangBaoTriPage() {
           <div className="maintenance-page__contact">
             <strong>{copy.contact}</strong>
             <div>
-              <a href="tel:18006868">
+              <a href={phoneHref(settings.phone)}>
                 <PhoneIcon size={18} weight="fill" />
-                {copy.hotline}: 1800 6868
+                {copy.hotline}: {settings.phone}
               </a>
-              <a href="mailto:info@cmid.vn">
+              <a href={`mailto:${settings.email}`}>
                 <EnvelopeSimpleIcon size={18} weight="fill" />
-                {copy.email}: info@cmid.vn
+                {copy.email}: {settings.email}
               </a>
             </div>
           </div>

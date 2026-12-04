@@ -99,6 +99,12 @@
   display: inline-block;
   color: var(--cmid-palette-403a33);
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.contact-info-strip .department-phones {
+  font-size: calc(0.68rem + 2px);
+  line-height: 1.5;
 }
 
 .contact-main-grid {
@@ -618,6 +624,13 @@
     grid-template-columns: 1fr;
   }
 
+  /* iOS Safari automatically zooms focused form controls below 16px and can
+     keep that scale after the keyboard closes. Keep the mobile controls at
+     the native no-zoom threshold without disabling pinch-to-zoom. */
+  .contact-form-panel :is(input:not([type='checkbox']), select, textarea) {
+    font-size: 16px;
+  }
+
   .contact-form-panel__wide {
     grid-column: auto;
   }
@@ -648,5 +661,16 @@
   .contact-submit-toast {
     right: 16px;
     bottom: 16px;
+  }
+}
+
+@media (max-width: 430px) {
+  .contact-info-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact-info-strip article + article {
+    border-top: 1px solid var(--cmid-palette-e5dfd6);
+    border-left: 0;
   }
 }

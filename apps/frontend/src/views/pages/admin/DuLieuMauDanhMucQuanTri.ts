@@ -1,23 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdminEditableRecord } from "./ThanhPhanCoBanQuanTri";
 
 const storageKey = "cmid.local-catalog-samples.v1";
 const samplesEnabled = import.meta.env.DEV && import.meta.env.VITE_ADMIN_CATALOG_SAMPLES === "true";
-type CatalogCollection = "brands" | "materials" | "suppliers";
+type CatalogCollection = "materials" | "suppliers";
 type CatalogSamples = Record<CatalogCollection, AdminEditableRecord[]>;
-
-const brands = [
-  ["moc-an", "Mộc An", "Nội thất gỗ và phụ kiện hoàn thiện."],
-  ["van-da-minh", "Vân Đá Minh", "Bề mặt đá trang trí cho nội thất."],
-  ["gach-bac", "Gạch Bạc", "Gạch hoàn thiện cho sàn và tường."],
-  ["be-mat-hai-van", "Bề Mặt Hải Vân", "Bề mặt kỹ thuật cho bếp và phòng tắm."],
-  ["son-suoi", "Sơn Suối", "Sơn nước cho tường nội thất."],
-  ["viet-hinh", "Việt Hình", "Nội thất lắp ghép và tấm trang trí."],
-  ["kim-lam", "Kim Lam", "Phụ kiện kim loại cho tủ và cửa."],
-  ["su-thanh", "Sứ Thanh", "Thiết bị phòng tắm và phụ kiện."],
-  ["chieu-sang-tan", "Chiếu Sáng Tán", "Đèn trang trí và chiếu sáng điểm."],
-  ["vang-moc", "Vàng Mộc", "Veneer và bề mặt vân gỗ."],
-];
 
 const materials = [
   ["da-travertine", "Đá Travertine", "Ý", "Vân lớp, có lỗ rỗng tự nhiên; có thể trám và mài mờ."],
@@ -58,11 +45,6 @@ function sampleRecord(collection: CatalogCollection, slug: string, name: string,
 
 function createInitialSamples(): CatalogSamples {
   return {
-    brands: brands.map(([slug, name, description]) => ({
-      ...sampleRecord("brands", slug, name, description),
-      logo: "",
-      website: `https://${slug}.example`,
-    })),
     materials: materials.map(([slug, name, origin, properties]) => ({
       ...sampleRecord("materials", slug, name, "Vật liệu mẫu dùng để kiểm tra danh sách."),
       origin,
@@ -84,8 +66,8 @@ function readLocalSamples(): CatalogSamples {
     const saved = window.localStorage.getItem(storageKey);
     if (saved) {
       const parsed = JSON.parse(saved) as Partial<CatalogSamples>;
-      if ([parsed.brands, parsed.materials, parsed.suppliers].every(Array.isArray)) {
-        return parsed as CatalogSamples;
+      if (Array.isArray(parsed.materials) && Array.isArray(parsed.suppliers)) {
+        return { materials: parsed.materials, suppliers: parsed.suppliers };
       }
     }
   } catch {
@@ -95,14 +77,21 @@ function readLocalSamples(): CatalogSamples {
 }
 
 export function useLocalCatalogSamples() {
-  const [samples, setSamples] = useState<CatalogSamples | null>(() => {
-    if (!samplesEnabled) return null;
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return null;
-    return readLocalSamples();
-  });
+  const enabled = samplesEnabled && typeof window !== "undefined"
+    && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  const [samples, setSamples] = useState<CatalogSamples | null>(() => enabled ? readLocalSamples() : null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const reload = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) setSamples(readLocalSamples());
+    };
+    window.addEventListener("storage", reload);
+    return () => window.removeEventListener("storage", reload);
+  }, [enabled]);
 
   function updateSample(collection: CatalogCollection, id: string, replacement?: AdminEditableRecord) {
-    if (!samplesEnabled || !samples || !id.startsWith(`cmid-sample-${collection}-`)) return false;
+    if (!enabled || !id.startsWith(`cmid-sample-${collection}-`)) return false;
     const current = readLocalSamples();
     const next = {
       ...current,

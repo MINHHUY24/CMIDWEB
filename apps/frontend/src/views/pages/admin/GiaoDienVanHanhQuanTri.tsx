@@ -21,6 +21,7 @@ import {
 } from "react";
 import { KhungXuong } from "../../components/common/KhungXuong";
 import type { AppLanguage } from "../../../models/content/site-content";
+import { companyContact, companyDepartments } from "../../../models/company-contact";
 import {
   defaultSiteSettings,
   getAdminSiteSettings,
@@ -277,7 +278,7 @@ export function AdminOperationalView({
         title="Quản lý thương hiệu"
         description="Cập nhật tên, logo và liên kết của các thương hiệu đối tác."
         singularLabel="thương hiệu"
-        rows={editableRows(database.brands).concat(samples?.brands ?? [])}
+        rows={editableRows(database.brands)}
         columns={[
           {
             key: "logo",
@@ -325,11 +326,11 @@ export function AdminOperationalView({
         ]}
         onSave={(record) => {
           const updated = { ...record, updatedAt: new Date().toISOString() };
-          if (!updateSample("brands", record.id, updated)) upsertRecord("brands", updated, "Thương hiệu");
+          upsertRecord("brands", updated, "Thương hiệu");
           complete("Đã lưu thương hiệu.");
         }}
         onDelete={(id) => {
-          if (!updateSample("brands", id)) deleteRecord("brands", id, "Thương hiệu");
+          deleteRecord("brands", id, "Thương hiệu");
           complete("Đã xóa thương hiệu.");
         }}
       />
@@ -2014,7 +2015,7 @@ function AdminSettingsView({
   settings: AdminSettings;
   onToast: (message: string) => void;
 }) {
-  const { t } = useAdminCopy();
+  const { t, language } = useAdminCopy();
   const [form, setForm] = useState<AdminSettingsForm>(() =>
     toAdminSettingsForm({ ...defaultSiteSettings, ...settings }),
   );
@@ -2157,6 +2158,22 @@ function AdminSettingsView({
                     value={form.address}
                     onChange={(event) => update("address", event.target.value)}
                   />
+                </label>
+                <div className="admin-form-grid admin-form-grid--two">
+                  {companyDepartments.map(({ id, label, phones }) => (
+                    <label className="admin-field" key={id}>
+                      <span>{label[language]}{id === "sales" ? (language === "vi" ? " (số phụ)" : " (alternate)") : ""}</span>
+                      <input type="text" value={phones.join(" - ")} readOnly />
+                    </label>
+                  ))}
+                  <label className="admin-field">
+                    <span>{language === "vi" ? "Website chính thức" : "Official website"}</span>
+                    <input type="text" value={companyContact.website} readOnly />
+                  </label>
+                </div>
+                <label className="admin-field">
+                  <span>{language === "vi" ? "Giấy chứng nhận đăng ký doanh nghiệp" : "Enterprise registration certificate"}</span>
+                  <textarea value={companyContact.registration[language]} readOnly />
                 </label>
                 <div className="admin-form-grid admin-form-grid--two">
                   <label className="admin-field">

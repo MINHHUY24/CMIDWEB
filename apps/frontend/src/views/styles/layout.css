@@ -384,6 +384,40 @@
   line-height: 1.55;
 }
 
+.site-footer__brand p + p {
+  margin-top: 8px;
+}
+
+.site-footer__phones {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: calc(0.71rem + 2px);
+  line-height: 1.4;
+}
+
+.site-footer__contact svg {
+  flex-shrink: 0;
+}
+
+.department-phones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.department-phones__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.department-phones__links a {
+  white-space: nowrap;
+}
+
 .site-footer h2 {
   margin: 0 0 16px;
   color: var(--cmid-palette-bd8f48);

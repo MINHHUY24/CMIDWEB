@@ -311,11 +311,11 @@
 }
 
 .brand-strip {
-  display: flex;
+  display: grid;
   align-items: center;
-  height: 74px;
-  overflow: hidden;
+  min-height: 74px;
   margin-top: 15px;
+  padding: 12px;
   border: 1px solid var(--cmid-palette-ece7df);
   border-radius: 7px;
   color: var(--cmid-palette-6d6a64);
@@ -324,46 +324,6 @@
   font-size: clamp(0.95rem, 2vw, 1.55rem);
   font-weight: 700;
   letter-spacing: -0.04em;
-}
-
-.brand-strip__track {
-  display: flex;
-  align-items: center;
-  width: max-content;
-  height: 100%;
-  min-width: 100%;
-  animation: brand-strip-scroll 28s linear infinite;
-}
-
-.brand-strip__item {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  flex: 0 0 clamp(158px, 14vw, 230px);
-  padding: 0 8px;
-  line-height: 1;
-  text-align: center;
-}
-
-.brand-strip__item--toto {
-  color: var(--cmid-palette-2b2b2a);
-  letter-spacing: 0.12em;
-}
-
-.brand-strip__item--dulux {
-  color: var(--cmid-palette-37589f);
-}
-
-@keyframes brand-strip-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brand-strip__track {
-    animation: none;
-  }
 }
 
 .experience-3d {
@@ -891,11 +851,6 @@ html[data-theme='dark'] .app-shell--home .home-products__skeleton-body {
   border-color: var(--cmid-home-line);
   background: var(--cmid-palette-15110d);
   color: var(--cmid-palette-e7d9c8);
-}
-
-.app-shell--home .brand-strip__item--toto,
-.app-shell--home .brand-strip__item--dulux {
-  color: inherit;
 }
 
 .app-shell--home .experience-3d {

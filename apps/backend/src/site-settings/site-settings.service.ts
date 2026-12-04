@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { defaultBusinessContact } from './business-contact.defaults';
 import { UpdateSiteSettingsDto } from './dto/update-site-settings.dto';
 
 const SITE_SETTINGS_ID = 1;
@@ -13,7 +14,7 @@ export class SiteSettingsService {
     return this.prisma.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
       update: {},
-      create: { id: SITE_SETTINGS_ID },
+      create: { id: SITE_SETTINGS_ID, ...defaultBusinessContact },
       select: publicSettingsSelection,
     });
   }
@@ -23,7 +24,7 @@ export class SiteSettingsService {
     return this.prisma.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
       update: {},
-      create: { id: SITE_SETTINGS_ID },
+      create: { id: SITE_SETTINGS_ID, ...defaultBusinessContact },
       select: adminSettingsSelection,
     });
   }
@@ -32,7 +33,7 @@ export class SiteSettingsService {
     const settings = await this.prisma.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
       update: {},
-      create: { id: SITE_SETTINGS_ID },
+      create: { id: SITE_SETTINGS_ID, ...defaultBusinessContact },
       select: { maintenanceMode: true },
     });
 
@@ -45,7 +46,7 @@ export class SiteSettingsService {
     return this.prisma.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
       update: data,
-      create: { id: SITE_SETTINGS_ID, ...data },
+      create: { id: SITE_SETTINGS_ID, ...defaultBusinessContact, ...data },
       select: adminSettingsSelection,
     });
   }
@@ -54,7 +55,7 @@ export class SiteSettingsService {
     return this.prisma.siteSetting.upsert({
       where: { id: SITE_SETTINGS_ID },
       update: { maintenanceMode },
-      create: { id: SITE_SETTINGS_ID, maintenanceMode },
+      create: { id: SITE_SETTINGS_ID, ...defaultBusinessContact, maintenanceMode },
       select: { maintenanceMode: true },
     });
   }

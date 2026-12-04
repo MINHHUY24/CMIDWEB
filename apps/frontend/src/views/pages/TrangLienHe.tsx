@@ -17,7 +17,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import heroImage from "../../models/assets/images/hero-lien-he-cmid.png";
 import { CamKetDichVu } from "../components/common/CamKetDichVu";
+import { DepartmentPhoneLinks } from "../components/common/DepartmentPhoneLinks";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
+import { companyContact, companyWebsiteUrl } from "../../models/company-contact";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 import { useSiteSettings } from "../../controllers/state/useThongTinWebsite";
 import { createContactInquiry } from "../../services/inquiry.service";
@@ -186,10 +188,7 @@ export function TrangLienHePage() {
             <PhoneIcon size={31} weight="thin" aria-hidden="true" />
             <div>
               <h2>{contact.phone}</h2>
-              <a href={`tel:${settings.phone.replaceAll(/[^+\d]/g, "")}`}>
-                {settings.phone}
-              </a>
-              <p>{contact.phoneDescription}</p>
+              <DepartmentPhoneLinks language={language} primaryPhone={settings.phone} />
             </div>
           </article>
           <article>
@@ -198,13 +197,14 @@ export function TrangLienHePage() {
               <h2>{contact.email}</h2>
               <a href={`mailto:${settings.email}`}>{settings.email}</a>
               <p>{contact.emailDescription}</p>
+              <p><a href={companyWebsiteUrl}>{companyContact.website}</a></p>
             </div>
           </article>
           <article>
             <MapPinIcon size={31} weight="thin" aria-hidden="true" />
             <div>
-              <h2>{contact.mainShowroom}</h2>
-              <p>{primaryShowroom?.address ?? settings.address}</p>
+              <h2>{contact.headOffice}</h2>
+              <p>{settings.address}</p>
             </div>
           </article>
           <article>
@@ -226,14 +226,17 @@ export function TrangLienHePage() {
             <p className="contact-form-panel__intro">
               {contact.formDescription}
             </p>
-            <form onSubmit={handleSubmit}>
+            <form autoComplete="on" onSubmit={handleSubmit}>
               <label>
                 <span className="form-label-text">
                   {contact.name} <b>*</b>
                 </span>
                 <input
+                  id="contact-name"
                   name="name"
                   autoComplete="name"
+                  autoCapitalize="words"
+                  enterKeyHint="next"
                   placeholder={contact.namePlaceholder}
                   required
                 />
@@ -243,9 +246,12 @@ export function TrangLienHePage() {
                   {contact.phoneLabel} <b>*</b>
                 </span>
                 <input
+                  id="contact-phone"
                   name="phone"
                   type="tel"
                   autoComplete="tel"
+                  inputMode="tel"
+                  enterKeyHint="next"
                   placeholder={contact.phonePlaceholder}
                   required
                 />
@@ -255,9 +261,15 @@ export function TrangLienHePage() {
                   {contact.emailLabel} <b>*</b>
                 </span>
                 <input
+                  id="contact-email"
                   name="email"
                   type="email"
                   autoComplete="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="next"
+                  spellCheck={false}
                   placeholder="name@example.com"
                   required
                 />

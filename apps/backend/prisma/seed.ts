@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { withVerifiedPostgresTls } from '../src/config/postgres-ssl';
+import { defaultBusinessContact } from '../src/site-settings/business-contact.defaults';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -636,7 +637,7 @@ async function main() {
   await prisma.siteSetting.upsert({
     where: { id: 1 },
     update: {},
-    create: { id: 1 },
+    create: { id: 1, ...defaultBusinessContact },
   });
 
   for (const showroom of [

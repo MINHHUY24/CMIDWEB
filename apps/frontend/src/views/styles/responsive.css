@@ -298,10 +298,6 @@
     font-size: calc(1.05rem + 2px);
   }
 
-  .brand-strip__item {
-    flex-basis: 156px;
-  }
-
   .experience-3d {
     min-height: 318px;
     background-position: 64% center;
