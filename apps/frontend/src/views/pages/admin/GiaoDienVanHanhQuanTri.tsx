@@ -84,6 +84,7 @@ import {
   type AdminSettings,
 } from "./CoSoDuLieuQuanTri";
 import type { AdminView } from "./DieuHuongQuanTri";
+import { useLocalCatalogSamples } from "./DuLieuMauDanhMucQuanTri";
 import { hasPermission } from "./PhanQuyenQuanTri";
 import { useAdminCopy } from "./NguCanhNgonNguQuanTri";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
@@ -214,6 +215,7 @@ export function AdminOperationalView({
   database,
   onToast,
 }: OperationalViewProps) {
+  const { samples, updateSample } = useLocalCatalogSamples();
   const complete = (message: string) => onToast(message);
 
   if (view === "categories") {
@@ -275,7 +277,7 @@ export function AdminOperationalView({
         title="Quản lý thương hiệu"
         description="Cập nhật tên, logo và liên kết của các thương hiệu đối tác."
         singularLabel="thương hiệu"
-        rows={editableRows(database.brands)}
+        rows={editableRows(database.brands).concat(samples?.brands ?? [])}
         columns={[
           {
             key: "logo",
@@ -322,15 +324,12 @@ export function AdminOperationalView({
           },
         ]}
         onSave={(record) => {
-          upsertRecord(
-            "brands",
-            { ...record, updatedAt: new Date().toISOString() },
-            "Thương hiệu",
-          );
+          const updated = { ...record, updatedAt: new Date().toISOString() };
+          if (!updateSample("brands", record.id, updated)) upsertRecord("brands", updated, "Thương hiệu");
           complete("Đã lưu thương hiệu.");
         }}
         onDelete={(id) => {
-          deleteRecord("brands", id, "Thương hiệu");
+          if (!updateSample("brands", id)) deleteRecord("brands", id, "Thương hiệu");
           complete("Đã xóa thương hiệu.");
         }}
       />
@@ -343,7 +342,7 @@ export function AdminOperationalView({
         title="Thư viện vật liệu"
         description="Quản lý xuất xứ, đặc tính và hình ảnh đại diện cho từng dòng vật liệu."
         singularLabel="vật liệu"
-        rows={editableRows(database.materials)}
+        rows={editableRows(database.materials).concat(samples?.materials ?? [])}
         columns={[
           {
             key: "image",
@@ -387,15 +386,12 @@ export function AdminOperationalView({
           },
         ]}
         onSave={(record) => {
-          upsertRecord(
-            "materials",
-            { ...record, updatedAt: new Date().toISOString() },
-            "Vật liệu",
-          );
+          const updated = { ...record, updatedAt: new Date().toISOString() };
+          if (!updateSample("materials", record.id, updated)) upsertRecord("materials", updated, "Vật liệu");
           complete("Đã lưu vật liệu.");
         }}
         onDelete={(id) => {
-          deleteRecord("materials", id, "Vật liệu");
+          if (!updateSample("materials", id)) deleteRecord("materials", id, "Vật liệu");
           complete("Đã xóa vật liệu.");
         }}
       />
@@ -408,7 +404,7 @@ export function AdminOperationalView({
         title="Quản lý nhà cung cấp"
         description="Lưu đầu mối liên hệ và nguồn cung phục vụ hoạt động mua hàng."
         singularLabel="nhà cung cấp"
-        rows={editableRows(database.suppliers)}
+        rows={editableRows(database.suppliers).concat(samples?.suppliers ?? [])}
         columns={[
           {
             key: "name",
@@ -440,15 +436,12 @@ export function AdminOperationalView({
           },
         ]}
         onSave={(record) => {
-          upsertRecord(
-            "suppliers",
-            { ...record, updatedAt: new Date().toISOString() },
-            "Nhà cung cấp",
-          );
+          const updated = { ...record, updatedAt: new Date().toISOString() };
+          if (!updateSample("suppliers", record.id, updated)) upsertRecord("suppliers", updated, "Nhà cung cấp");
           complete("Đã lưu nhà cung cấp.");
         }}
         onDelete={(id) => {
-          deleteRecord("suppliers", id, "Nhà cung cấp");
+          if (!updateSample("suppliers", id)) deleteRecord("suppliers", id, "Nhà cung cấp");
           complete("Đã xóa nhà cung cấp.");
         }}
       />

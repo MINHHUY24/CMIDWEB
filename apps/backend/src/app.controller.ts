@@ -19,4 +19,8 @@ export class AppController {
     await this.prisma.$queryRaw`SELECT 1`;
     return { status: 'ok' };
   }
+  @Get('health')
+  healthCheck() {
+    return { status: 'ok' };
+  }
 }
