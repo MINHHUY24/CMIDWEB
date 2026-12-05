@@ -1028,7 +1028,7 @@ html[data-theme='dark'] .product-detail-stock--out-of-stock {
 .product-detail-tabs__description > div:first-child {
   align-self: center;
   padding: 32px 38px 32px 34px;
-  color: var(--cmid-palette-655f58);
+  color: var(--site-muted, var(--cmid-palette-655f58));
   font-size: calc(0.82rem + 5px);
   line-height: 1.7;
 }
