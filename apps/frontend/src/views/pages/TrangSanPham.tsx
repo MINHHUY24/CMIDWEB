@@ -8,7 +8,8 @@ import {
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import productHeroImage from "../../models/assets/images/hero-san-pham-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
+import { BannerImage } from "../components/common/BannerImage";
 import { StatusPanel } from "../components/common/KhunTranThai";
 import {
   ProductCatalogFilters,
@@ -389,9 +390,9 @@ export function TrangSanPhamPage() {
     <main className="trang-san-pham">
       <section
         className="catalog-hero"
-        style={{ backgroundImage: `url(${productHeroImage})` }}
         aria-labelledby="catalog-page-title"
       >
+        <BannerImage name={routeBanners["/products"]} />
         <div className="catalog-hero__overlay" />
         <div className="catalog-hero__content">
           <div className="catalog-hero__glass">

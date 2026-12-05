@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import type { Http2ServerRequest } from 'node:http2'
+import { bannerPreloadPlugin } from './server/banner-preload.ts'
 import { trellisPlugin } from './server/trellis-plugin.ts'
 
 export default defineConfig(() => {
@@ -12,7 +13,7 @@ export default defineConfig(() => {
   const apiPort = Number(process.env.CMID_LOCAL_API_PORT ?? 3000)
   if (h2 && (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535)) throw new Error('Invalid CMID_LOCAL_API_PORT.')
   return {
-    plugins: [react(), trellisPlugin()],
+    plugins: [react(), bannerPreloadPlugin(), trellisPlugin()],
     define: h2 ? { 'import.meta.env.VITE_API_URL': JSON.stringify('/api') } : undefined,
     server: {
       ...(h2 ? { host: 'localhost', https: { cert: readFileSync(cert!), key: readFileSync(key!) } } : {}),

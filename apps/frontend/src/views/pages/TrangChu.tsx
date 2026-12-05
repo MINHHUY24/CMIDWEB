@@ -22,9 +22,8 @@ import {
 } from "@phosphor-icons/react";
 import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
-import aboutImage from "../../models/assets/images/khong-gian-trung-bay-vat-lieu.jpg";
-import heroImage from "../../models/assets/images/noi-that-phong-khach-cao-cap.jpg";
-import modelImage from "../../models/assets/images/mo-hinh-khong-gian-3d.jpg";
+import { getBannerImage, routeBanners } from "../../models/assets/banner-images";
+import { BannerImage } from "../components/common/BannerImage";
 import { CategoryShortcut } from "../components/common/DanhMucNhanh";
 import { BrandPartners } from "../components/common/DoiTacThuongHieu";
 import {
@@ -174,10 +173,8 @@ export function TrangChuPage() {
 
   return (
     <main className="trang-chu">
-      <section
-        className="trang-chu__hero"
-        style={{ backgroundImage: `url(${heroImage})` }}
-      >
+      <section className="trang-chu__hero">
+        <BannerImage name={routeBanners["/"]} />
         <div className="trang-chu__hero-content">
           <h1>
             {home.heroTitle}
@@ -333,7 +330,12 @@ export function TrangChuPage() {
         </section>
 
         <section className="about-cmid section-space" aria-labelledby="ve-cmid">
-          <img src={aboutImage} alt="CMID materials and interiors showroom" />
+          <img
+            {...getBannerImage("khong-gian-trung-bay-vat-lieu")}
+            alt="CMID materials and interiors showroom"
+            loading="lazy"
+            decoding="async"
+          />
           <div className="about-cmid__content">
             <SectionHeading
               alignment="left"
@@ -368,10 +370,8 @@ export function TrangChuPage() {
 
         <BrandPartners label={home.brandsLabel} />
 
-        <section
-          className="experience-3d"
-          style={{ backgroundImage: `url(${modelImage})` }}
-        >
+        <section className="experience-3d">
+          <BannerImage name="mo-hinh-khong-gian-3d" lazy />
           <div className="experience-3d__content">
             <p>{home.experienceEyebrow}</p>
             <h2>{home.experienceTitle}</h2>

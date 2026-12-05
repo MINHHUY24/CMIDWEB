@@ -8,7 +8,7 @@ import {
   MedalIcon,
   ShoppingCartIcon,
 } from "@phosphor-icons/react";
-import heroImage from "../../models/assets/images/hero-dich-vu-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
 import storyImage from "../../models/assets/images/noi-that-phong-khach-cao-cap.jpg";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
@@ -34,7 +34,7 @@ export function TrangDichVuPage() {
         tone="toi"
         title={services.title}
         description={services.description}
-        image={heroImage}
+        image={routeBanners["/dich-vu"]}
         imageAlt="Khu vực trưng bày vật liệu của CMID"
         actionLabel={services.action}
         actionHref="/lien-he"

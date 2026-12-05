@@ -236,7 +236,7 @@ export function TrangChiTietDuAnPage() {
               {localizedProject.description}
             </p>
           </div>
-          <img src={localizedProject.image} alt={localizedProject.title} />
+          <img src={localizedProject.image} alt={localizedProject.title} fetchPriority="high" decoding="async" />
         </header>
 
         <section

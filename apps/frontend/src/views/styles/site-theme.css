@@ -4205,10 +4205,29 @@ html[data-theme='light'] .app-shell--site:not(.app-shell--home) .cart-table .car
 /* Authenticated customer surfaces follow the same quiet showroom composition
    in both color modes.  These rules intentionally come after the generic
    public-page surface mapping above. */
+:root {
+  --auth-showroom-image: url('/images/hero/v1/auth-showroom-cmid-1672.webp');
+  --auth-showroom-layers:
+    var(--auth-showroom-image) center / cover no-repeat,
+    url('data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAADQAwCdASoYAA4APwFsrU8rJiQiMAgBYCAJZQCdMoACLwU4IujVYzgA+ggksO6LHkGz1TaPrUKVWHQR2JlgBZzCbL5HlguhXmFaGMN0jclWMr7wMoEyPAiR5zcSAAAA') center / cover no-repeat;
+}
+
+@media (max-width: 1280px) {
+  :root {
+    --auth-showroom-image: url('/images/hero/v1/auth-showroom-cmid-1280.webp');
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --auth-showroom-image: url('/images/hero/v1/auth-showroom-cmid-960.webp');
+  }
+}
+
 .app-shell--site:not(.app-shell--home) :is(.auth-page, .account-page) {
   background:
     linear-gradient(90deg, rgb(247 242 235 / 32%), rgb(247 242 235 / 8%)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 .app-shell--site:not(.app-shell--home) :is(.auth-page, .account-page)::before {
@@ -4255,7 +4274,7 @@ html[data-theme='light'] .app-shell--site:not(.app-shell--home) .cart-table .car
 html[data-theme='dark'] .app-shell--site:not(.app-shell--home) :is(.auth-page, .account-page) {
   background:
     linear-gradient(90deg, rgb(12 9 6 / 79%), rgb(12 9 6 / 61%)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 html[data-theme='dark'] .app-shell--site:not(.app-shell--home) :is(.auth-page, .account-page)::before {
@@ -4300,25 +4319,25 @@ html[data-theme='dark'] .app-shell--site:not(.app-shell--home) .account-page .ac
 html[data-theme='light'] .app-shell--site:not(.app-shell--home) .auth-page {
   background:
     linear-gradient(90deg, rgb(247 242 235 / 34%), rgb(247 242 235 / 8%)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 html[data-theme='light'] .app-shell--site:not(.app-shell--home) .auth-page::before {
   background:
     linear-gradient(90deg, rgb(247 242 234 / 80%) 0%, rgb(247 242 234 / 59%) 46%, rgb(247 242 234 / 20%) 100%),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 html[data-theme='dark'] .app-shell--site:not(.app-shell--home) .auth-page {
   background:
     linear-gradient(90deg, rgb(12 9 6 / 79%), rgb(12 9 6 / 61%)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 html[data-theme='dark'] .app-shell--site:not(.app-shell--home) .auth-page::before {
   background:
     linear-gradient(180deg, rgb(13 9 6 / 45%), rgb(13 9 6 / 78%)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 /* Account tabs sit directly on the showroom scene.  Keeping their common

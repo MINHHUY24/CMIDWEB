@@ -219,6 +219,7 @@ export function ThuVienAnhSanPham({
                   alt={selectedImage.altText}
                   draggable={false}
                   decoding="async"
+                  fetchPriority="high"
                   onDragStart={(event) => event.preventDefault()}
                   onError={() => setFailedImageUrl(selectedImage.imageUrl)}
                 />

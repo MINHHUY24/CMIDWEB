@@ -150,7 +150,7 @@ export function DonHangTomTat({ items, actionLabel, actionTo, formId, onAction, 
         <div className="order-summary__items">
           {summaryItems.map((item) => (
             <article key={item.productId} className="order-summary__item">
-              {item.image ? <img src={item.image} alt="" /> : <span aria-hidden="true" />}
+              {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" />}
               <div>
                 <h3>{item.name}</h3>
                 <p>{item.quantity} {item.unit ?? content.common.product}</p>

@@ -9,7 +9,8 @@ import {
 } from "@phosphor-icons/react";
 import { type CSSProperties, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import interiorImage from "../../models/assets/images/hero-tin-tuc-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
+import { BannerImage } from "../components/common/BannerImage";
 import {
   KhungXuong,
   TrangDangTaiKhungXuong,
@@ -111,10 +112,8 @@ export function TrangTinTucSuKienPage() {
 
   return (
     <main className="trang-tin-tuc">
-      <section
-        className="tin-tuc__hero"
-        style={{ backgroundImage: `url(${interiorImage})` }}
-      >
+      <section className="tin-tuc__hero">
+        <BannerImage name={routeBanners["/tin-tuc-su-kien"]} />
         <div className="tin-tuc__hero-overlay" />
         <div className="tin-tuc__hero-content">
           <div className="tin-tuc__hero-editorial">
@@ -188,7 +187,7 @@ export function TrangTinTucSuKienPage() {
               className="tin-tuc__featured-media"
               to={`/tin-tuc-su-kien/${showFeatured.slug}`}
             >
-              <img src={showFeatured.image} alt={showFeatured.title} />
+              <img src={showFeatured.image} alt={showFeatured.title} loading="lazy" decoding="async" />
               <span>{featuredLabel}</span>
             </Link>
             <div className="tin-tuc__featured-copy">

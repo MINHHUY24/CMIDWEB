@@ -10,7 +10,7 @@
   color: var(--site-text, var(--cmid-palette-332f2a));
   background:
     linear-gradient(90deg, var(--cmid-palette-rgb-247-242-235-alpha-32p), var(--cmid-palette-rgb-247-242-235-alpha-8p)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 .auth-page::before,
@@ -1786,7 +1786,7 @@ html[data-theme='dark'] .auth-page,
 html[data-theme='dark'] .account-page {
   background:
     linear-gradient(90deg, var(--cmid-palette-rgb-12-9-6-alpha-79p), var(--cmid-palette-rgb-12-9-6-alpha-61p)),
-    url('../../models/assets/images/auth-showroom-cmid.png') center / cover no-repeat;
+    var(--auth-showroom-layers);
 }
 
 html[data-theme='dark'] :is(.auth-page, .account-page)::before {

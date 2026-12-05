@@ -4,7 +4,7 @@
 /* Icon, điều hướng, asset, component View và Controller dùng để dựng trang dự án. */
 import { ArrowRightIcon, MapPinIcon } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
-import heroImage from "../../models/assets/images/hero-du-an-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
 import {
   KhungXuong,
@@ -68,7 +68,7 @@ export function TrangDuAnPage() {
         tone="toi"
         title={projectPage.title}
         description={projectPage.description}
-        image={heroImage}
+        image={routeBanners["/du-an"]}
         imageAlt="Không gian nội thất dự án cao cấp"
         showDivider={false}
         actionLabel={projectPage.action}
@@ -116,7 +116,7 @@ export function TrangDuAnPage() {
           className="du-an__noi-bat khung-noi-dung"
           aria-label={projectPage.featureEyebrow}
         >
-          <img src={featuredProject.image} alt={featuredProject.title} />
+          <img src={featuredProject.image} alt={featuredProject.title} loading="lazy" decoding="async" />
           <div>
             <p className="nhan-noi-dung">{projectPage.featureEyebrow}</p>
             <h2>{featuredProject.title}</h2>

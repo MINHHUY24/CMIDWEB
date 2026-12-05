@@ -14,8 +14,8 @@ import {
   SquaresFourIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import showroomImage from '../../models/assets/images/khong-gian-trung-bay-vat-lieu.jpg'
-import heroImage from '../../models/assets/images/hero-ve-cmid.png'
+import { routeBanners } from '../../models/assets/banner-images'
+import { BannerImage } from '../components/common/BannerImage'
 import projectCityImage from '../../models/assets/images/du-an-khu-do-thi-xanh.jpg'
 import projectPlanningImage from '../../models/assets/images/du-an-quy-hoach-do-thi.jpg'
 import projectTowerImage from '../../models/assets/images/du-an-thap-do-thi.jpg'
@@ -74,7 +74,7 @@ export function TrangVeCmidPage() {
           </>
         }
         description={about.description}
-        image={heroImage}
+        image={routeBanners['/ve-cmid']}
         imageAlt={about.title}
         showDivider={false}
         actionLabel={about.action}
@@ -150,7 +150,8 @@ export function TrangVeCmidPage() {
         </article>
       </section>
 
-      <section id="lien-he-cmid" className="about-cta" style={{ backgroundImage: `url(${showroomImage})` }}>
+      <section id="lien-he-cmid" className="about-cta">
+        <BannerImage name="khong-gian-trung-bay-vat-lieu" lazy />
         <div className="khung-noi-dung">
           <div>
             <h2>{about.ctaTitle}</h2>

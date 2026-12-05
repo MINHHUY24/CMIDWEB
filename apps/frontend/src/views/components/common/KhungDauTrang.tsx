@@ -3,11 +3,13 @@
  */
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import type { BannerName } from "../../../models/assets/banner-images";
+import { BannerImage } from "./BannerImage";
 
 interface KhungDauTrangProps {
   title: ReactNode;
   description: string;
-  image: string;
+  image: BannerName;
   imageAlt: string;
   actionLabel?: string;
   actionHref?: string;
@@ -38,9 +40,7 @@ export function KhungDauTrang({
           </a>
         ) : null}
       </div>
-      <div className="khung-dau-trang__anh">
-        <img src={image} alt={imageAlt} width="1672" height="941" />
-      </div>
+      <BannerImage className="khung-dau-trang__anh" name={image} alt={imageAlt} />
     </section>
   );
 }

@@ -12,17 +12,7 @@ import { SiteHeader } from '../components/layout/DauTrang'
 import { SiteSeo } from '../components/common/SiteSeo'
 import { TrangDangTaiRoute } from '../components/common/TrangDangTaiRoute'
 import { CartProvider } from '../../controllers/state/CartProvider'
-
-const heroPagePaths = new Set([
-  '/products',
-  '/giai-phap',
-  '/du-an',
-  '/dich-vu',
-  '/ve-cmid',
-  '/lien-he',
-  '/tin-tuc-su-kien',
-  '/he-thong-showroom',
-])
+import { routeBanners } from '../../models/assets/banner-images'
 
 export function AppLayout() {
   const { pathname } = useLocation()
@@ -30,7 +20,10 @@ export function AppLayout() {
   const isAccountPage = pathname === '/tai-khoan'
   const isCartPage = pathname === '/gio-hang'
   const isProductDetailPage = /^\/products\/[^/]+$/.test(pathname)
-  const isHeroPage = heroPagePaths.has(pathname) || isProductDetailPage
+  const hasStaticHero = !isHomePage && Object.hasOwn(routeBanners, pathname)
+  const isHeroPage = hasStaticHero || isProductDetailPage
+  // Showroom is a short, single-banner page with the footer near the hero.
+  const reserveViewport = hasStaticHero && pathname !== '/he-thong-showroom'
   const shellClassName = [
     'app-shell',
     'app-shell--site',
@@ -50,7 +43,7 @@ export function AppLayout() {
         <PullToRefresh />
         <SiteHeader />
         <div className="site-main">
-          <Suspense fallback={<TrangDangTaiRoute />}>
+          <Suspense fallback={<TrangDangTaiRoute reserveViewport={reserveViewport} />}>
             <Outlet />
           </Suspense>
         </div>

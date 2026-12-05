@@ -9,8 +9,7 @@ import {
   ClipboardTextIcon,
   StorefrontIcon,
 } from "@phosphor-icons/react";
-import materialImage from "../../models/assets/images/khong-gian-trung-bay-vat-lieu.jpg";
-import heroImage from "../../models/assets/images/hero-giai-phap-cmid.png";
+import { getBannerImage, routeBanners } from "../../models/assets/banner-images";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 
@@ -42,7 +41,7 @@ export function TrangGiaiPhapPage() {
       <KhungDauTrang
         title={solutions.title}
         description={solutions.description}
-        image={heroImage}
+        image={routeBanners["/giai-phap"]}
         imageAlt="Không gian phòng khách sử dụng vật liệu cao cấp"
         actionLabel={solutions.action}
         actionHref="#nhom-giai-phap"
@@ -62,7 +61,12 @@ export function TrangGiaiPhapPage() {
       </section>
 
       <section className="giai-phap__gioi-thieu khung-noi-dung">
-        <img src={materialImage} alt="CMID selected materials" />
+        <img
+          {...getBannerImage("khong-gian-trung-bay-vat-lieu")}
+          alt="CMID selected materials"
+          loading="lazy"
+          decoding="async"
+        />
         <div>
           <p className="nhan-noi-dung">{solutions.eyebrow}</p>
           <h2>{solutions.featureTitle}</h2>

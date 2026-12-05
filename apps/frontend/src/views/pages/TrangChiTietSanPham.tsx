@@ -851,7 +851,7 @@ export function TrangChiTietSanPham() {
                 </div>
                 <div className="product-detail-tabs__visual">
                   {primaryImage ? (
-                    <img src={primaryImage.imageUrl} alt="" />
+                    <img src={primaryImage.imageUrl} alt="" loading="lazy" decoding="async" />
                   ) : (
                     <CubeIcon size={70} weight="thin" aria-hidden="true" />
                   )}

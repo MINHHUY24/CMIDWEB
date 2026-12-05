@@ -188,6 +188,8 @@ export function TrangChiTietTinTucPage() {
             className="news-article__image"
             src={article.image}
             alt={article.title}
+            fetchPriority="high"
+            decoding="async"
           />
 
           <div className="news-article__body">

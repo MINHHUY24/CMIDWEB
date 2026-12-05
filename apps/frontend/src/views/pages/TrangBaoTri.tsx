@@ -12,7 +12,7 @@ import { useLanguage } from "../../controllers/state/NgonNguContext";
 import { useSiteSettings } from "../../controllers/state/useThongTinWebsite";
 import { useColorThemeController as useColorTheme } from "../../controllers/ui/useColorThemeController";
 import { phoneHref } from "../../models/company-contact";
-import maintenanceImage from "../../models/assets/images/khong-gian-trung-bay-vat-lieu.jpg";
+import { BannerImage } from "../components/common/BannerImage";
 
 /* Nội dung độc lập với siteContent vì vẫn cần render khi website bị bảo trì. */
 const maintenanceCopy = {
@@ -49,7 +49,7 @@ export function TrangBaoTriPage() {
   /* JSX chia thành lớp ảnh nền, overlay tối và phần nội dung/liên hệ dễ đọc. */
   return (
     <main className="maintenance-page" lang={language}>
-      <img className="maintenance-page__image" src={maintenanceImage} alt="" />
+      <BannerImage name="khong-gian-trung-bay-vat-lieu" />
       <div className="maintenance-page__scrim" />
 
       <div className="maintenance-page__content">

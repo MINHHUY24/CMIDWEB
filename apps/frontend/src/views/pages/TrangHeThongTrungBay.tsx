@@ -2,7 +2,7 @@
  * Vai trò: Hiển thị hệ thống showroom/không gian trưng bày.
  */
 /* Ảnh hero, component khung đầu trang và content theo ngôn ngữ. */
-import showroomImage from "../../models/assets/images/hero-showroom-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
 import { useLanguage } from "../../controllers/state/NgonNguContext";
 
@@ -16,7 +16,7 @@ export function TrangHeThongShowroomPage() {
       <KhungDauTrang
         title={content.showroom.title}
         description={content.showroom.description}
-        image={showroomImage}
+        image={routeBanners["/he-thong-showroom"]}
         imageAlt={content.showroom.title}
         actionLabel={content.showroom.browseProducts}
         actionHref="/products"

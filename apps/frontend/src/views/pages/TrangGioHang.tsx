@@ -77,7 +77,7 @@ export function TrangGioHangPage() {
                     <article key={item.product.id} className="cart-line-item">
                       <div className="cart-line-item__product">
                         {image ? (
-                          <img src={image.imageUrl} alt="" />
+                          <img src={image.imageUrl} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span aria-hidden="true" />
                         )}

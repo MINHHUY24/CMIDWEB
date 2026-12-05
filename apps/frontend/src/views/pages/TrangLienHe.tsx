@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import heroImage from "../../models/assets/images/hero-lien-he-cmid.png";
+import { routeBanners } from "../../models/assets/banner-images";
 import { CamKetDichVu } from "../components/common/CamKetDichVu";
 import { DepartmentPhoneLinks } from "../components/common/DepartmentPhoneLinks";
 import { KhungDauTrang } from "../components/common/KhungDauTrang";
@@ -174,7 +174,7 @@ export function TrangLienHePage() {
         tone="toi"
         title={contact.title}
         description={contact.heroDescription}
-        image={heroImage}
+        image={routeBanners["/lien-he"]}
         imageAlt="Không gian tư vấn nội thất tại CMID"
         showDivider={false}
       />
