@@ -89,11 +89,13 @@ import { useLocalCatalogSamples } from "./DuLieuMauDanhMucQuanTri";
 import { hasPermission } from "./PhanQuyenQuanTri";
 import { useAdminCopy } from "./NguCanhNgonNguQuanTri";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
+import { AdminReturnReceipt } from './NhanHangTraQuanTri';
 
 interface OperationalViewProps {
   view: AdminView;
   database: AdminDatabase;
   onToast: (message: string) => void;
+  onOrdersChanged?: () => Promise<void>;
 }
 
 function editableRows(records: Array<{ id: string }>) {
@@ -215,6 +217,7 @@ export function AdminOperationalView({
   view,
   database,
   onToast,
+  onOrdersChanged,
 }: OperationalViewProps) {
   const { samples, updateSample } = useLocalCatalogSamples();
   const complete = (message: string) => onToast(message);
@@ -451,6 +454,8 @@ export function AdminOperationalView({
 
   if (view === "returns") {
     return (
+      <>
+      <AdminReturnReceipt orders={database.orders} onOrdersChanged={onOrdersChanged} />
       <AdminCollectionManager
         title="Trả hàng và hoàn tiền"
         description="Theo dõi yêu cầu được tạo từ chi tiết đơn hàng. Trạng thái được cập nhật trong đơn để bảo đảm đồng bộ thanh toán."
@@ -506,6 +511,7 @@ export function AdminOperationalView({
         onDelete={() => undefined}
         readOnly
       />
+      </>
     );
   }
 

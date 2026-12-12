@@ -22,6 +22,7 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
   let adminToken: string;
   let otherToken: string;
   let productId: number;
+  const storeId = `casso-store-${randomUUID()}`;
   const orderIds: string[] = [];
   const userIds: number[] = [];
   const eventIds: string[] = [];
@@ -88,6 +89,7 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
     otherToken = await token('CUSTOMER');
     adminToken = await token('SUPER_ADMIN');
     const sku = `casso-${randomUUID()}`;
+    await prisma.showroom.create({ data: { id: storeId, name: 'Casso test', address: 'Test' } });
     const product = await prisma.product.create({
       data: {
         sku,
@@ -95,6 +97,7 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
         name: 'Casso E2E',
         price: 10_000,
         stock: 100,
+        stockByStore: [{ storeId, quantity: 100 }],
         status: 'ACTIVE',
       },
     });
@@ -116,6 +119,7 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
         await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
         if (productId)
           await prisma.product.delete({ where: { id: productId } });
+        await prisma.showroom.deleteMany({ where: { id: storeId } });
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
     } finally {
@@ -230,12 +234,12 @@ suite('Casso Webhook V2 over HTTP and PostgreSQL', () => {
         (await prisma.product.findUniqueOrThrow({ where: { id: productId } }))
           .stock,
       ),
-    ).toBe(100);
+    ).toBe(99);
     expect(
       await prisma.warehouseReservation.findUnique({
         where: { orderId: order.id },
       }),
-    ).toMatchObject({ status: 'RESERVED' });
+    ).toMatchObject({ status: 'CONSUMED' });
   });
 
   it('rejects an unsigned or forged webhook and leaves no receipt', async () => {

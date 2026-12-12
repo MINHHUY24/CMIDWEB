@@ -54,6 +54,7 @@ export type OrderMinAggregateOutputType = {
   paymentExpiresAt: Date | null
   legacyPaymentReviewRequired: boolean | null
   quotationId: string | null
+  legacyIdempotencyKey: string | null
   customerName: string | null
   customerEmail: string | null
   customerPhone: string | null
@@ -81,6 +82,7 @@ export type OrderMaxAggregateOutputType = {
   paymentExpiresAt: Date | null
   legacyPaymentReviewRequired: boolean | null
   quotationId: string | null
+  legacyIdempotencyKey: string | null
   customerName: string | null
   customerEmail: string | null
   customerPhone: string | null
@@ -108,6 +110,7 @@ export type OrderCountAggregateOutputType = {
   paymentExpiresAt: number
   legacyPaymentReviewRequired: number
   quotationId: number
+  legacyIdempotencyKey: number
   customerName: number
   customerEmail: number
   customerPhone: number
@@ -157,6 +160,7 @@ export type OrderMinAggregateInputType = {
   paymentExpiresAt?: true
   legacyPaymentReviewRequired?: true
   quotationId?: true
+  legacyIdempotencyKey?: true
   customerName?: true
   customerEmail?: true
   customerPhone?: true
@@ -184,6 +188,7 @@ export type OrderMaxAggregateInputType = {
   paymentExpiresAt?: true
   legacyPaymentReviewRequired?: true
   quotationId?: true
+  legacyIdempotencyKey?: true
   customerName?: true
   customerEmail?: true
   customerPhone?: true
@@ -211,6 +216,7 @@ export type OrderCountAggregateInputType = {
   paymentExpiresAt?: true
   legacyPaymentReviewRequired?: true
   quotationId?: true
+  legacyIdempotencyKey?: true
   customerName?: true
   customerEmail?: true
   customerPhone?: true
@@ -325,6 +331,7 @@ export type OrderGroupByOutputType = {
   paymentExpiresAt: Date | null
   legacyPaymentReviewRequired: boolean
   quotationId: string | null
+  legacyIdempotencyKey: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -375,6 +382,7 @@ export type OrderWhereInput = {
   paymentExpiresAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFilter<"Order"> | boolean
   quotationId?: Prisma.StringNullableFilter<"Order"> | string | null
+  legacyIdempotencyKey?: Prisma.StringNullableFilter<"Order"> | string | null
   customerName?: Prisma.StringFilter<"Order"> | string
   customerEmail?: Prisma.StringFilter<"Order"> | string
   customerPhone?: Prisma.StringFilter<"Order"> | string
@@ -410,6 +418,7 @@ export type OrderOrderByWithRelationInput = {
   paymentExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   legacyPaymentReviewRequired?: Prisma.SortOrder
   quotationId?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyIdempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerEmail?: Prisma.SortOrder
   customerPhone?: Prisma.SortOrder
@@ -440,6 +449,7 @@ export type OrderOrderByWithRelationInput = {
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   quotationId?: string
+  legacyIdempotencyKey?: string
   customerId_checkoutKey?: Prisma.OrderCustomerIdCheckoutKeyCompoundUniqueInput
   AND?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   OR?: Prisma.OrderWhereInput[]
@@ -474,7 +484,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   statusHistory?: Prisma.OrderStatusHistoryListRelationFilter
   warehouseReservation?: Prisma.XOR<Prisma.WarehouseReservationNullableScalarRelationFilter, Prisma.WarehouseReservationWhereInput> | null
   warehouseOutboundRequest?: Prisma.XOR<Prisma.WarehouseOutboundRequestNullableScalarRelationFilter, Prisma.WarehouseOutboundRequestWhereInput> | null
-}, "id" | "quotationId" | "customerId_checkoutKey">
+}, "id" | "quotationId" | "legacyIdempotencyKey" | "customerId_checkoutKey">
 
 export type OrderOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -484,6 +494,7 @@ export type OrderOrderByWithAggregationInput = {
   paymentExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   legacyPaymentReviewRequired?: Prisma.SortOrder
   quotationId?: Prisma.SortOrderInput | Prisma.SortOrder
+  legacyIdempotencyKey?: Prisma.SortOrderInput | Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerEmail?: Prisma.SortOrder
   customerPhone?: Prisma.SortOrder
@@ -519,6 +530,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   paymentExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
   quotationId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
+  legacyIdempotencyKey?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   customerName?: Prisma.StringWithAggregatesFilter<"Order"> | string
   customerEmail?: Prisma.StringWithAggregatesFilter<"Order"> | string
   customerPhone?: Prisma.StringWithAggregatesFilter<"Order"> | string
@@ -544,6 +556,7 @@ export type OrderCreateInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -579,6 +592,7 @@ export type OrderUncheckedCreateInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -610,6 +624,7 @@ export type OrderUpdateInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -645,6 +660,7 @@ export type OrderUncheckedUpdateInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -678,6 +694,7 @@ export type OrderCreateManyInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -703,6 +720,7 @@ export type OrderUpdateManyMutationInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -730,6 +748,7 @@ export type OrderUncheckedUpdateManyInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -777,6 +796,7 @@ export type OrderCountOrderByAggregateInput = {
   paymentExpiresAt?: Prisma.SortOrder
   legacyPaymentReviewRequired?: Prisma.SortOrder
   quotationId?: Prisma.SortOrder
+  legacyIdempotencyKey?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerEmail?: Prisma.SortOrder
   customerPhone?: Prisma.SortOrder
@@ -814,6 +834,7 @@ export type OrderMaxOrderByAggregateInput = {
   paymentExpiresAt?: Prisma.SortOrder
   legacyPaymentReviewRequired?: Prisma.SortOrder
   quotationId?: Prisma.SortOrder
+  legacyIdempotencyKey?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerEmail?: Prisma.SortOrder
   customerPhone?: Prisma.SortOrder
@@ -841,6 +862,7 @@ export type OrderMinOrderByAggregateInput = {
   paymentExpiresAt?: Prisma.SortOrder
   legacyPaymentReviewRequired?: Prisma.SortOrder
   quotationId?: Prisma.SortOrder
+  legacyIdempotencyKey?: Prisma.SortOrder
   customerName?: Prisma.SortOrder
   customerEmail?: Prisma.SortOrder
   customerPhone?: Prisma.SortOrder
@@ -1051,6 +1073,7 @@ export type OrderCreateWithoutCustomerInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1084,6 +1107,7 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1146,6 +1170,7 @@ export type OrderScalarWhereInput = {
   paymentExpiresAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFilter<"Order"> | boolean
   quotationId?: Prisma.StringNullableFilter<"Order"> | string | null
+  legacyIdempotencyKey?: Prisma.StringNullableFilter<"Order"> | string | null
   customerName?: Prisma.StringFilter<"Order"> | string
   customerEmail?: Prisma.StringFilter<"Order"> | string
   customerPhone?: Prisma.StringFilter<"Order"> | string
@@ -1171,6 +1196,7 @@ export type OrderCreateWithoutQuotationInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1204,6 +1230,7 @@ export type OrderUncheckedCreateWithoutQuotationInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1251,6 +1278,7 @@ export type OrderUpdateWithoutQuotationInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1284,6 +1312,7 @@ export type OrderUncheckedUpdateWithoutQuotationInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1315,6 +1344,7 @@ export type OrderCreateWithoutItemsInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1349,6 +1379,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1395,6 +1426,7 @@ export type OrderUpdateWithoutItemsInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1429,6 +1461,7 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1459,6 +1492,7 @@ export type OrderCreateWithoutPaymentTransactionsInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1493,6 +1527,7 @@ export type OrderUncheckedCreateWithoutPaymentTransactionsInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1539,6 +1574,7 @@ export type OrderUpdateWithoutPaymentTransactionsInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1573,6 +1609,7 @@ export type OrderUncheckedUpdateWithoutPaymentTransactionsInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1603,6 +1640,7 @@ export type OrderCreateWithoutRefundsInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1637,6 +1675,7 @@ export type OrderUncheckedCreateWithoutRefundsInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1683,6 +1722,7 @@ export type OrderUpdateWithoutRefundsInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1717,6 +1757,7 @@ export type OrderUncheckedUpdateWithoutRefundsInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1747,6 +1788,7 @@ export type OrderCreateWithoutStatusHistoryInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1781,6 +1823,7 @@ export type OrderUncheckedCreateWithoutStatusHistoryInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1827,6 +1870,7 @@ export type OrderUpdateWithoutStatusHistoryInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1861,6 +1905,7 @@ export type OrderUncheckedUpdateWithoutStatusHistoryInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1891,6 +1936,7 @@ export type OrderCreateWithoutWarehouseReservationInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1925,6 +1971,7 @@ export type OrderUncheckedCreateWithoutWarehouseReservationInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -1971,6 +2018,7 @@ export type OrderUpdateWithoutWarehouseReservationInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2005,6 +2053,7 @@ export type OrderUncheckedUpdateWithoutWarehouseReservationInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2035,6 +2084,7 @@ export type OrderCreateWithoutWarehouseOutboundRequestInput = {
   checkoutFingerprint?: string | null
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -2069,6 +2119,7 @@ export type OrderUncheckedCreateWithoutWarehouseOutboundRequestInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -2115,6 +2166,7 @@ export type OrderUpdateWithoutWarehouseOutboundRequestInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2149,6 +2201,7 @@ export type OrderUncheckedUpdateWithoutWarehouseOutboundRequestInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2180,6 +2233,7 @@ export type OrderCreateManyCustomerInput = {
   paymentExpiresAt?: Date | string | null
   legacyPaymentReviewRequired?: boolean
   quotationId?: string | null
+  legacyIdempotencyKey?: string | null
   customerName: string
   customerEmail: string
   customerPhone: string
@@ -2205,6 +2259,7 @@ export type OrderUpdateWithoutCustomerInput = {
   checkoutFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2238,6 +2293,7 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2270,6 +2326,7 @@ export type OrderUncheckedUpdateManyWithoutCustomerInput = {
   paymentExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   legacyPaymentReviewRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   quotationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  legacyIdempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   customerName?: Prisma.StringFieldUpdateOperationsInput | string
   customerEmail?: Prisma.StringFieldUpdateOperationsInput | string
   customerPhone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2355,6 +2412,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   paymentExpiresAt?: boolean
   legacyPaymentReviewRequired?: boolean
   quotationId?: boolean
+  legacyIdempotencyKey?: boolean
   customerName?: boolean
   customerEmail?: boolean
   customerPhone?: boolean
@@ -2391,6 +2449,7 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   paymentExpiresAt?: boolean
   legacyPaymentReviewRequired?: boolean
   quotationId?: boolean
+  legacyIdempotencyKey?: boolean
   customerName?: boolean
   customerEmail?: boolean
   customerPhone?: boolean
@@ -2420,6 +2479,7 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   paymentExpiresAt?: boolean
   legacyPaymentReviewRequired?: boolean
   quotationId?: boolean
+  legacyIdempotencyKey?: boolean
   customerName?: boolean
   customerEmail?: boolean
   customerPhone?: boolean
@@ -2449,6 +2509,7 @@ export type OrderSelectScalar = {
   paymentExpiresAt?: boolean
   legacyPaymentReviewRequired?: boolean
   quotationId?: boolean
+  legacyIdempotencyKey?: boolean
   customerName?: boolean
   customerEmail?: boolean
   customerPhone?: boolean
@@ -2468,7 +2529,7 @@ export type OrderSelectScalar = {
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "customerId" | "checkoutKey" | "checkoutFingerprint" | "paymentExpiresAt" | "legacyPaymentReviewRequired" | "quotationId" | "customerName" | "customerEmail" | "customerPhone" | "address" | "note" | "subtotal" | "discount" | "promotionCode" | "vat" | "shippingFee" | "total" | "paymentMethod" | "paymentStatus" | "status" | "refundedAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "customerId" | "checkoutKey" | "checkoutFingerprint" | "paymentExpiresAt" | "legacyPaymentReviewRequired" | "quotationId" | "legacyIdempotencyKey" | "customerName" | "customerEmail" | "customerPhone" | "address" | "note" | "subtotal" | "discount" | "promotionCode" | "vat" | "shippingFee" | "total" | "paymentMethod" | "paymentStatus" | "status" | "refundedAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   items?: boolean | Prisma.Order$itemsArgs<ExtArgs>
   customer?: boolean | Prisma.Order$customerArgs<ExtArgs>
@@ -2509,6 +2570,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     paymentExpiresAt: Date | null
     legacyPaymentReviewRequired: boolean
     quotationId: string | null
+    legacyIdempotencyKey: string | null
     customerName: string
     customerEmail: string
     customerPhone: string
@@ -2964,6 +3026,7 @@ export interface OrderFieldRefs {
   readonly paymentExpiresAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly legacyPaymentReviewRequired: Prisma.FieldRef<"Order", 'Boolean'>
   readonly quotationId: Prisma.FieldRef<"Order", 'String'>
+  readonly legacyIdempotencyKey: Prisma.FieldRef<"Order", 'String'>
   readonly customerName: Prisma.FieldRef<"Order", 'String'>
   readonly customerEmail: Prisma.FieldRef<"Order", 'String'>
   readonly customerPhone: Prisma.FieldRef<"Order", 'String'>

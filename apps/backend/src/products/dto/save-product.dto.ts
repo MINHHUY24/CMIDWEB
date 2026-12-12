@@ -7,8 +7,11 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
+  IsPositive,
   IsString,
+  IsIn,
   Max,
   MaxLength,
   Min,
@@ -79,10 +82,36 @@ class ProductStoreStockInputDto {
   @MaxLength(120)
   storeId!: string;
 
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(2_147_483_647)
   quantity!: number;
+}
+
+export class MaterialCalculatorConfigDto {
+  @IsIn(['AREA', 'PAINT'])
+  method!: 'AREA' | 'PAINT';
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  unit!: string;
+
+  @IsNumber()
+  @IsPositive()
+  @Max(1_000_000)
+  coveragePerUnit!: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  wastePercent!: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  coats?: number;
 }
 
 export class SaveProductDto {
@@ -188,6 +217,20 @@ export class SaveProductDto {
   @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isComparable?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  materialCalculatorEnabled?: boolean;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => MaterialCalculatorConfigDto)
+  materialCalculatorConfig?: MaterialCalculatorConfigDto | null;
 
   @IsOptional()
   @IsArray()

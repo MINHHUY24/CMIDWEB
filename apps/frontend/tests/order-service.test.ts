@@ -76,6 +76,18 @@ async function setup(payload: unknown = serverOrder) {
 }
 
 describe('order service', () => {
+  it('uses only confirmed payment transactions and preserves saved order totals', async () => {
+    const { service } = await setup([{ ...serverOrder, discount: '50000', shippingFee: '12000', items: [{ ...serverOrder.items[0], lineTotal: '999999' }], paymentTransactions: [
+      { amount: '1100000', status: 'PARTIALLY_REFUNDED' },
+      { amount: '200000', status: 'PENDING' },
+    ] }])
+    const [order] = await service.getAdminOrders()
+    expect(order.confirmedPaidAmount).toBe(1100000)
+    expect(order.discount).toBe(50000)
+    expect(order.shippingFee).toBe(12000)
+    expect(order.items[0].lineTotal).toBe(999999)
+  })
+
   it('maps the pickup and delivery queues from the server', async () => {
     const { service } = await setup([
       { ...serverOrder, id: 'CMID-PICKUP', status: 'AWAITING_PICKUP', allowedNextStatuses: ['AWAITING_DELIVERY'] },
@@ -176,6 +188,24 @@ describe('order service', () => {
       Authorization: 'Bearer admin-access-token',
     }))
     expect(JSON.parse(String(request.body))).toEqual({ status: 'RETURNED' })
+  })
+
+  it('sends explicit confirmation when completing a collected COD order', async () => {
+    const { service, fetchMock } = await setup(serverOrder)
+    await service.updateAdminOrderStatus('CMID-1001', 'Hoàn thành', undefined, true)
+    const request = fetchMock.mock.calls[0]?.[1] as RequestInit
+    expect(JSON.parse(String(request.body))).toEqual({ status: 'COMPLETED', confirmCodReceived: true })
+  })
+
+  it('uses the returned COD payment status consistently for reporting revenue', async () => {
+    const unpaid = { ...serverOrder, id: 'COD-UNPAID', paymentMethod: 'COD', status: 'SHIPPING', paymentStatus: 'PENDING', refundedAmount: '0', paymentTransactions: [] }
+    const paid = { ...unpaid, id: 'COD-PAID', status: 'COMPLETED', paymentStatus: 'PAID', paymentTransactions: [{ amount: '1100000', status: 'PAID' }] }
+    const { service } = await setup([unpaid, paid])
+    const { getRecognizedOrderRevenue } = await import('../src/views/pages/admin/DuLieuBaoCaoQuanTri')
+    const orders = await service.getAdminOrders()
+    expect(orders[0]).toMatchObject({ status: 'Đang giao', paymentStatus: 'Chưa thanh toán' })
+    expect(orders[1]).toMatchObject({ status: 'Hoàn thành', paymentStatus: 'Đã thanh toán', confirmedPaidAmount: 1100000 })
+    expect(orders.map(getRecognizedOrderRevenue)).toEqual([0, 1100000])
   })
 
 })

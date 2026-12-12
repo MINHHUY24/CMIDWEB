@@ -56,6 +56,8 @@ export type ProductMinAggregateOutputType = {
   unit: string | null
   stock: runtime.Decimal | null
   isFeatured: boolean | null
+  isComparable: boolean | null
+  materialCalculatorEnabled: boolean | null
   supplierId: string | null
   saleType: $Enums.SaleType | null
   status: $Enums.ProductStatus | null
@@ -79,6 +81,8 @@ export type ProductMaxAggregateOutputType = {
   unit: string | null
   stock: runtime.Decimal | null
   isFeatured: boolean | null
+  isComparable: boolean | null
+  materialCalculatorEnabled: boolean | null
   supplierId: string | null
   saleType: $Enums.SaleType | null
   status: $Enums.ProductStatus | null
@@ -107,6 +111,9 @@ export type ProductCountAggregateOutputType = {
   stock: number
   stockByStore: number
   isFeatured: number
+  isComparable: number
+  materialCalculatorEnabled: number
+  materialCalculatorConfig: number
   materialIds: number
   supplierId: number
   saleType: number
@@ -149,6 +156,8 @@ export type ProductMinAggregateInputType = {
   unit?: true
   stock?: true
   isFeatured?: true
+  isComparable?: true
+  materialCalculatorEnabled?: true
   supplierId?: true
   saleType?: true
   status?: true
@@ -172,6 +181,8 @@ export type ProductMaxAggregateInputType = {
   unit?: true
   stock?: true
   isFeatured?: true
+  isComparable?: true
+  materialCalculatorEnabled?: true
   supplierId?: true
   saleType?: true
   status?: true
@@ -200,6 +211,9 @@ export type ProductCountAggregateInputType = {
   stock?: true
   stockByStore?: true
   isFeatured?: true
+  isComparable?: true
+  materialCalculatorEnabled?: true
+  materialCalculatorConfig?: true
   materialIds?: true
   supplierId?: true
   saleType?: true
@@ -316,6 +330,9 @@ export type ProductGroupByOutputType = {
   stock: runtime.Decimal | null
   stockByStore: runtime.JsonValue | null
   isFeatured: boolean
+  isComparable: boolean
+  materialCalculatorEnabled: boolean
+  materialCalculatorConfig: runtime.JsonValue | null
   materialIds: runtime.JsonValue | null
   supplierId: string | null
   saleType: $Enums.SaleType
@@ -368,6 +385,9 @@ export type ProductWhereInput = {
   stock?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
+  isComparable?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorEnabled?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorConfig?: Prisma.JsonNullableFilter<"Product">
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
   saleType?: Prisma.EnumSaleTypeFilter<"Product"> | $Enums.SaleType
@@ -404,6 +424,9 @@ export type ProductOrderByWithRelationInput = {
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
   stockByStore?: Prisma.SortOrderInput | Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
+  isComparable?: Prisma.SortOrder
+  materialCalculatorEnabled?: Prisma.SortOrder
+  materialCalculatorConfig?: Prisma.SortOrderInput | Prisma.SortOrder
   materialIds?: Prisma.SortOrderInput | Prisma.SortOrder
   supplierId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleType?: Prisma.SortOrder
@@ -443,6 +466,9 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   stock?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
+  isComparable?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorEnabled?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorConfig?: Prisma.JsonNullableFilter<"Product">
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
   saleType?: Prisma.EnumSaleTypeFilter<"Product"> | $Enums.SaleType
@@ -479,6 +505,9 @@ export type ProductOrderByWithAggregationInput = {
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
   stockByStore?: Prisma.SortOrderInput | Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
+  isComparable?: Prisma.SortOrder
+  materialCalculatorEnabled?: Prisma.SortOrder
+  materialCalculatorConfig?: Prisma.SortOrderInput | Prisma.SortOrder
   materialIds?: Prisma.SortOrderInput | Prisma.SortOrder
   supplierId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleType?: Prisma.SortOrder
@@ -516,6 +545,9 @@ export type ProductScalarWhereWithAggregatesInput = {
   stock?: Prisma.DecimalNullableWithAggregatesFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   isFeatured?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
+  isComparable?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
+  materialCalculatorEnabled?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
+  materialCalculatorConfig?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   materialIds?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   supplierId?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   saleType?: Prisma.EnumSaleTypeWithAggregatesFilter<"Product"> | $Enums.SaleType
@@ -544,6 +576,9 @@ export type ProductCreateInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -578,6 +613,9 @@ export type ProductUncheckedCreateInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -611,6 +649,9 @@ export type ProductUpdateInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -645,6 +686,9 @@ export type ProductUncheckedUpdateInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -679,6 +723,9 @@ export type ProductCreateManyInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -707,6 +754,9 @@ export type ProductUpdateManyMutationInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -734,6 +784,9 @@ export type ProductUncheckedUpdateManyInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -778,6 +831,9 @@ export type ProductCountOrderByAggregateInput = {
   stock?: Prisma.SortOrder
   stockByStore?: Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
+  isComparable?: Prisma.SortOrder
+  materialCalculatorEnabled?: Prisma.SortOrder
+  materialCalculatorConfig?: Prisma.SortOrder
   materialIds?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   saleType?: Prisma.SortOrder
@@ -810,6 +866,8 @@ export type ProductMaxOrderByAggregateInput = {
   unit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
+  isComparable?: Prisma.SortOrder
+  materialCalculatorEnabled?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   saleType?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -833,6 +891,8 @@ export type ProductMinOrderByAggregateInput = {
   unit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
   isFeatured?: Prisma.SortOrder
+  isComparable?: Prisma.SortOrder
+  materialCalculatorEnabled?: Prisma.SortOrder
   supplierId?: Prisma.SortOrder
   saleType?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -1038,6 +1098,9 @@ export type ProductCreateWithoutQuotationRequestItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1071,6 +1134,9 @@ export type ProductUncheckedCreateWithoutQuotationRequestItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1119,6 +1185,9 @@ export type ProductUpdateWithoutQuotationRequestItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1152,6 +1221,9 @@ export type ProductUncheckedUpdateWithoutQuotationRequestItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1184,6 +1256,9 @@ export type ProductCreateWithoutQuotationItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1217,6 +1292,9 @@ export type ProductUncheckedCreateWithoutQuotationItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1265,6 +1343,9 @@ export type ProductUpdateWithoutQuotationItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1298,6 +1379,9 @@ export type ProductUncheckedUpdateWithoutQuotationItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1330,6 +1414,9 @@ export type ProductCreateWithoutCategoryInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1363,6 +1450,9 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1425,6 +1515,9 @@ export type ProductScalarWhereInput = {
   stock?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.JsonNullableFilter<"Product">
   isFeatured?: Prisma.BoolFilter<"Product"> | boolean
+  isComparable?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorEnabled?: Prisma.BoolFilter<"Product"> | boolean
+  materialCalculatorConfig?: Prisma.JsonNullableFilter<"Product">
   materialIds?: Prisma.JsonNullableFilter<"Product">
   supplierId?: Prisma.StringNullableFilter<"Product"> | string | null
   saleType?: Prisma.EnumSaleTypeFilter<"Product"> | $Enums.SaleType
@@ -1453,6 +1546,9 @@ export type ProductCreateWithoutBrandInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1486,6 +1582,9 @@ export type ProductUncheckedCreateWithoutBrandInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1544,6 +1643,9 @@ export type ProductCreateWithoutImagesInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1577,6 +1679,9 @@ export type ProductUncheckedCreateWithoutImagesInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1625,6 +1730,9 @@ export type ProductUpdateWithoutImagesInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1658,6 +1766,9 @@ export type ProductUncheckedUpdateWithoutImagesInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1690,6 +1801,9 @@ export type ProductCreateWithoutModels3DInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1723,6 +1837,9 @@ export type ProductUncheckedCreateWithoutModels3DInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1771,6 +1888,9 @@ export type ProductUpdateWithoutModels3DInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1804,6 +1924,9 @@ export type ProductUncheckedUpdateWithoutModels3DInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1836,6 +1959,9 @@ export type ProductCreateWithoutOrderItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1869,6 +1995,9 @@ export type ProductUncheckedCreateWithoutOrderItemsInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -1917,6 +2046,9 @@ export type ProductUpdateWithoutOrderItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1950,6 +2082,9 @@ export type ProductUncheckedUpdateWithoutOrderItemsInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -1983,6 +2118,9 @@ export type ProductCreateManyCategoryInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -2010,6 +2148,9 @@ export type ProductUpdateWithoutCategoryInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2043,6 +2184,9 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2076,6 +2220,9 @@ export type ProductUncheckedUpdateManyWithoutCategoryInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2104,6 +2251,9 @@ export type ProductCreateManyBrandInput = {
   stock?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: string | null
   saleType?: $Enums.SaleType
@@ -2131,6 +2281,9 @@ export type ProductUpdateWithoutBrandInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2164,6 +2317,9 @@ export type ProductUncheckedUpdateWithoutBrandInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2197,6 +2353,9 @@ export type ProductUncheckedUpdateManyWithoutBrandInput = {
   stock?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   stockByStore?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isComparable?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  materialCalculatorConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   materialIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   supplierId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleType?: Prisma.EnumSaleTypeFieldUpdateOperationsInput | $Enums.SaleType
@@ -2292,6 +2451,9 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   stock?: boolean
   stockByStore?: boolean
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: boolean
   materialIds?: boolean
   supplierId?: boolean
   saleType?: boolean
@@ -2329,6 +2491,9 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   stock?: boolean
   stockByStore?: boolean
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: boolean
   materialIds?: boolean
   supplierId?: boolean
   saleType?: boolean
@@ -2360,6 +2525,9 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   stock?: boolean
   stockByStore?: boolean
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: boolean
   materialIds?: boolean
   supplierId?: boolean
   saleType?: boolean
@@ -2391,6 +2559,9 @@ export type ProductSelectScalar = {
   stock?: boolean
   stockByStore?: boolean
   isFeatured?: boolean
+  isComparable?: boolean
+  materialCalculatorEnabled?: boolean
+  materialCalculatorConfig?: boolean
   materialIds?: boolean
   supplierId?: boolean
   saleType?: boolean
@@ -2401,7 +2572,7 @@ export type ProductSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "nameEn" | "slug" | "description" | "descriptionEn" | "descriptionHighlights" | "technicalSpecifications" | "usageGuide" | "usageGuidePoints" | "salesPolicy" | "salesPolicyPoints" | "price" | "unit" | "stock" | "stockByStore" | "isFeatured" | "materialIds" | "supplierId" | "saleType" | "status" | "categoryId" | "brandId" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "nameEn" | "slug" | "description" | "descriptionEn" | "descriptionHighlights" | "technicalSpecifications" | "usageGuide" | "usageGuidePoints" | "salesPolicy" | "salesPolicyPoints" | "price" | "unit" | "stock" | "stockByStore" | "isFeatured" | "isComparable" | "materialCalculatorEnabled" | "materialCalculatorConfig" | "materialIds" | "supplierId" | "saleType" | "status" | "categoryId" | "brandId" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.Product$categoryArgs<ExtArgs>
   brand?: boolean | Prisma.Product$brandArgs<ExtArgs>
@@ -2451,6 +2622,9 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     stock: runtime.Decimal | null
     stockByStore: runtime.JsonValue | null
     isFeatured: boolean
+    isComparable: boolean
+    materialCalculatorEnabled: boolean
+    materialCalculatorConfig: runtime.JsonValue | null
     materialIds: runtime.JsonValue | null
     supplierId: string | null
     saleType: $Enums.SaleType
@@ -2907,6 +3081,9 @@ export interface ProductFieldRefs {
   readonly stock: Prisma.FieldRef<"Product", 'Decimal'>
   readonly stockByStore: Prisma.FieldRef<"Product", 'Json'>
   readonly isFeatured: Prisma.FieldRef<"Product", 'Boolean'>
+  readonly isComparable: Prisma.FieldRef<"Product", 'Boolean'>
+  readonly materialCalculatorEnabled: Prisma.FieldRef<"Product", 'Boolean'>
+  readonly materialCalculatorConfig: Prisma.FieldRef<"Product", 'Json'>
   readonly materialIds: Prisma.FieldRef<"Product", 'Json'>
   readonly supplierId: Prisma.FieldRef<"Product", 'String'>
   readonly saleType: Prisma.FieldRef<"Product", 'SaleType'>

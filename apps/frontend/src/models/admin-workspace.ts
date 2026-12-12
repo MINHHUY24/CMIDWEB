@@ -61,6 +61,7 @@ export interface AdminOrderItem {
   price: number;
   image: string;
   unit?: string | null;
+  lineTotal?: number;
 }
 
 /* Đơn hàng đầy đủ: khách, dòng hàng, thanh toán, giao nhận và lịch sử xử lý. */
@@ -72,6 +73,9 @@ export interface AdminOrder {
   address: string;
   items: AdminOrderItem[];
   subtotal: number;
+  discount?: number;
+  shippingFee?: number;
+  confirmedPaidAmount?: number;
   vat: number;
   total: number;
   paymentMethod: string;

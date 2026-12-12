@@ -1,10 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   QuotationRequestStatus,
   QuotationStatus,
@@ -67,6 +68,33 @@ export class QuotationsService {
         'Vui lòng cập nhật số điện thoại trong hồ sơ trước khi gửi yêu cầu báo giá.',
       );
     }
+    const requestHash = input.requestKey
+      ? createHash('sha256')
+          .update(
+            JSON.stringify({
+              siteAddress: input.siteAddress.trim(),
+              note: input.note?.trim() || null,
+              attachmentUrls: input.attachmentUrls ?? [],
+              items: input.items,
+            }),
+          )
+          .digest('hex')
+      : null;
+    const findExisting = async () => {
+      if (!input.requestKey) return null;
+      const existing = await this.prisma.quotationRequest.findFirst({
+        where: { customerId: customer.id, requestKey: input.requestKey },
+        include: requestInclude,
+      });
+      if (existing && existing.requestHash !== requestHash) {
+        throw new ConflictException(
+          'Mã yêu cầu đã được dùng với dữ liệu khác.',
+        );
+      }
+      return existing;
+    };
+    const existing = await findExisting();
+    if (existing) return existing;
     const productIds = [...new Set(input.items.map((item) => item.productId))];
     const products = await this.prisma.product.findMany({
       where: {
@@ -88,6 +116,15 @@ export class QuotationsService {
       const product = productById.get(item.productId);
       if (!product)
         throw new BadRequestException('Sản phẩm báo giá không hợp lệ.');
+      if (
+        input.requestKey &&
+        item.unit?.trim() &&
+        item.unit.trim() !== product.unit?.trim()
+      ) {
+        throw new BadRequestException(
+          'Đơn vị báo giá không khớp đơn vị sản phẩm.',
+        );
+      }
       return {
         productId: product.id,
         productName: product.name,
@@ -97,22 +134,38 @@ export class QuotationsService {
       };
     });
 
-    return this.prisma.quotationRequest.create({
-      data: {
-        code: createCode('QREQ'),
-        customerId: customer.id,
-        customerName: profile.fullName,
-        customerEmail: profile.email,
-        customerPhone: profile.phone.trim(),
-        siteAddress: input.siteAddress.trim(),
-        note: input.note?.trim() || null,
-        attachmentUrls: input.attachmentUrls?.length
-          ? input.attachmentUrls
-          : undefined,
-        items: { create: items },
-      },
-      include: requestInclude,
-    });
+    try {
+      return await this.prisma.quotationRequest.create({
+        data: {
+          code: createCode('QREQ'),
+          customerId: customer.id,
+          customerName: profile.fullName,
+          customerEmail: profile.email,
+          customerPhone: profile.phone.trim(),
+          siteAddress: input.siteAddress.trim(),
+          note: input.note?.trim() || null,
+          requestKey: input.requestKey ?? null,
+          requestHash,
+          attachmentUrls: input.attachmentUrls?.length
+            ? input.attachmentUrls
+            : undefined,
+          items: { create: items },
+        },
+        include: requestInclude,
+      });
+    } catch (error) {
+      if (
+        input.requestKey &&
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: unknown }).code === 'P2002'
+      ) {
+        const raced = await findExisting();
+        if (raced) return raced;
+      }
+      throw error;
+    }
   }
 
   findRequestsForCustomer(customerId: number) {

@@ -21,6 +21,8 @@ import { CamKetDichVu } from "../components/common/CamKetDichVu";
 import { StatusPanel } from "../components/common/KhunTranThai";
 import { Seo } from "../components/common/Seo";
 import { TheSanPhamLienQuan } from "../components/product/TheSanPhamLienQuan";
+import { MaterialCalculator } from "../components/product/MaterialCalculator";
+import { CompareButton } from "../components/product/ComparisonControls";
 import { ThuVienAnhSanPham } from "../components/product/ThuVienAnhSanPham";
 import { chiNhanhCmid } from "../../models/branches";
 import { useCart } from "../../controllers/state/GioHangContext";
@@ -625,13 +627,14 @@ export function TrangChiTietSanPham() {
               </dl>
 
               {isDirectOrder ? (
-                <>
                   <div className="product-detail-price">
                     <strong>{formatCurrency(product.price, language)}</strong>
                     {product.unit ? <span>/{product.unit}</span> : null}
                   </div>
+              ) : null}
 
-                  {canAddToCart ? (
+              <div className="product-detail-purchase-row">
+                  {isDirectOrder && canAddToCart ? (
                     <div className="product-detail-quantity">
                       <span>{productDetail.quantity}</span>
                       <div>
@@ -666,9 +669,10 @@ export function TrangChiTietSanPham() {
                       {product.unit ? <small>{product.unit}</small> : null}
                     </div>
                   ) : null}
-                </>
-              ) : null}
+                <CompareButton product={product} />
+              </div>
 
+              <MaterialCalculator key={product.id} product={product} available={available} onApply={setQuantity} />
               <div className="product-detail-actions">
                 {isOutOfStock ? (
                   <button

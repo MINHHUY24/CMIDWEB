@@ -18,10 +18,13 @@ export function TrangYeuCauBaoGiaPage() {
   const { user, profile, isAuthLoading } = useUser();
   const productId = Number(params.get("productId"));
   const { product, isLoading, errorMessage } = useProductController(productId);
-  const [quantity, setQuantity] = useState("1");
+  const [quantity, setQuantity] = useState(() => {
+    const value = params.get("quantity") ?? "";
+    return /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647 ? value : "1";
+  });
   const [unit, setUnit] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(() => (params.get("note") ?? "").slice(0, 2000));
   const [error, setError] = useState<string | null>(null);
   const [successCode, setSuccessCode] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);

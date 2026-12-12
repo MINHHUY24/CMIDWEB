@@ -35,6 +35,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
   const tag = 'inv-' + randomUUID();
   const users: number[] = [],
     products: number[] = [],
+    showrooms: string[] = [],
     events: string[] = [],
     workers: Worker[] = [];
 
@@ -51,6 +52,8 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     db = new PrismaClient({
       adapter: new PrismaPg({ connectionString: url! }),
     });
+    await db.showroom.create({ data: { id: `${tag}-store`, name: 'Test store', address: 'Test' } });
+    showrooms.push(`${tag}-store`);
     const fixtureUsers = await db.user.createManyAndReturn({
       data: Array.from({ length: 102 }, (_, i) => ({
         email: `${tag}-${i}@example.test`,
@@ -86,11 +89,13 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       })
     ).map((x) => x.id);
     await db.auditLog.deleteMany({ where: { actorId: { in: users } } });
+    await db.auditLog.deleteMany({ where: { entityId: { in: ids } } });
     await db.cassoWebhookEvent.deleteMany({
       where: { transactionId: { in: events } },
     });
     await db.order.deleteMany({ where: { id: { in: ids } } });
     await db.product.deleteMany({ where: { id: { in: products } } });
+    await db.showroom.deleteMany({ where: { id: { in: showrooms } } });
     await db.user.deleteMany({ where: { id: { in: users } } });
     await db.$disconnect();
   }, 30_000);
@@ -213,6 +218,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
         status: 'ACTIVE',
         price: 10_000,
         stock,
+        stockByStore: [{ storeId: `${tag}-store`, quantity: stock }],
       },
     });
     products.push(p.id);
@@ -569,19 +575,19 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           saleType: 'DIRECT_ORDER',
           status: 'ACTIVE',
           stock: 0,
+          stockByStore: [{ storeId: `${tag}-store`, quantity: 0 }],
           images: [],
           models3D: [],
         }),
       ]);
-      expect(change.http).toBe(201);
+      expect([201, 409]).toContain(change.http);
       const checkoutStatuses = [purchase.http, competitor.http];
       expect(checkoutStatuses.every((status) => status === 201 || status === 409)).toBe(true);
       const accepted = checkoutStatuses.filter((status) => status === 201).length;
       expect(accepted).toBeLessThanOrEqual(1);
       const after = await stockState(p.id);
-      // Stock reconciliation may record a shortage after a hold was placed.
-      // It must preserve the hold and never make that stock available again.
-      expect(after).toMatchObject({ stock: 0, held: accepted, orders: accepted, intents: accepted });
+      expect(after).toMatchObject({ stock: change.http === 201 ? 0 : 1, held: accepted, orders: accepted, intents: accepted });
+      expect(after.held).toBeLessThanOrEqual(after.stock);
       const stock = await request(
         primary,
         'GET',
@@ -818,10 +824,11 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const paid = await state(sale.body.id);
       expect(paid).toMatchObject({
         payment: 'PAID',
-        hold: 'RESERVED',
+        hold: 'CONSUMED',
         casso: 1,
         intent: ['CASSO/PAID'],
       });
+      expect(await stockState(p.id)).toMatchObject({ stock: 0, held: 0, available: 0 });
       const other = transaction(sale.body.bankPayment!.code);
       expect((await webhook(primary, other)).http).toBe(200);
       expect(
@@ -880,6 +887,275 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     35_000,
   );
 
+  standardIt('allocates at checkout and handles partial returns, damage, duplicate receipts and concurrent staff', async () => {
+    const storeA = `${tag}-a`, storeB = `${tag}-b`;
+    await db.showroom.createMany({ data: [
+      { id: storeA, name: 'Kho A', address: 'Test' }, { id: storeB, name: 'Kho B', address: 'Test' },
+    ] });
+    showrooms.push(storeA, storeB);
+    const product = await createProduct(4);
+    await db.product.update({ where: { id: product.id }, data: { stockByStore: [{ storeId: storeA, quantity: 2 }, { storeId: storeB, quantity: 2 }] } });
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 3 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    const hold = await db.warehouseReservation.findUniqueOrThrow({ where: { orderId: sale.body.id } });
+    expect(hold.requestPayload).toMatchObject({ cmidAllocationV1: [{ productId: product.id, storeId: storeA, quantity: 2 }, { productId: product.id, storeId: storeB, quantity: 1 }] });
+    expect(await stockState(product.id)).toMatchObject({ stock: 4, held: 3, available: 1 });
+    expect((await request(primary, 'POST', '/products', admin, { id: product.id, sku: product.sku, name: product.name, slug: product.slug, price: '10000', saleType: 'DIRECT_ORDER', status: 'ACTIVE', stockByStore: [{ storeId: storeA, quantity: 1 }, { storeId: storeB, quantity: 3 }], images: [], models3D: [] })).http).toBe(409);
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'AWAITING_DELIVERY']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+    const receivedPath = `/orders/admin/${sale.body.id}/return-receipts`;
+    const cancelPath = `/orders/admin/${sale.body.id}/cancel-after-return`;
+    expect((await request(primary, 'GET', receivedPath, customers[0])).http).toBe(403);
+    expect((await request(primary, 'POST', cancelPath, admin, { note: 'COD chưa thu tiền' })).http).toBe(409);
+    const receipt = { receiptKey: randomUUID(), items: [{ productId: product.id, quantity: 1, storeId: storeB, condition: 'SELLABLE', note: 'Đủ điều kiện' }] };
+    expect((await request(primary, 'POST', receivedPath, staff, receipt)).http).toBe(403);
+    const duplicate = await Promise.all([request(primary, 'POST', receivedPath, admin, receipt), request(secondary, 'POST', receivedPath, admin, receipt)]);
+    expect(duplicate.map((entry) => entry.http)).toEqual([201, 201]);
+    expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 0, available: 2 });
+    expect((await request(primary, 'POST', receivedPath, admin, { ...receipt, items: [{ ...receipt.items[0], quantity: 2 }] })).http).toBe(409);
+    expect((await request(primary, 'POST', receivedPath, admin, { receiptKey: randomUUID(), items: [{ ...receipt.items[0], condition: 'DAMAGED' }] })).http).toBe(201);
+    expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 0, available: 2 });
+    const racing = await Promise.all([primary, secondary].map((worker) => request(worker, 'POST', receivedPath, admin, { receiptKey: randomUUID(), items: [{ ...receipt.items[0], storeId: storeA }] })));
+    expect(racing.map((entry) => entry.http).sort()).toEqual([201, 409]);
+    const summary = await request<{ items: Array<{ returned: number; remaining: number }> }>(primary, 'GET', receivedPath, admin);
+    expect(summary.body.items).toEqual([expect.objectContaining({ returned: 3, remaining: 0 })]);
+    expect(await stockState(product.id)).toMatchObject({ stock: 3, held: 0, available: 3 });
+    expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).stockByStore).toEqual([{ storeId: storeA, quantity: 1 }, { storeId: storeB, quantity: 2 }]);
+    expect(await db.auditLog.count({ where: { entityId: sale.body.id, action: 'inventory.return.receive' } })).toBe(3);
+    expect((await request(primary, 'POST', cancelPath, admin, {})).http).toBe(400);
+    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã đối soát, COD chưa thu tiền' })).http).toBe(201);
+    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Thử lại' })).http).toBe(201);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'CANCELLED', payment: 'PENDING', hold: 'CONSUMED' });
+    expect(await stockState(product.id)).toMatchObject({ stock: 3, held: 0, available: 3 });
+    expect(await db.auditLog.count({ where: { entityId: sale.body.id, action: 'order.cancel.after-return' } })).toBe(1);
+  });
+
+  standardIt('reconciles only individually confirmed legacy holds and rolls back atomically', async () => {
+    const { reconcileInTransaction } = require('../scripts/reconcile-confirmed-reservations.cjs') as { reconcileInTransaction: (tx: Prisma.TransactionClient, targets: Array<{ id: string; reservationId: string; items: Array<[string, number]> }>, apply: boolean) => Promise<unknown> };
+    const first = await createProduct(2), second = await createProduct(3), third = await createProduct(4);
+    const sets = [[first, second], [second, third], [second, third]];
+    const targets: Array<{ id: string; reservationId: string; items: Array<[string, number]> }> = [];
+    for (const [index, items] of sets.entries()) {
+      const id = `TEST-RECON-${randomUUID()}`, reservationId = `TEST-HOLD-${randomUUID()}`;
+      await db.order.create({ data: {
+        id, customerId: users[index], customerName: 'Kiểm thử', customerEmail: `${tag}-${index}@example.test`, customerPhone: '0900000000', address: 'Test',
+        subtotal: 20000, vat: 2000, total: 22000, paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', status: 'CANCELLED', legacyPaymentReviewRequired: true,
+        items: { create: items.map((p) => ({ productId: p.id, productName: p.name, sku: p.sku, unitPrice: 10000, quantity: 1, lineTotal: 10000 })) },
+        warehouseReservation: { create: { id: reservationId, requestId: `TEST-REQ-${randomUUID()}`, status: 'RESERVED', source: 'LOCAL', requestPayload: { mode: 'local' }, expiresAt: new Date(0) } },
+      } });
+      targets.push({ id, reservationId, items: items.map((p) => [p.sku, 1]) });
+    }
+    const before = await Promise.all([first, second, third].map((p) => stockState(p.id)));
+    const run = (rollback: boolean) => db.$transaction(async (tx) => {
+      await tx.$executeRaw`CREATE TEMP TABLE inventory_movements (order_id TEXT) ON COMMIT DROP`;
+      const result = await reconcileInTransaction(tx, targets, true);
+      if (rollback) throw new Error('INTENTIONAL_ROLLBACK');
+      return result;
+    });
+    await expect(run(true)).rejects.toThrow('INTENTIONAL_ROLLBACK');
+    expect(await Promise.all([first, second, third].map((p) => stockState(p.id)))).toEqual(before);
+    for (const target of targets) expect(await state(target.id)).toMatchObject({ order: 'CANCELLED', payment: 'PENDING', hold: 'RESERVED' });
+    await run(false);
+    for (const target of targets) expect(await state(target.id)).toMatchObject({ order: 'CANCELLED', payment: 'FAILED', hold: 'RELEASED' });
+    expect(await Promise.all([first, second, third].map((p) => stockState(p.id)))).toEqual(expect.arrayContaining([
+      expect.objectContaining({ stock: 2, held: 0 }), expect.objectContaining({ stock: 3, held: 0 }), expect.objectContaining({ stock: 4, held: 0 }),
+    ]));
+    expect(await db.auditLog.count({ where: { entityId: { in: targets.map((target) => target.id) }, action: 'order.legacy-reconciliation.confirmed' } })).toBe(3);
+  });
+
+  standardIt('releases COD holds on cancellation and transfer holds on confirmed payment failure', async () => {
+    const codProduct = await createProduct(1);
+    const cod = await checkout(primary, ++group, 0, [{ productId: codProduct.id, quantity: 1 }], { method: 'COD' });
+    expect(cod.http).toBe(201);
+    expect(await stockState(codProduct.id)).toMatchObject({ stock: 1, held: 1, available: 0 });
+    const cancelPath = `/orders/admin/${cod.body.id}/status`;
+    const cancellations = await Promise.all([primary, secondary].map((worker) => request(worker, 'PATCH', cancelPath, staff, { status: 'CANCELLED' })));
+    expect(cancellations.map((result) => result.http)).toEqual([200, 200]);
+    expect(await state(cod.body.id)).toMatchObject({ order: 'CANCELLED', hold: 'RELEASED' });
+    expect(await stockState(codProduct.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+
+    const bankProduct = await createProduct(1);
+    const bank = await checkout(primary, ++group, 1, [{ productId: bankProduct.id, quantity: 1 }]);
+    expect(bank.http).toBe(201);
+    const failurePath = `/orders/admin/${bank.body.id}/payment-status`;
+    const failures = await Promise.all([primary, secondary].map((worker) => request(worker, 'PATCH', failurePath, admin, { status: 'FAILED' })));
+    expect(failures.map((result) => result.http)).toEqual([200, 200]);
+    expect(await state(bank.body.id)).toMatchObject({ order: 'PAYMENT_FAILED', payment: 'FAILED', hold: 'RELEASED', intent: ['CASSO/FAILED'] });
+    expect(await stockState(bankProduct.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+  });
+
+  standardIt('consumes an allocated hold when an already-shipping COD order is completed', async () => {
+    const product = await createProduct(2);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    // Simulate an old inconsistent order only in the isolated test database.
+    await db.order.update({ where: { id: sale.body.id }, data: { status: 'SHIPPING' } });
+    expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 1, available: 1 });
+    expect((await request(primary, 'PATCH', `/orders/admin/${sale.body.id}/payment-status`, admin, { status: 'PAID' })).http).toBe(200);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'SHIPPING', payment: 'PAID', hold: 'RESERVED' });
+    const path = `/orders/admin/${sale.body.id}/status`;
+    expect((await request(primary, 'PATCH', path, staff, { status: 'COMPLETED' })).http).toBe(200);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'COMPLETED', payment: 'PAID', hold: 'CONSUMED', intent: ['MANUAL/PAID'] });
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+    expect((await request(primary, 'PATCH', path, staff, { status: 'COMPLETED' })).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+  });
+
+  standardIt('does not complete a shipping order when a legacy hold has no store allocation', async () => {
+    const product = await createProduct(2);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    await db.$transaction([
+      db.order.update({ where: { id: sale.body.id }, data: { status: 'SHIPPING' } }),
+      db.warehouseReservation.update({ where: { orderId: sale.body.id }, data: { requestPayload: { mode: 'local' } } }),
+    ]);
+    expect((await request(primary, 'PATCH', `/orders/admin/${sale.body.id}/status`, admin, { status: 'COMPLETED', confirmCodReceived: true })).http).toBe(409);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'SHIPPING', payment: 'PENDING', hold: 'RESERVED', intent: [] });
+    expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 1, available: 1 });
+  });
+
+  standardIt('atomically records COD collection on confirmed completion and rejects unauthorized or duplicate collection', async () => {
+    const product = await createProduct(2);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'SHIPPING']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect((await request(primary, 'PATCH', path, admin, { status: 'COMPLETED' })).http).toBe(409);
+    expect((await request(primary, 'PATCH', path, staff, { status: 'COMPLETED', confirmCodReceived: true })).http).toBe(403);
+    expect((await request(primary, 'PATCH', path, admin, { status: 'COMPLETED', confirmCodReceived: 'true' })).http).toBe(400);
+    const results = await Promise.all([primary, secondary].map((worker) => request(worker, 'PATCH', path, admin, { status: 'COMPLETED', confirmCodReceived: true })));
+    expect(results.map((result) => result.http)).toEqual([200, 200]);
+    for (const result of results) expect(result.body).toMatchObject({ status: 'COMPLETED', paymentStatus: 'PAID' });
+    expect(await state(sale.body.id)).toMatchObject({ order: 'COMPLETED', payment: 'PAID', hold: 'CONSUMED', intent: ['MANUAL/PAID'] });
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+    expect(await db.paymentTransaction.count({ where: { orderId: sale.body.id, provider: 'MANUAL', status: 'PAID' } })).toBe(1);
+    expect((await request(primary, 'GET', `/orders/me/${sale.body.id}/payment-status`, customers[0])).body).toMatchObject({ status: 'COMPLETED', paymentStatus: 'PAID' });
+    expect((await request<Array<{ id: string; status: string; paymentStatus: string }>>(primary, 'GET', '/orders/admin', admin)).body).toEqual(expect.arrayContaining([expect.objectContaining({ id: sale.body.id, status: 'COMPLETED', paymentStatus: 'PAID' })]));
+  });
+
+  standardIt('requires a verified Casso transaction before completing a transfer order', async () => {
+    const product = await createProduct(1);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }]);
+    expect(sale.http).toBe(201);
+    await db.order.update({ where: { id: sale.body.id }, data: { status: 'SHIPPING', paymentStatus: 'PAID' } });
+    expect((await request(primary, 'PATCH', `/orders/admin/${sale.body.id}/status`, admin, { status: 'COMPLETED' })).http).toBe(409);
+    expect((await db.order.findUniqueOrThrow({ where: { id: sale.body.id } })).status).toBe('SHIPPING');
+    const validProduct = await createProduct(1);
+    const valid = await checkout(primary, ++group, 1, [{ productId: validProduct.id, quantity: 1 }]);
+    expect((await webhook(primary, transaction(valid.body.bankPayment!.code))).http).toBe(200);
+    const path = `/orders/admin/${valid.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'SHIPPING', 'COMPLETED']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect(await state(valid.body.id)).toMatchObject({ order: 'COMPLETED', payment: 'PAID', hold: 'CONSUMED' });
+    expect(await stockState(validProduct.id)).toMatchObject({ stock: 0, held: 0 });
+  });
+
+  standardIt('rolls back COD completion if creating its payment receipt fails', async () => {
+    const product = await createProduct(1);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'SHIPPING']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    await db.paymentTransaction.create({ data: { id: `PAY-${randomUUID()}`, orderId: sale.body.id, provider: 'MANUAL', method: 'COD', providerRequestId: `MANUAL-PAY-${sale.body.id}`, amount: 11000, status: 'FAILED' } });
+    expect((await request(primary, 'PATCH', path, admin, { status: 'COMPLETED', confirmCodReceived: true })).http).toBeGreaterThanOrEqual(400);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'SHIPPING', payment: 'PENDING', hold: 'CONSUMED', intent: ['MANUAL/FAILED'] });
+    expect(await db.paymentTransaction.count({ where: { orderId: sale.body.id, status: 'PAID' } })).toBe(0);
+    expect(await db.orderStatusHistory.count({ where: { orderId: sale.body.id, toStatus: 'COMPLETED' } })).toBe(0);
+    expect(await stockState(product.id)).toMatchObject({ stock: 0, held: 0 });
+  });
+
+  standardIt('does not deduct COD again when paid, shipped and completed', async () => {
+    const product = await createProduct(2);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+    expect((await request(primary, 'PATCH', `/orders/admin/${sale.body.id}/payment-status`, admin, { status: 'PAID' })).http).toBe(200);
+    for (const status of ['SHIPPING', 'COMPLETED']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
+    expect(await state(sale.body.id)).toMatchObject({ order: 'COMPLETED', payment: 'PAID', hold: 'CONSUMED' });
+  });
+
+  standardIt('keeps refund separate from goods receipt before cancelling a paid transfer', async () => {
+    const product = await createProduct(1);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }]);
+    expect(sale.http).toBe(201);
+    expect((await webhook(primary, transaction(sale.body.bankPayment!.code))).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 0, held: 0 });
+    const refund = await request<{ refunds: Array<{ id: string }> }>(primary, 'POST', `/orders/admin/${sale.body.id}/refunds`, admin, { amount: 11000, reason: 'Test' });
+    expect(refund.http).toBe(201);
+    const refundPath = `/orders/admin/refunds/${refund.body.refunds[0].id}/status`;
+    for (const status of ['APPROVED', 'PROCESSING']) expect((await request(primary, 'PATCH', refundPath, admin, { status })).http).toBe(200);
+    expect((await request(primary, 'PATCH', refundPath, admin, { status: 'COMPLETED', proof: `PROOF-${randomUUID()}` })).http).toBe(200);
+    expect(await stockState(product.id)).toMatchObject({ stock: 0, held: 0 });
+    const cancelPath = `/orders/admin/${sale.body.id}/cancel-after-return`;
+    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã hoàn tiền' })).http).toBe(409);
+    expect((await request(primary, 'POST', `/orders/admin/${sale.body.id}/return-receipts`, admin, { receiptKey: randomUUID(), items: [{ productId: product.id, quantity: 1, storeId: `${tag}-store`, condition: 'SELLABLE' }] })).http).toBe(201);
+    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0 });
+    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã xác nhận chứng từ hoàn tiền' })).http).toBe(201);
+    expect(await state(sale.body.id)).toMatchObject({ order: 'CANCELLED', payment: 'REFUNDED', hold: 'CONSUMED' });
+  });
+
+  standardIt('blocks a legacy unallocated hold from being consumed or silently allocated', async () => {
+    const product = await createProduct(2);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    await db.warehouseReservation.update({ where: { orderId: sale.body.id }, data: { requestPayload: { mode: 'local' } } });
+    const save = { id: product.id, sku: product.sku, name: product.name, slug: product.slug, price: '10000', saleType: 'DIRECT_ORDER', status: 'ACTIVE', stockByStore: [{ storeId: `${tag}-store`, quantity: 2 }], images: [], models3D: [] };
+    expect((await request(primary, 'POST', '/products', admin, save)).http).toBe(201);
+    expect((await request(primary, 'POST', '/products', admin, { ...save, stockByStore: [{ storeId: `${tag}-store`, quantity: 3 }] })).http).toBe(409);
+    expect((await checkout(secondary, ++group, 1, [{ productId: product.id, quantity: 1 }], { method: 'COD' })).http).toBe(409);
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    expect((await request(primary, 'PATCH', path, staff, { status: 'AWAITING_DELIVERY' })).http).toBe(409);
+    expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 1 });
+  });
+
+  standardIt('deducts a two-decimal COD order across stores exactly once', async () => {
+    const storeA = `${tag}-fraction-a`, storeB = `${tag}-fraction-b`;
+    await db.showroom.createMany({ data: [{ id: storeA, name: 'Test A', address: 'Test' }, { id: storeB, name: 'Test B', address: 'Test' }] });
+    showrooms.push(storeA, storeB);
+    const product = await createProduct(2.5);
+    expect((await request(secondary, 'POST', '/products', admin, {
+      id: product.id, sku: product.sku, name: product.name, slug: product.slug,
+      price: '10000', saleType: 'DIRECT_ORDER', status: 'ACTIVE',
+      stockByStore: [{ storeId: storeA, quantity: 0.5 }, { storeId: storeB, quantity: 2 }],
+      images: [], models3D: [],
+    })).http).toBe(201);
+    const sale = await checkout(primary, ++group, 0, [{ productId: product.id, quantity: 1 }], { method: 'COD' });
+    expect(sale.http).toBe(201);
+    // Checkout itself accepts integers; simulate a fractional quotation order in the isolated DB.
+    await db.orderItem.updateMany({ where: { orderId: sale.body.id }, data: { quantity: 0.75 } });
+    await db.warehouseReservation.update({ where: { orderId: sale.body.id }, data: { requestPayload: { mode: 'local', cmidAllocationV1: [{ productId: product.id, storeId: storeB, quantity: 0.75 }] } } });
+    expect(await stockState(product.id)).toMatchObject({ stock: 2.5, held: 0.75, available: 1.75 });
+    const path = `/orders/admin/${sale.body.id}/status`;
+    for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'AWAITING_DELIVERY']) {
+      expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
+    }
+    expect(await stockState(product.id)).toMatchObject({ stock: 1.75, held: 0, available: 1.75 });
+    expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).stockByStore).toEqual([
+      { storeId: storeA, quantity: 0.5 }, { storeId: storeB, quantity: 1.25 },
+    ]);
+  });
+
+  standardIt('records an inventory exception without partially deducting a paid basket', async () => {
+    const first = await createProduct(1);
+    const second = await createProduct(1);
+    const sale = await checkout(primary, ++group, 0, [
+      { productId: first.id, quantity: 1 },
+      { productId: second.id, quantity: 1 },
+    ]);
+    expect(sale.http).toBe(201);
+    // Simulate an inconsistent external change only in this isolated test DB.
+    await db.product.update({ where: { id: second.id }, data: { stock: 0 } });
+    const event = transaction(sale.body.bankPayment!.code, { amount: 22_000 });
+    expect((await webhook(primary, event)).http).toBe(200);
+    expect((await db.cassoWebhookEvent.findUniqueOrThrow({ where: { transactionId: String(event.data.id) } })).outcome).toBe('INVENTORY_UNAVAILABLE');
+    expect(await state(sale.body.id)).toMatchObject({ payment: 'PENDING', hold: 'RESERVED' });
+    expect(await stockState(first.id)).toMatchObject({ stock: 1, held: 1, available: 0 });
+    expect(await stockState(second.id)).toMatchObject({ stock: 0, held: 1 });
+  });
+
   standardIt(
     'releases an unpaid customer cancellation once and closes the intent on manual payment',
     async () => {
@@ -926,7 +1202,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const after = await state(second.body.id);
       expect(after).toMatchObject({
         payment: 'PAID',
-        hold: 'RESERVED',
+        hold: 'CONSUMED',
         intent: ['CASSO/FAILED', 'MANUAL/PAID'],
       });
       const incoming = transaction(second.body.bankPayment!.code);
@@ -1111,7 +1387,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const webhookWins = await state(nextId);
       expect(webhookWins).toMatchObject({
         payment: 'PAID',
-        hold: 'RESERVED',
+        hold: 'CONSUMED',
         system: 0,
         casso: 1,
       });
@@ -1171,7 +1447,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
         expect(after).toMatchObject({
           order: 'PENDING_CONFIRMATION',
           payment: 'PAID',
-          hold: 'RESERVED',
+          hold: 'CONSUMED',
           casso: 1,
         });
       }
@@ -1227,11 +1503,13 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const refunded = await state(id);
       expect(refunded).toMatchObject({
         payment: 'REFUNDED',
-        order: 'CANCELLED',
-        hold: 'RELEASED',
+        order: 'PENDING_CONFIRMATION',
+        hold: 'CONSUMED',
         intent: ['CASSO/REFUNDED'],
       });
-      const cod = await checkout(primary, ++group, 1, items, { method: 'COD' });
+      expect(await stockState(p.id)).toMatchObject({ stock: 0, held: 0, available: 0 });
+      const codProduct = await createProduct(1);
+      const cod = await checkout(primary, ++group, 1, [{ productId: codProduct.id, quantity: 1 }], { method: 'COD' });
       expect(cod.http).toBe(201);
       expect(cod.body.paymentExpiresAt).toBeNull();
       await expire(primary);
@@ -1268,12 +1546,10 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       for (const status of [
         'COMPLETED',
         'PENDING_PAYMENT',
-        'PAYMENT_FAILED',
         'PENDING_CONFIRMATION',
         'AWAITING_PICKUP',
         'AWAITING_DELIVERY',
         'SHIPPING',
-        'CANCELLED',
         'RETURNED',
         'PROCESSING',
         'COMPLETED',
@@ -1381,8 +1657,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           status: 'CANCELLED',
         }),
       ).toMatchObject({
-        http: 200,
-        body: { status: 'CANCELLED', legacyPaymentReviewRequired: true },
+        http: 409,
       });
       expect(
         (

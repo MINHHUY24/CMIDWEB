@@ -59,6 +59,15 @@ export interface ProductStoreStock {
   quantity: number;
 }
 
+/** Coverage is per one actual sales unit; paint coverage is per coat. */
+export interface MaterialCalculatorConfig {
+  method: "AREA" | "PAINT";
+  unit: string;
+  coveragePerUnit: number;
+  wastePercent: number;
+  coats?: number;
+}
+
 /* Domain model đầy đủ của một sản phẩm dùng xuyên suốt frontend. */
 export interface Product {
   id: number;
@@ -85,6 +94,9 @@ export interface Product {
   availableStock?: number;
   stockByStore?: ProductStoreStock[];
   isFeatured?: boolean;
+  isComparable?: boolean;
+  materialCalculatorEnabled?: boolean;
+  materialCalculatorConfig?: MaterialCalculatorConfig | null;
   materialIds?: string[];
   supplierId?: string | null;
   /* Các quan hệ dữ liệu phục vụ gallery, 3D và điều hướng catalogue. */

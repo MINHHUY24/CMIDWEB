@@ -69,6 +69,7 @@ export type Quotation = {
 };
 
 export function createQuotationRequest(input: {
+  requestKey?: string;
   siteAddress: string;
   note?: string;
   attachmentUrls?: string[];

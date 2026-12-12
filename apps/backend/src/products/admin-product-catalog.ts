@@ -6,10 +6,8 @@ import {
   type Product3DModel,
   type ProductImage,
 } from '../generated/prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
-  applyStockAvailability,
-  localStockHold,
+  withStockAvailability,
 } from '../warehouse/local-inventory';
 
 type JsonDates<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] };
@@ -19,20 +17,20 @@ type AdminCatalogRow = Product & {
   brand: JsonDates<Brand> | null;
   images: JsonDates<ProductImage>[];
   models3D: JsonDates<Product3DModel>[];
-  heldQuantity: Prisma.Decimal | null;
 };
 
 export async function readAdminProductCatalog(
-  db: PrismaService,
+  db: Prisma.TransactionClient,
   excludedSkus: string[],
 ) {
-  // Keep the editor's full catalogue in one database snapshot and one round trip.
+  // The caller reads catalog and availability in one repeatable-read snapshot.
   const rows = await db.$queryRaw<AdminCatalogRow[]>`
     SELECT
       p.id, p.sku, p.name, p."nameEn", p.slug, p.description, p."descriptionEn",
       p."descriptionHighlights", p."technicalSpecifications", p."usageGuide",
       p."usageGuidePoints", p."salesPolicy", p."salesPolicyPoints", p.price,
-      p.unit, p.stock, p."stockByStore", p."isFeatured", p."materialIds",
+      p.unit, p.stock, p."stockByStore", p."isFeatured", p."isComparable",
+      p."materialCalculatorEnabled", p."materialCalculatorConfig", p."materialIds",
       p."supplierId", p."saleType", p.status, p."categoryId", p."brandId",
       p."createdAt", p."updatedAt",
       CASE WHEN c.id IS NOT NULL THEN jsonb_build_object(
@@ -50,8 +48,7 @@ export async function readAdminProductCatalog(
         'posterUrl', m."posterUrl", 'format', m.format, 'version', m.version,
         'lodLevel', m."lodLevel", 'mobileReady', m."mobileReady", 'isActive', m."isActive",
         'createdAt', m."createdAt", 'updatedAt', m."updatedAt"
-      )) END AS "models3D",
-      holds.quantity AS "heldQuantity"
+      )) END AS "models3D"
     FROM products p
     LEFT JOIN categories c ON c.id = p."categoryId"
     LEFT JOIN brands b ON b.id = p."brandId"
@@ -65,34 +62,22 @@ export async function readAdminProductCatalog(
       FROM product_images i
       WHERE i."productId" = p.id
     ) gallery ON true
-    LEFT JOIN (
-      SELECT item."productId", SUM(item.quantity) AS quantity
-      FROM warehouse_reservations hold
-      JOIN order_items item ON item."orderId" = hold.order_id
-      WHERE hold.source = ${localStockHold.source}::"WarehouseReservationSource"
-        AND hold.status = ${localStockHold.status}::"WarehouseReservationStatus"
-      GROUP BY item."productId"
-    ) holds ON holds."productId" = p.id
     WHERE p.sku NOT IN (${Prisma.join(excludedSkus)})
     ORDER BY p."createdAt" DESC
   `;
 
-  return rows.map(
-    ({ category, brand, images, models3D, heldQuantity, ...product }) =>
-      applyStockAvailability(
-        {
-          ...product,
-          category: category && restoreTimestamps(category),
-          brand: brand && restoreTimestamps(brand),
-          images: images.map((image) => ({
-            ...image,
-            createdAt: utcDate(image.createdAt),
-          })),
-          models3D: models3D.map(restoreTimestamps),
-        },
-        heldQuantity ?? 0,
-      ),
-  );
+  return withStockAvailability(db, rows.map(
+    ({ category, brand, images, models3D, ...product }) => ({
+      ...product,
+      category: category && restoreTimestamps(category),
+      brand: brand && restoreTimestamps(brand),
+      images: images.map((image) => ({
+        ...image,
+        createdAt: utcDate(image.createdAt),
+      })),
+      models3D: models3D.map(restoreTimestamps),
+    }),
+  ));
 }
 
 function restoreTimestamps<T extends { createdAt: string; updatedAt: string }>(

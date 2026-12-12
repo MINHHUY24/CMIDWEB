@@ -4,14 +4,21 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderStatus, Prisma, ProductStatus } from '../generated/prisma/client';
+import {
+  OrderStatus,
+  Prisma,
+  ProductStatus,
+  SaleType,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { readAdminProductCatalog } from './admin-product-catalog';
 import { SaveProductDto } from './dto/save-product.dto';
 import {
+  heldByProduct,
   lockProducts,
   withStockAvailability,
 } from '../warehouse/local-inventory';
+import { activeAllocations } from '../warehouse/store-allocation';
 
 const productRemovalOrderStatuses = new Set<OrderStatus>([
   OrderStatus.CANCELLED,
@@ -38,7 +45,63 @@ export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAllForAdmin() {
-    return readAdminProductCatalog(this.prisma, deploymentTestSkus);
+    return this.prisma.$transaction((tx) => readAdminProductCatalog(tx, deploymentTestSkus), { isolationLevel: 'RepeatableRead' });
+  }
+
+  async findComparison(rawIds?: string) {
+    const parts = rawIds?.split(',') ?? [];
+    if (
+      !parts.length ||
+      parts.length > 3 ||
+      parts.some((part) => !/^[1-9]\d{0,9}$/.test(part))
+    ) {
+      throw new BadRequestException('Chọn từ một đến ba sản phẩm hợp lệ.');
+    }
+    const ids = parts.map(Number);
+    if (
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => id > 2_147_483_647)
+    ) {
+      throw new BadRequestException('Danh sách sản phẩm không hợp lệ.');
+    }
+    const found = await this.prisma.product.findMany({
+      where: {
+        id: { in: ids },
+        sku: { notIn: deploymentTestSkus },
+        status: { in: [ProductStatus.ACTIVE, ProductStatus.OUT_OF_STOCK] },
+        isComparable: true,
+        categoryId: { not: null },
+      },
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        slug: true,
+        price: true,
+        unit: true,
+        saleType: true,
+        status: true,
+        technicalSpecifications: true,
+        categoryId: true,
+        category: { select: { id: true, name: true, slug: true } },
+        brand: { select: { name: true } },
+        images: {
+          select: { imageUrl: true, altText: true },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+          take: 1,
+        },
+      },
+    });
+    const byId = new Map(found.map((product) => [product.id, product]));
+    const products = ids.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : []));
+    return {
+      products: products.map((product) => ({
+        ...product,
+        price:
+          product.saleType === SaleType.REQUEST_QUOTE ? null : product.price,
+      })),
+      removedIds: ids.filter((id) => !byId.has(id)),
+    };
   }
 
   async findAll({ includeModels = false }: { includeModels?: boolean } = {}) {
@@ -114,6 +177,26 @@ export class ProductsService {
   }
 
   async save(input: SaveProductDto) {
+    const existingPlanning = input.id
+      ? await this.prisma.product.findUnique({
+          where: { id: input.id },
+          select: {
+            materialCalculatorEnabled: true,
+            materialCalculatorConfig: true,
+          },
+        })
+      : null;
+    if (
+      input.materialCalculatorEnabled ??
+      existingPlanning?.materialCalculatorEnabled
+    ) {
+      validateMaterialCalculatorConfig(
+        input.materialCalculatorConfig === undefined
+          ? existingPlanning?.materialCalculatorConfig
+          : input.materialCalculatorConfig,
+        input.unit,
+      );
+    }
     const references = await this.resolveReferences(input);
     await this.assertModelOwnership(input);
     const stockByStore = input.stockByStore?.map((storeStock) => ({
@@ -162,6 +245,20 @@ export class ProductsService {
       stock: totalStock?.toNumber() ?? input.stock,
       stockByStore: toJson(stockByStore),
       isFeatured: input.isFeatured ?? false,
+      ...(typeof input.isComparable === 'boolean'
+        ? { isComparable: input.isComparable }
+        : {}),
+      ...(typeof input.materialCalculatorEnabled === 'boolean'
+        ? { materialCalculatorEnabled: input.materialCalculatorEnabled }
+        : {}),
+      ...(input.materialCalculatorConfig !== undefined
+        ? {
+            materialCalculatorConfig:
+              input.materialCalculatorConfig === null
+                ? Prisma.DbNull
+                : toJson(input.materialCalculatorConfig),
+          }
+        : {}),
       materialIds: toJson(input.materialIds),
       supplierId: cleanText(input.supplierId),
       categoryId: references.categoryId,
@@ -190,10 +287,31 @@ export class ProductsService {
         await lockProducts(tx, [id]);
         const existing = await tx.product.findUnique({
           where: { id },
-          select: { id: true },
+          select: { id: true, stock: true, stockByStore: true },
         });
 
         if (existing) {
+          if (stockByStore === undefined && data.stock !== undefined && Array.isArray(existing.stockByStore) && existing.stockByStore.length > 0 && !new Prisma.Decimal(data.stock ?? 0).equals(existing.stock ?? 0)) {
+            throw new ConflictException('Sản phẩm có tồn theo cửa hàng; hãy cập nhật số lượng theo từng cửa hàng.');
+          }
+          if (stockByStore && !sameStoreStocks(stockByStore, existing.stockByStore)) {
+            const held = await activeAllocations(tx, [id]);
+            for (const item of held) {
+              const desired = stockByStore.find((store) => store.storeId === item.storeId);
+              const total = held.filter((a) => a.storeId === item.storeId).reduce((sum, a) => sum.plus(a.quantity), new Prisma.Decimal(0));
+              if (!desired || new Prisma.Decimal(desired.quantity).lt(total)) throw new ConflictException('Tồn của cửa hàng không được thấp hơn số đang giữ.');
+            }
+          }
+          if (data.stock !== undefined) {
+            const nextStock = new Prisma.Decimal(data.stock ?? 0);
+            const existingStock = new Prisma.Decimal(existing.stock ?? 0);
+            if (!nextStock.equals(existingStock)) {
+              const reserved = (await heldByProduct(tx, [id])).get(id) ?? new Prisma.Decimal(0);
+              if (nextStock.lt(reserved)) {
+                throw new ConflictException('Tồn kho không được thấp hơn số lượng đang giữ. Hãy đối soát đơn hàng trước.');
+              }
+            }
+          }
           const saved = await tx.product.update({
             where: { id: existing.id },
             data: {
@@ -210,7 +328,8 @@ export class ProductsService {
       if (updated) return updated;
     }
 
-    const saved = await this.prisma.product.create({
+    return this.prisma.$transaction(async (tx) => {
+    const saved = await tx.product.create({
       data: {
         ...data,
         images: { create: images },
@@ -218,12 +337,8 @@ export class ProductsService {
       },
       include: productRelations,
     });
-    return {
-      ...saved,
-      stock: saved.stock == null ? null : Number(saved.stock),
-      reservedStock: 0,
-      availableStock: Number(saved.stock ?? 0),
-    };
+    return (await withStockAvailability(tx, [saved]))[0];
+    });
   }
 
   async remove(id: number) {
@@ -327,6 +442,35 @@ export class ProductsService {
   }
 }
 
+function validateMaterialCalculatorConfig(
+  value: unknown,
+  unit: string | null | undefined,
+) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new BadRequestException('Cần cấu hình tính toán vật liệu hợp lệ.');
+  }
+  const config = value as Record<string, unknown>;
+  const positive = (n: unknown) =>
+    typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 1_000_000;
+  if (
+    !['AREA', 'PAINT'].includes(String(config.method)) ||
+    typeof config.unit !== 'string' ||
+    !unit?.trim() ||
+    config.unit.trim().toLocaleLowerCase('vi') !==
+      unit.trim().toLocaleLowerCase('vi') ||
+    !positive(config.coveragePerUnit) ||
+    typeof config.wastePercent !== 'number' ||
+    !Number.isFinite(config.wastePercent) ||
+    config.wastePercent < 0 ||
+    config.wastePercent > 100 ||
+    (config.method === 'PAINT' &&
+      (!Number.isInteger(config.coats) || !positive(config.coats)))
+  )
+    throw new BadRequestException(
+      'Cấu hình tính vật liệu hoặc đơn vị bán không hợp lệ.',
+    );
+}
+
 function isProductOrderItemConstraintError(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -346,6 +490,11 @@ const productRelations = {
 function cleanText(value: string | null | undefined) {
   const normalized = value?.trim();
   return normalized || null;
+}
+
+function sameStoreStocks(next: Array<{ storeId: string; quantity: number }>, previous: Prisma.JsonValue) {
+  if (!Array.isArray(previous) || previous.length !== next.length) return false;
+  return next.every((store) => previous.some((entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && entry.storeId === store.storeId && entry.quantity === store.quantity));
 }
 
 function toJson(value: unknown): Prisma.InputJsonValue | undefined {

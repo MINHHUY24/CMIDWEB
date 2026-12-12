@@ -47,6 +47,17 @@ const metadata: Record<'vi' | 'en', Record<string, LocalizedPageMetadata>> = {
       image: heroProjectImage,
       imageAlt: 'Dự án nội thất và vật liệu của CMID',
     },
+    '/du-an/du-toan': {
+      title: 'Dự toán công trình | CMID',
+      description: 'Tính toán vật liệu và dự kiến chi phí cho từng không gian cùng CMID.',
+      image: heroProjectImage,
+      imageAlt: 'Không gian nội thất và vật liệu CMID',
+    },
+    '/so-sanh': {
+      title: 'So sánh sản phẩm | CMID',
+      description: 'So sánh thông tin sản phẩm vật liệu và nội thất CMID.',
+      robots: 'noindex,follow',
+    },
     '/dich-vu': {
       title: 'Dịch vụ tư vấn, báo giá và giao hàng | CMID',
       description: 'CMID hỗ trợ tư vấn vật liệu, báo giá dự án, đặt hàng và đồng hành trong quá trình hoàn thiện công trình.',
@@ -122,6 +133,17 @@ const metadata: Record<'vi' | 'en', Record<string, LocalizedPageMetadata>> = {
       description: 'Discover selected CMID projects with tailored material and interior solutions for each space.',
       image: heroProjectImage,
       imageAlt: 'CMID interior and material project',
+    },
+    '/du-an/du-toan': {
+      title: 'Project Estimator | CMID',
+      description: 'Estimate materials and costs for your spaces with CMID.',
+      image: heroProjectImage,
+      imageAlt: 'CMID interiors and materials',
+    },
+    '/so-sanh': {
+      title: 'Compare Products | CMID',
+      description: 'Compare CMID materials and interior products.',
+      robots: 'noindex,follow',
     },
     '/dich-vu': {
       title: 'Consultation, Quotations & Delivery Services | CMID',

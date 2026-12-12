@@ -7,7 +7,14 @@ import { withVerifiedPostgresTls } from '../config/postgres-ssl';
 
 @Injectable()
 export class PrismaService
-  extends PrismaClient<{ adapter: PrismaPg; log: [{ emit: 'event'; level: 'query' }] }, 'query'>
+  extends PrismaClient<
+    {
+      adapter: PrismaPg;
+      log: [{ emit: 'event'; level: 'query' }];
+      omit: { order: { legacyIdempotencyKey: true } };
+    },
+    'query'
+  >
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly pool: Pool;
@@ -24,7 +31,11 @@ export class PrismaService
       connectionString: withVerifiedPostgresTls(connectionString),
       connectionTimeoutMillis: 12_000,
     });
-    super({ adapter: new PrismaPg(pool, { disposeExternalPool: true }), log: [{ emit: 'event', level: 'query' }] });
+    super({
+      adapter: new PrismaPg(pool, { disposeExternalPool: true }),
+      log: [{ emit: 'event', level: 'query' }],
+      omit: { order: { legacyIdempotencyKey: true } },
+    });
     this.pool = pool;
     this.$on('query', (event) => this.queryLatency.observe(event.duration));
   }

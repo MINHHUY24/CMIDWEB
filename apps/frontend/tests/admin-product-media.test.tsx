@@ -57,26 +57,39 @@ function editor(input = product, onSaved = () => {}) {
 }
 
 describe('product media', () => {
-  it('accepts typed positive integers only for store stock', async () => {
+  it('saves independent comparison and calculator settings and retains disabled configuration', async () => {
+    const config = { method: 'AREA' as const, unit: 'cái', coveragePerUnit: 1.44, wastePercent: 10 }
+    const onSaved = vi.fn()
+    editor({ ...product, isComparable: true, materialCalculatorEnabled: true, materialCalculatorConfig: config }, onSaved)
+    await screen.findByText('TRELLIS đã kết nối')
+    expect((screen.getByLabelText('Cho phép so sánh sản phẩm') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('Cho phép tính toán vật liệu') as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByLabelText('Cho phép so sánh sản phẩm'))
+    fireEvent.click(screen.getByLabelText('Cho phép tính toán vật liệu'))
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({ isComparable: false, materialCalculatorEnabled: false, materialCalculatorConfig: config }))
+  })
+  it('accepts nonnegative store stock with at most two decimal places', async () => {
     editor({ ...product, stock: 6, stockByStore: [{ storeId: 'showroom-1', quantity: 6 }] })
     await screen.findByText('TRELLIS đã kết nối')
     const input = screen.getByLabelText('Số lượng tồn kho tại cửa hàng 1') as HTMLInputElement
     expect(input.type).toBe('text')
-    expect(input.inputMode).toBe('numeric')
-    for (const invalid of ['5.22', '5,22', '-1', '1e3']) {
+    expect(input.inputMode).toBe('decimal')
+    for (const invalid of ['5.222', '5,22', '-1', '1e3']) {
       fireEvent.change(input, { target: { value: invalid } })
       expect(input.value).toBe('6')
     }
-    fireEvent.change(input, { target: { value: '0' } })
+    fireEvent.change(input, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
-    expect(screen.getByText('Số lượng tồn kho phải là số nguyên dương.')).toBeTruthy()
+    expect(screen.getByText('Mỗi dòng tồn kho cần chọn cửa hàng và nhập số lượng.')).toBeTruthy()
     expect(productService.saveProduct).not.toHaveBeenCalled()
-    fireEvent.change(input, { target: { value: '15' } })
+    fireEvent.change(input, { target: { value: '15.25' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
-    await waitFor(() => expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({ stock: 15 })))
+    await waitFor(() => expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({ stock: 15.25 })))
   })
 
-  it('allows saving actual stock below the quantity held and warns about the shortage', async () => {
+  it('blocks saving stock below the quantity held and warns about the shortage', async () => {
     const onSaved = vi.fn()
     editor({ ...product, stock: 6, reservedStock: 5,
       stockByStore: [{ storeId: 'showroom-1', quantity: 6 }] }, onSaved)
@@ -88,12 +101,9 @@ describe('product media', () => {
     expect(screen.getByRole('button', { name: 'Trạng thái catalogue' }).textContent).toBe('Hết hàng (tự động)')
     expect(screen.getByText(/Tồn nhập thấp hơn số đang giữ/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu sản phẩm' }))
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
-    expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({
-      status: 'ACTIVE',
-      stock: 1,
-      stockByStore: [{ storeId: 'showroom-1', quantity: 1 }],
-    }))
+    expect(screen.getByText('Tồn kho không được thấp hơn số lượng đang giữ. Hãy đối soát đơn hàng trước.')).toBeTruthy()
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(productService.saveProduct).not.toHaveBeenCalled()
   })
 
   it('finishes saving to the API even when the browser product cache is full', async () => {

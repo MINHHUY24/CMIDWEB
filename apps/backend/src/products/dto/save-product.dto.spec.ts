@@ -23,8 +23,9 @@ describe('store stock validation', () => {
     expect(await validate(input(0))).toHaveLength(0);
   });
 
-  it('rejects fractional and negative stock', async () => {
-    expect(await validate(input(5.22))).not.toHaveLength(0);
+  it('accepts two decimal places and rejects finer or negative stock', async () => {
+    expect(await validate(input(5.22))).toHaveLength(0);
+    expect(await validate(input(5.222))).not.toHaveLength(0);
     expect(await validate(input(-1))).not.toHaveLength(0);
   });
 });

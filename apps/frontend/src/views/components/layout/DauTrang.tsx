@@ -3,6 +3,8 @@
  */
 import {
   EnvelopeSimpleIcon,
+  CaretDownIcon,
+  CaretRightIcon,
   ListIcon,
   MoonIcon,
   PhoneIcon,
@@ -11,8 +13,8 @@ import {
   UserCircleIcon,
   XIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useCart } from '../../../controllers/state/GioHangContext'
 import { useLanguage } from '../../../controllers/state/NgonNguContext'
 import { useUser } from '../../../controllers/state/NguoiDungContext'
@@ -25,6 +27,11 @@ const navLinkClassName = ({ isActive }: { isActive: boolean }): string =>
 
 export function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [projectsOpen, setProjectsOpen] = useState(false)
+  const [mobileProjectsOpen, setMobileProjectsOpen] = useState(false)
+  const projectsRef = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const projectsActive = pathname === '/du-an' || pathname.startsWith('/du-an/')
   const { colorTheme, toggleColorTheme } = useColorTheme()
   const { itemCount } = useCart()
   const { content, language, setLanguage } = useLanguage()
@@ -62,7 +69,32 @@ export function SiteHeader() {
     }
   }, [isMenuOpen])
 
-  const renderNavigationLinks = () => mainNavigation.map((item) => (
+  useEffect(() => {
+    if (!projectsOpen) return
+    const closeOutside = (event: PointerEvent) => { if (!projectsRef.current?.contains(event.target as Node)) setProjectsOpen(false) }
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setProjectsOpen(false) }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeEscape)
+    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeEscape) }
+  }, [projectsOpen])
+
+  const renderNavigationLinks = (mobile = false) => mainNavigation.map((item) => item.to === '/du-an' ? mobile ? (
+    <div className="mobile-projects" key={item.to}>
+      <button type="button" className={`site-nav__link mobile-projects__trigger${projectsActive ? ' site-nav__link--active' : ''}`} aria-expanded={mobileProjectsOpen} aria-controls="mobile-project-links" onClick={() => setMobileProjectsOpen(!mobileProjectsOpen)}>{item.label}<CaretRightIcon size={17} className={mobileProjectsOpen ? 'is-open' : ''} /></button>
+      <div className={`mobile-projects__collapse${mobileProjectsOpen ? ' is-open' : ''}`}><div id="mobile-project-links" inert={!mobileProjectsOpen}>
+        <NavLink end to="/du-an" onClick={() => setIsMenuOpen(false)}>{language === 'vi' ? 'Dự án tiêu biểu' : 'Featured projects'}</NavLink>
+        <NavLink to="/du-an/du-toan" onClick={() => setIsMenuOpen(false)}>{language === 'vi' ? 'Dự toán công trình' : 'Project estimate'}</NavLink>
+      </div></div>
+    </div>
+  ) : (
+    <div className="site-projects" key={item.to} ref={projectsRef} onMouseEnter={() => setProjectsOpen(true)} onMouseLeave={() => setProjectsOpen(false)}>
+      <button type="button" className={`site-nav__link site-projects__trigger${projectsActive ? ' site-nav__link--active' : ''}`} aria-expanded={projectsOpen} aria-controls="desktop-project-links" onClick={() => setProjectsOpen(!projectsOpen)}>{item.label}<CaretDownIcon size={14} className={projectsOpen ? 'is-open' : ''} /></button>
+      <div id="desktop-project-links" className={`site-projects__menu${projectsOpen ? ' is-open' : ''}`} inert={!projectsOpen}>
+        <NavLink end to="/du-an" onClick={() => setProjectsOpen(false)}>{language === 'vi' ? 'Dự án tiêu biểu' : 'Featured projects'}</NavLink>
+        <NavLink to="/du-an/du-toan" onClick={() => setProjectsOpen(false)}>{language === 'vi' ? 'Dự toán công trình' : 'Project estimate'}</NavLink>
+      </div>
+    </div>
+  ) : (
     <NavLink
       key={item.label}
       to={item.to}
@@ -173,7 +205,7 @@ export function SiteHeader() {
           aria-controls="mobile-navigation"
           aria-label={isMenuOpen ? content.header.menuClose : content.header.menuOpen}
           aria-expanded={isMenuOpen}
-          onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+          onClick={() => { if (!isMenuOpen && projectsActive) setMobileProjectsOpen(true); setIsMenuOpen((isOpen) => !isOpen) }}
         >
           <ListIcon size={28} />
         </button>
@@ -210,7 +242,7 @@ export function SiteHeader() {
           </button>
         </div>
         <nav className="mobile-navigation__links" aria-label={mainNavigationLabel}>
-          {renderNavigationLinks()}
+          {renderNavigationLinks(true)}
         </nav>
       </aside>
       </div>

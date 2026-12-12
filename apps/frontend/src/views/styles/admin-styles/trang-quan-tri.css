@@ -4832,6 +4832,78 @@ html[data-theme='dark'] .admin-shell--skeleton .admin-topbar .cmid-skeleton::aft
   justify-self: end;
 }
 
+.admin-order-refund-form {
+  gap: 0;
+}
+
+.admin-order-refund-form__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  color: var(--admin-ink);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-order-refund-form__toggle svg {
+  flex: none;
+  color: var(--admin-muted);
+  transition: transform 300ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.admin-order-refund-form__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.admin-order-refund-form__toggle:focus-visible {
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 4px;
+}
+
+.admin-order-refund-form__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: clip;
+  transition: grid-template-rows 340ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.admin-order-refund-form__panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.admin-order-refund-form__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-7px);
+  transition: opacity 160ms ease-out, transform 340ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.admin-order-refund-form__panel.is-open .admin-order-refund-form__panel-inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.admin-order-refund-form__fields {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-order-refund-form__toggle svg,
+  .admin-order-refund-form__panel,
+  .admin-order-refund-form__panel-inner {
+    transition: none;
+  }
+}
+
 .admin-order-history article {
   display: grid;
   gap: 4px;

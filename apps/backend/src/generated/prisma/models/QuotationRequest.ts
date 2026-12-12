@@ -45,6 +45,8 @@ export type QuotationRequestMinAggregateOutputType = {
   customerPhone: string | null
   siteAddress: string | null
   note: string | null
+  requestKey: string | null
+  requestHash: string | null
   status: $Enums.QuotationRequestStatus | null
   assignedToId: number | null
   receivedAt: Date | null
@@ -63,6 +65,8 @@ export type QuotationRequestMaxAggregateOutputType = {
   customerPhone: string | null
   siteAddress: string | null
   note: string | null
+  requestKey: string | null
+  requestHash: string | null
   status: $Enums.QuotationRequestStatus | null
   assignedToId: number | null
   receivedAt: Date | null
@@ -82,6 +86,8 @@ export type QuotationRequestCountAggregateOutputType = {
   siteAddress: number
   note: number
   attachmentUrls: number
+  requestKey: number
+  requestHash: number
   status: number
   assignedToId: number
   receivedAt: number
@@ -112,6 +118,8 @@ export type QuotationRequestMinAggregateInputType = {
   customerPhone?: true
   siteAddress?: true
   note?: true
+  requestKey?: true
+  requestHash?: true
   status?: true
   assignedToId?: true
   receivedAt?: true
@@ -130,6 +138,8 @@ export type QuotationRequestMaxAggregateInputType = {
   customerPhone?: true
   siteAddress?: true
   note?: true
+  requestKey?: true
+  requestHash?: true
   status?: true
   assignedToId?: true
   receivedAt?: true
@@ -149,6 +159,8 @@ export type QuotationRequestCountAggregateInputType = {
   siteAddress?: true
   note?: true
   attachmentUrls?: true
+  requestKey?: true
+  requestHash?: true
   status?: true
   assignedToId?: true
   receivedAt?: true
@@ -255,6 +267,8 @@ export type QuotationRequestGroupByOutputType = {
   siteAddress: string
   note: string | null
   attachmentUrls: runtime.JsonValue | null
+  requestKey: string | null
+  requestHash: string | null
   status: $Enums.QuotationRequestStatus
   assignedToId: number | null
   receivedAt: Date | null
@@ -297,6 +311,8 @@ export type QuotationRequestWhereInput = {
   siteAddress?: Prisma.StringFilter<"QuotationRequest"> | string
   note?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   attachmentUrls?: Prisma.JsonNullableFilter<"QuotationRequest">
+  requestKey?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   status?: Prisma.EnumQuotationRequestStatusFilter<"QuotationRequest"> | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.IntNullableFilter<"QuotationRequest"> | number | null
   receivedAt?: Prisma.DateTimeNullableFilter<"QuotationRequest"> | Date | string | null
@@ -320,6 +336,8 @@ export type QuotationRequestOrderByWithRelationInput = {
   siteAddress?: Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   attachmentUrls?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   assignedToId?: Prisma.SortOrderInput | Prisma.SortOrder
   receivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -336,6 +354,7 @@ export type QuotationRequestOrderByWithRelationInput = {
 export type QuotationRequestWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   code?: string
+  customerId_requestKey?: Prisma.QuotationRequestCustomerIdRequestKeyCompoundUniqueInput
   AND?: Prisma.QuotationRequestWhereInput | Prisma.QuotationRequestWhereInput[]
   OR?: Prisma.QuotationRequestWhereInput[]
   NOT?: Prisma.QuotationRequestWhereInput | Prisma.QuotationRequestWhereInput[]
@@ -346,6 +365,8 @@ export type QuotationRequestWhereUniqueInput = Prisma.AtLeast<{
   siteAddress?: Prisma.StringFilter<"QuotationRequest"> | string
   note?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   attachmentUrls?: Prisma.JsonNullableFilter<"QuotationRequest">
+  requestKey?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   status?: Prisma.EnumQuotationRequestStatusFilter<"QuotationRequest"> | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.IntNullableFilter<"QuotationRequest"> | number | null
   receivedAt?: Prisma.DateTimeNullableFilter<"QuotationRequest"> | Date | string | null
@@ -357,7 +378,7 @@ export type QuotationRequestWhereUniqueInput = Prisma.AtLeast<{
   assignedTo?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   items?: Prisma.QuotationRequestItemListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
-}, "id" | "code">
+}, "id" | "code" | "customerId_requestKey">
 
 export type QuotationRequestOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -369,6 +390,8 @@ export type QuotationRequestOrderByWithAggregationInput = {
   siteAddress?: Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   attachmentUrls?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestHash?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   assignedToId?: Prisma.SortOrderInput | Prisma.SortOrder
   receivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -396,6 +419,8 @@ export type QuotationRequestScalarWhereWithAggregatesInput = {
   siteAddress?: Prisma.StringWithAggregatesFilter<"QuotationRequest"> | string
   note?: Prisma.StringNullableWithAggregatesFilter<"QuotationRequest"> | string | null
   attachmentUrls?: Prisma.JsonNullableWithAggregatesFilter<"QuotationRequest">
+  requestKey?: Prisma.StringNullableWithAggregatesFilter<"QuotationRequest"> | string | null
+  requestHash?: Prisma.StringNullableWithAggregatesFilter<"QuotationRequest"> | string | null
   status?: Prisma.EnumQuotationRequestStatusWithAggregatesFilter<"QuotationRequest"> | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.IntNullableWithAggregatesFilter<"QuotationRequest"> | number | null
   receivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"QuotationRequest"> | Date | string | null
@@ -414,6 +439,8 @@ export type QuotationRequestCreateInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -436,6 +463,8 @@ export type QuotationRequestUncheckedCreateInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -456,6 +485,8 @@ export type QuotationRequestUpdateInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -478,6 +509,8 @@ export type QuotationRequestUncheckedUpdateInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -499,6 +532,8 @@ export type QuotationRequestCreateManyInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -517,6 +552,8 @@ export type QuotationRequestUpdateManyMutationInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -535,6 +572,8 @@ export type QuotationRequestUncheckedUpdateManyInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -554,6 +593,11 @@ export type QuotationRequestOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type QuotationRequestCustomerIdRequestKeyCompoundUniqueInput = {
+  customerId: number
+  requestKey: string
+}
+
 export type QuotationRequestCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
@@ -564,6 +608,8 @@ export type QuotationRequestCountOrderByAggregateInput = {
   siteAddress?: Prisma.SortOrder
   note?: Prisma.SortOrder
   attachmentUrls?: Prisma.SortOrder
+  requestKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
   assignedToId?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
@@ -587,6 +633,8 @@ export type QuotationRequestMaxOrderByAggregateInput = {
   customerPhone?: Prisma.SortOrder
   siteAddress?: Prisma.SortOrder
   note?: Prisma.SortOrder
+  requestKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
   assignedToId?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
@@ -605,6 +653,8 @@ export type QuotationRequestMinOrderByAggregateInput = {
   customerPhone?: Prisma.SortOrder
   siteAddress?: Prisma.SortOrder
   note?: Prisma.SortOrder
+  requestKey?: Prisma.SortOrder
+  requestHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
   assignedToId?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
@@ -749,6 +799,8 @@ export type QuotationRequestCreateWithoutCustomerInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -769,6 +821,8 @@ export type QuotationRequestUncheckedCreateWithoutCustomerInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -799,6 +853,8 @@ export type QuotationRequestCreateWithoutAssignedToInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -820,6 +876,8 @@ export type QuotationRequestUncheckedCreateWithoutAssignedToInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -869,6 +927,8 @@ export type QuotationRequestScalarWhereInput = {
   siteAddress?: Prisma.StringFilter<"QuotationRequest"> | string
   note?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   attachmentUrls?: Prisma.JsonNullableFilter<"QuotationRequest">
+  requestKey?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
+  requestHash?: Prisma.StringNullableFilter<"QuotationRequest"> | string | null
   status?: Prisma.EnumQuotationRequestStatusFilter<"QuotationRequest"> | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.IntNullableFilter<"QuotationRequest"> | number | null
   receivedAt?: Prisma.DateTimeNullableFilter<"QuotationRequest"> | Date | string | null
@@ -903,6 +963,8 @@ export type QuotationRequestCreateWithoutItemsInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -924,6 +986,8 @@ export type QuotationRequestUncheckedCreateWithoutItemsInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -959,6 +1023,8 @@ export type QuotationRequestUpdateWithoutItemsInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -980,6 +1046,8 @@ export type QuotationRequestUncheckedUpdateWithoutItemsInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -999,6 +1067,8 @@ export type QuotationRequestCreateWithoutQuotationsInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1020,6 +1090,8 @@ export type QuotationRequestUncheckedCreateWithoutQuotationsInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -1055,6 +1127,8 @@ export type QuotationRequestUpdateWithoutQuotationsInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1076,6 +1150,8 @@ export type QuotationRequestUncheckedUpdateWithoutQuotationsInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1095,6 +1171,8 @@ export type QuotationRequestCreateManyCustomerInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   assignedToId?: number | null
   receivedAt?: Date | string | null
@@ -1114,6 +1192,8 @@ export type QuotationRequestCreateManyAssignedToInput = {
   siteAddress: string
   note?: string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: string | null
+  requestHash?: string | null
   status?: $Enums.QuotationRequestStatus
   receivedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1131,6 +1211,8 @@ export type QuotationRequestUpdateWithoutCustomerInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1151,6 +1233,8 @@ export type QuotationRequestUncheckedUpdateWithoutCustomerInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1171,6 +1255,8 @@ export type QuotationRequestUncheckedUpdateManyWithoutCustomerInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   assignedToId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1189,6 +1275,8 @@ export type QuotationRequestUpdateWithoutAssignedToInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1210,6 +1298,8 @@ export type QuotationRequestUncheckedUpdateWithoutAssignedToInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1230,6 +1320,8 @@ export type QuotationRequestUncheckedUpdateManyWithoutAssignedToInput = {
   siteAddress?: Prisma.StringFieldUpdateOperationsInput | string
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentUrls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  requestKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumQuotationRequestStatusFieldUpdateOperationsInput | $Enums.QuotationRequestStatus
   receivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1288,6 +1380,8 @@ export type QuotationRequestSelect<ExtArgs extends runtime.Types.Extensions.Inte
   siteAddress?: boolean
   note?: boolean
   attachmentUrls?: boolean
+  requestKey?: boolean
+  requestHash?: boolean
   status?: boolean
   assignedToId?: boolean
   receivedAt?: boolean
@@ -1312,6 +1406,8 @@ export type QuotationRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   siteAddress?: boolean
   note?: boolean
   attachmentUrls?: boolean
+  requestKey?: boolean
+  requestHash?: boolean
   status?: boolean
   assignedToId?: boolean
   receivedAt?: boolean
@@ -1333,6 +1429,8 @@ export type QuotationRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   siteAddress?: boolean
   note?: boolean
   attachmentUrls?: boolean
+  requestKey?: boolean
+  requestHash?: boolean
   status?: boolean
   assignedToId?: boolean
   receivedAt?: boolean
@@ -1354,6 +1452,8 @@ export type QuotationRequestSelectScalar = {
   siteAddress?: boolean
   note?: boolean
   attachmentUrls?: boolean
+  requestKey?: boolean
+  requestHash?: boolean
   status?: boolean
   assignedToId?: boolean
   receivedAt?: boolean
@@ -1363,7 +1463,7 @@ export type QuotationRequestSelectScalar = {
   updatedAt?: boolean
 }
 
-export type QuotationRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "customerId" | "customerName" | "customerEmail" | "customerPhone" | "siteAddress" | "note" | "attachmentUrls" | "status" | "assignedToId" | "receivedAt" | "cancelledAt" | "cancellationNote" | "createdAt" | "updatedAt", ExtArgs["result"]["quotationRequest"]>
+export type QuotationRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "customerId" | "customerName" | "customerEmail" | "customerPhone" | "siteAddress" | "note" | "attachmentUrls" | "requestKey" | "requestHash" | "status" | "assignedToId" | "receivedAt" | "cancelledAt" | "cancellationNote" | "createdAt" | "updatedAt", ExtArgs["result"]["quotationRequest"]>
 export type QuotationRequestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   assignedTo?: boolean | Prisma.QuotationRequest$assignedToArgs<ExtArgs>
@@ -1398,6 +1498,8 @@ export type $QuotationRequestPayload<ExtArgs extends runtime.Types.Extensions.In
     siteAddress: string
     note: string | null
     attachmentUrls: runtime.JsonValue | null
+    requestKey: string | null
+    requestHash: string | null
     status: $Enums.QuotationRequestStatus
     assignedToId: number | null
     receivedAt: Date | null
@@ -1841,6 +1943,8 @@ export interface QuotationRequestFieldRefs {
   readonly siteAddress: Prisma.FieldRef<"QuotationRequest", 'String'>
   readonly note: Prisma.FieldRef<"QuotationRequest", 'String'>
   readonly attachmentUrls: Prisma.FieldRef<"QuotationRequest", 'Json'>
+  readonly requestKey: Prisma.FieldRef<"QuotationRequest", 'String'>
+  readonly requestHash: Prisma.FieldRef<"QuotationRequest", 'String'>
   readonly status: Prisma.FieldRef<"QuotationRequest", 'QuotationRequestStatus'>
   readonly assignedToId: Prisma.FieldRef<"QuotationRequest", 'Int'>
   readonly receivedAt: Prisma.FieldRef<"QuotationRequest", 'DateTime'>

@@ -3717,6 +3717,8 @@ export const QuotationRequestScalarFieldEnum = {
   siteAddress: 'siteAddress',
   note: 'note',
   attachmentUrls: 'attachmentUrls',
+  requestKey: 'requestKey',
+  requestHash: 'requestHash',
   status: 'status',
   assignedToId: 'assignedToId',
   receivedAt: 'receivedAt',
@@ -3951,6 +3953,9 @@ export const ProductScalarFieldEnum = {
   stock: 'stock',
   stockByStore: 'stockByStore',
   isFeatured: 'isFeatured',
+  isComparable: 'isComparable',
+  materialCalculatorEnabled: 'materialCalculatorEnabled',
+  materialCalculatorConfig: 'materialCalculatorConfig',
   materialIds: 'materialIds',
   supplierId: 'supplierId',
   saleType: 'saleType',
@@ -4052,6 +4057,7 @@ export const OrderScalarFieldEnum = {
   paymentExpiresAt: 'paymentExpiresAt',
   legacyPaymentReviewRequired: 'legacyPaymentReviewRequired',
   quotationId: 'quotationId',
+  legacyIdempotencyKey: 'legacyIdempotencyKey',
   customerName: 'customerName',
   customerEmail: 'customerEmail',
   customerPhone: 'customerPhone',
@@ -4648,14 +4654,14 @@ export type ListEnumWarehouseReservationStatusFieldRefInput<$PrismaModel> = Fiel
  * Reference to a field of type 'WarehouseReservationSource'
  */
 export type EnumWarehouseReservationSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WarehouseReservationSource'>
-
+    
 
 
 /**
  * Reference to a field of type 'WarehouseReservationSource[]'
  */
 export type ListEnumWarehouseReservationSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WarehouseReservationSource[]'>
-
+    
 
 
 /**

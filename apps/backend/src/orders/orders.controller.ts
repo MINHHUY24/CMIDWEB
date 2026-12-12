@@ -18,12 +18,14 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Permissions } from '../auth/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
+import { grantsPermission } from '../auth/guards/permissions.guard';
 import { AuditService } from '../audit/audit.service';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
 import { UpdateRefundStatusDto } from './dto/update-refund-status.dto';
+import { CancelAfterReturnDto, ReceiveReturnDto } from './dto/receive-return.dto';
 import { OrdersService } from './orders.service';
 import { CassoWebhookService } from '../payments/casso-webhook.service';
 
@@ -127,6 +129,9 @@ export class OrdersController {
     @Body() body: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    if (body.confirmCodReceived && !user.permissions.some((permission) => grantsPermission(permission, 'payment.update'))) {
+      throw new ForbiddenException('Bạn không có quyền xác nhận thu tiền COD.');
+    }
     const order = await this.ordersService.updateStatus(
       id,
       body,
@@ -138,7 +143,7 @@ export class OrdersController {
       module: 'orders',
       entityType: 'order',
       entityId: id,
-      afterData: { status: body.status },
+      afterData: { status: body.status, confirmCodReceived: body.confirmCodReceived === true },
     });
     return order;
   }
@@ -183,6 +188,27 @@ export class OrdersController {
       afterData: { amount: body.amount, reason: body.reason },
     });
     return order;
+  }
+
+  @Get('admin/:id/return-receipts')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.view', 'inventory.view')
+  returnReceipts(@Param('id') id: string) {
+    return this.ordersService.getReturnSummary(id);
+  }
+
+  @Post('admin/:id/return-receipts')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.update', 'inventory.update')
+  receiveReturnedItems(@Param('id') id: string, @Body() body: ReceiveReturnDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.receiveReturnedItems(id, body, user);
+  }
+
+  @Post('admin/:id/cancel-after-return')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('order.update', 'inventory.view')
+  cancelAfterReturn(@Param('id') id: string, @Body() body: CancelAfterReturnDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.cancelReturnedOrder(id, user, body.note);
   }
 
   @Patch('admin/refunds/:id/status')

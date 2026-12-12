@@ -59,6 +59,12 @@ interface ProductEditorState {
   status: ProductStatus;
   stockByStore: ProductStoreStockDraft[];
   isFeatured: boolean;
+  isComparable: boolean;
+  materialCalculatorEnabled: boolean;
+  calculatorMethod: "AREA" | "PAINT";
+  calculatorCoverage: string;
+  calculatorWaste: string;
+  calculatorCoats: string;
   description: string;
   descriptionEn: string;
   descriptionHighlights: string;
@@ -104,7 +110,7 @@ export function AdminProductEditor({
   const stockDraftError = validateStoreStocks(form.stockByStore);
   const enteredStock = stockDraftError
     ? (product?.stock ?? 0)
-    : toStoreStocks(form.stockByStore).reduce((total, item) => total + item.quantity, 0);
+    : toStoreStocks(form.stockByStore).reduce((total, item) => total + Math.round(item.quantity * 100), 0) / 100;
   const heldStock = product?.reservedStock ?? 0;
   const availableStock = getAvailableStock({
     stock: enteredStock,
@@ -172,7 +178,7 @@ export function AdminProductEditor({
     key: keyof ProductStoreStockDraft,
     value: string,
   ) {
-    if (key === "quantity" && !/^\d*$/.test(value)) return;
+    if (key === "quantity" && !/^\d*(?:\.\d{0,2})?$/.test(value)) return;
     update(
       "stockByStore",
       form.stockByStore.map((storeStock, currentIndex) =>
@@ -220,6 +226,22 @@ export function AdminProductEditor({
       setSaveError(stockDraftError);
       return;
     }
+    if (enteredStock !== (product?.stock ?? 0) && enteredStock < heldStock) {
+      setSaveError("Tồn kho không được thấp hơn số lượng đang giữ. Hãy đối soát đơn hàng trước.");
+      return;
+    }
+
+    const coverage = Number(form.calculatorCoverage);
+    const waste = Number(form.calculatorWaste);
+    const coats = Number(form.calculatorCoats);
+    if (form.materialCalculatorEnabled && (
+      !form.unit.trim() || !form.calculatorCoverage.trim() || !Number.isFinite(coverage) || coverage <= 0 || coverage > 1_000_000 ||
+      !form.calculatorWaste.trim() || !Number.isFinite(waste) || waste < 0 || waste > 100 ||
+      (form.calculatorMethod === "PAINT" && (!Number.isInteger(coats) || coats <= 0 || coats > 1_000_000))
+    )) {
+      setSaveError("Vui lòng nhập đơn vị bán, độ phủ, hao hụt và số lớp hợp lệ.");
+      return;
+    }
 
     const stockByStore = toStoreStocks(form.stockByStore);
 
@@ -251,6 +273,15 @@ export function AdminProductEditor({
       stock: stockByStore.length ? enteredStock : null,
       stockByStore,
       isFeatured: form.isFeatured,
+      isComparable: form.isComparable,
+      materialCalculatorEnabled: form.materialCalculatorEnabled,
+      materialCalculatorConfig: form.materialCalculatorEnabled ? {
+        method: form.calculatorMethod,
+        unit: form.unit.trim(),
+        coveragePerUnit: coverage,
+        wastePercent: waste,
+        ...(form.calculatorMethod === "PAINT" ? { coats } : {}),
+      } : product?.materialCalculatorConfig ?? null,
       materialIds: product?.materialIds ?? [],
       supplierId: product?.supplierId ?? null,
       category: {
@@ -700,8 +731,8 @@ export function AdminProductEditor({
                       />
                       <input
                         type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
+                        inputMode="decimal"
+                        pattern="[0-9]+([.][0-9]{1,2})?"
                         value={storeStock.quantity}
                         onChange={(event) =>
                           updateStoreStock(
@@ -749,6 +780,30 @@ export function AdminProductEditor({
               />
               <span>Hiển thị trong khu vực sản phẩm nổi bật</span>
             </label>
+            <label className="admin-checkbox">
+              <input type="checkbox" checked={form.isComparable} onChange={(event) => update("isComparable", event.target.checked)} />
+              <span>Cho phép so sánh sản phẩm</span>
+            </label>
+            <label className="admin-checkbox">
+              <input type="checkbox" checked={form.materialCalculatorEnabled} onChange={(event) => update("materialCalculatorEnabled", event.target.checked)} />
+              <span>Cho phép tính toán vật liệu</span>
+            </label>
+            {form.materialCalculatorEnabled ? <section className="admin-material-config" aria-label="Cấu hình tính toán vật liệu">
+              <h3>Cấu hình tính toán vật liệu</h3>
+              <label className="admin-field"><span>Phương thức tính toán</span>
+                <AdminSelect value={form.calculatorMethod} onChange={(value) => update("calculatorMethod", value as "AREA" | "PAINT")} aria-label="Phương thức tính toán" options={[{ value: "AREA", label: "Theo diện tích" }, { value: "PAINT", label: "Sơn theo diện tích và số lớp" }]} />
+              </label>
+              <label className="admin-field"><span>Độ phủ mỗi {form.unit.trim() || "đơn vị bán"} (m²{form.calculatorMethod === "PAINT" ? "/lớp" : ""})</span>
+                <input type="number" min="0.000001" max="1000000" step="any" value={form.calculatorCoverage} onChange={(event) => update("calculatorCoverage", event.target.value)} />
+              </label>
+              <label className="admin-field"><span>Hao hụt mặc định (%)</span>
+                <input type="number" min="0" max="100" step="any" value={form.calculatorWaste} onChange={(event) => update("calculatorWaste", event.target.value)} />
+              </label>
+              {form.calculatorMethod === "PAINT" ? <label className="admin-field"><span>Số lớp mặc định</span>
+                <input type="number" min="1" max="1000000" step="1" value={form.calculatorCoats} onChange={(event) => update("calculatorCoats", event.target.value)} />
+              </label> : null}
+              <p className="admin-form-note">Nhập độ phủ chính xác của một đơn vị bán theo thông tin nhà sản xuất.</p>
+            </section> : null}
             <p className="admin-form-note">
               <CheckIcon size={16} weight="bold" />
               Sản phẩm đang bán hoặc hết hàng vẫn xuất hiện trên catalogue. Sản
@@ -793,6 +848,12 @@ function createEditorState(
     status: product?.status ?? "ACTIVE",
     stockByStore: createStoreStockDrafts(product),
     isFeatured: product?.isFeatured ?? false,
+    isComparable: product?.isComparable ?? true,
+    materialCalculatorEnabled: product?.materialCalculatorEnabled ?? false,
+    calculatorMethod: product?.materialCalculatorConfig?.method ?? "AREA",
+    calculatorCoverage: product?.materialCalculatorConfig?.coveragePerUnit?.toString() ?? "",
+    calculatorWaste: product?.materialCalculatorConfig?.wastePercent?.toString() ?? "",
+    calculatorCoats: product?.materialCalculatorConfig?.coats?.toString() ?? "",
     description: product?.description ?? "",
     descriptionEn: product?.descriptionEn ?? "",
     descriptionHighlights: product?.descriptionHighlights?.join("\n") ?? "",
@@ -844,8 +905,8 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
     if (!hasStore) continue;
 
     const quantity = Number(draft.quantity);
-    if (!/^[0-9]+$/.test(draft.quantity.trim()) || !validStockQuantity(quantity))
-      return "Số lượng tồn kho phải là số nguyên dương.";
+    if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(draft.quantity.trim()) || !validStockQuantity(quantity))
+      return "Số lượng tồn kho phải không âm và có tối đa 2 chữ số thập phân.";
     if (selectedStores.has(draft.storeId))
       return "Mỗi cửa hàng chỉ được khai báo tồn kho một lần.";
     selectedStores.add(draft.storeId);
@@ -855,7 +916,7 @@ function validateStoreStocks(drafts: ProductStoreStockDraft[]): string | null {
 }
 
 function validStockQuantity(quantity: number) {
-  return Number.isSafeInteger(quantity) && quantity > 0 && quantity <= 2_147_483_647;
+  return Number.isFinite(quantity) && quantity >= 0 && quantity <= 2_147_483_647;
 }
 
 function TextField({

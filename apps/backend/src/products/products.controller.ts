@@ -34,7 +34,9 @@ export class ProductsController {
 
   @Get()
   findAll(@Query('include') include?: string) {
-    return this.productsService.findAll({ includeModels: include === 'models' });
+    return this.productsService.findAll({
+      includeModels: include === 'models',
+    });
   }
 
   @Get('admin')
@@ -42,6 +44,11 @@ export class ProductsController {
   @Permissions('admin.access')
   findAllForAdmin() {
     return this.productsService.findAllForAdmin();
+  }
+
+  @Get('comparison')
+  comparison(@Query('ids') ids?: string) {
+    return this.productsService.findComparison(ids);
   }
 
   @Get(':id')
@@ -98,9 +105,9 @@ export class ProductsController {
 
     const requestedStocks = normalizeStockByStore(body.stockByStore);
     const requestedTotal = requestedStocks.reduce(
-      (total, item) => total + item.quantity,
+      (total, item) => total + Math.round(item.quantity * 100),
       0,
-    );
+    ) / 100;
     if (!body.id) {
       if (requestedStocks.length || (body.stock ?? 0) !== 0) {
         throw new ForbiddenException(
@@ -119,9 +126,11 @@ export class ProductsController {
     const stockChanged =
       JSON.stringify(requestedStocks) !== JSON.stringify(existingStocks) ||
       (requestedStocks.length === 0 &&
-        (body.stock ?? null) !== (existing.stock == null ? null : Number(existing.stock))) ||
+        (body.stock ?? null) !==
+          (existing.stock == null ? null : Number(existing.stock))) ||
       (requestedStocks.length > 0 &&
-        requestedTotal !== (existing.stock == null ? null : Number(existing.stock)));
+        requestedTotal !==
+          (existing.stock == null ? null : Number(existing.stock)));
     if (stockChanged) {
       throw new ForbiddenException(
         'Tài khoản này chỉ được xem tồn kho, không được cập nhật tồn kho.',

@@ -29,8 +29,7 @@ import { WarehouseService } from '../warehouse/warehouse.service';
 import {
   assertAvailable,
   assertLocalCheckout,
-  deductByStore,
-  heldByProduct,
+  consumeLocalReservation,
   inventoryMode,
   lockOrderAndReservation,
   lockProducts,
@@ -39,6 +38,9 @@ import {
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { allocateStores, type Allocation } from '../warehouse/store-allocation';
+import { cancelAfterReturn, receiveReturn, returnSummary } from './return-receipt';
+import type { ReceiveReturnDto } from './dto/receive-return.dto';
 
 const orderInclude = {
   items: {
@@ -60,6 +62,9 @@ const orderInclude = {
 const adminOrderInclude = {
   ...orderInclude,
   warehouseReservation: { select: { source: true, status: true } },
+  paymentTransactions: {
+    select: { amount: true, status: true },
+  },
 } as const;
 
 const allowedOrderTransitions: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -96,6 +101,10 @@ type OrderWorkflowState = Pick<Order, 'status' | 'paymentMethod' | 'paymentStatu
 function getOrderTransitionError(order: OrderWorkflowState, status: OrderStatus) {
   if (!allowedOrderTransitions[order.status].includes(status)) {
     return new BadRequestException('Bước này chưa khả dụng. Hãy chọn trạng thái tiếp theo của đơn hàng.');
+  }
+  if (status === 'COMPLETED' && !['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)
+    && !(order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && order.status === 'SHIPPING')) {
+    return new ConflictException('Cần xác nhận thanh toán trước khi hoàn thành đơn hàng.');
   }
   if (status === 'CANCELLED') {
     if (order.paymentStatus === 'PAID' || order.paymentStatus === 'PARTIALLY_REFUNDED') {
@@ -297,6 +306,7 @@ export class OrdersService {
       );
     }
     await assertAvailable(tx, products, quantityByProduct(input.items));
+    const allocation = await allocateStores(tx, products, quantityByProduct(input.items));
 
     const productsById = new Map(
       products.map((product) => [product.id, product]),
@@ -411,7 +421,7 @@ export class OrdersService {
           },
         },
         warehouseReservation: {
-          create: localReservation(orderId, paymentExpiresAt),
+          create: localReservation(orderId, paymentExpiresAt, allocation),
         },
       },
       include: checkoutInclude,
@@ -492,6 +502,7 @@ export class OrdersService {
       if (products.length !== ids.length)
         throw new ConflictException('Báo giá có sản phẩm không còn khả dụng.');
       await assertAvailable(transaction, products, quantities);
+      const allocation = await allocateStores(transaction, products, quantities);
 
       const order = await transaction.order.create({
         data: {
@@ -517,7 +528,7 @@ export class OrdersService {
               note: `Đơn được tạo từ báo giá ${input.quotationId}.`,
             },
           },
-          warehouseReservation: { create: localReservation(orderId, null) },
+          warehouseReservation: { create: localReservation(orderId, null, allocation) },
         },
         include: orderInclude,
       });
@@ -569,15 +580,37 @@ export class OrdersService {
       const statusChanged = order.status !== input.status;
       if (!statusChanged && !closesLegacyReview)
         return withAllowedNextStatuses(order);
+      const confirmsCod = input.status === 'COMPLETED' && order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING';
+      if (confirmsCod && (input.confirmCodReceived !== true || order.status !== 'SHIPPING')) {
+        throw new ConflictException('Chỉ hoàn thành đơn COD đang giao sau khi xác nhận đã thu tiền.');
+      }
+      if (reviewRequired && !closesLegacyReview) {
+        throw new ConflictException('Cần ghi chú đối soát xác nhận chưa nhận tiền để đóng đơn cũ.');
+      }
+      if (
+        (input.status === 'CANCELLED' || input.status === 'PAYMENT_FAILED') &&
+        (order.paymentStatus === 'PAID' || order.paymentStatus === 'PARTIALLY_REFUNDED' || order.warehouseReservation?.status === 'CONSUMED')
+      ) {
+        throw new ConflictException('Đơn đã thu tiền hoặc trừ kho. Cần đối soát hoàn tiền và hàng thực tế.');
+      }
+      if (
+        input.status === 'COMPLETED' &&
+        !['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus) && !confirmsCod
+      ) {
+        throw new ConflictException('Cần xác nhận thanh toán trước khi hoàn thành đơn hàng.');
+      }
       if (!canOverrideStatus) {
         if (statusChanged) {
           const transitionError = getOrderTransitionError(order, input.status);
           if (transitionError) throw transitionError;
         }
-        if (reviewRequired && !closesLegacyReview) {
-          throw new ConflictException(
-            'Cần ghi chú đối soát xác nhận chưa nhận tiền để đóng đơn cũ.',
-          );
+      }
+      if (input.status === 'COMPLETED' && order.paymentMethod === 'BANK_TRANSFER') {
+        const payments = await tx.paymentTransaction.findMany({ where: { orderId: id, provider: 'CASSO', status: { in: ['PAID', 'PARTIALLY_REFUNDED'] }, providerTransactionId: { not: null } }, select: { amount: true, providerTransactionId: true } });
+        const transactionIds = payments.filter((payment) => payment.amount.equals(order.total) && payment.providerTransactionId).map((payment) => payment.providerTransactionId!);
+        const event = transactionIds.length ? await tx.cassoWebhookEvent.findFirst({ where: { transactionId: { in: transactionIds }, orderId: id, outcome: 'PAID', amount: order.total } }) : null;
+        if (!event) {
+          throw new ConflictException('Đơn chuyển khoản chưa có giao dịch Casso thành công được hệ thống xác minh.');
         }
       }
       if (
@@ -603,7 +636,11 @@ export class OrdersService {
       const reservation = order.warehouseReservation;
       const dispatchesOrder = canOverrideStatus
         ? dispatchedStatuses.includes(input.status)
-        : input.status === 'AWAITING_DELIVERY';
+        : input.status === 'AWAITING_DELIVERY' || input.status === 'COMPLETED';
+      if (dispatchesOrder && order.paymentMethod === 'BANK_TRANSFER' &&
+        !['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)) {
+        throw new ConflictException('Cần xác nhận thanh toán trước khi xuất hàng chuyển khoản.');
+      }
       // Đơn chuyển khoản cũ tiếp tục giữ hàng trong thời gian đối soát.
       if (
         !reviewRequired &&
@@ -611,42 +648,7 @@ export class OrdersService {
         reservation.status !== 'CONSUMED' &&
         dispatchesOrder
       ) {
-        const quantities = quantityByProduct(order.items);
-        const ids = [...quantities.keys()];
-        await lockProducts(tx, ids);
-        const products = await tx.product.findMany({
-          where: { id: { in: ids } },
-        });
-        if (products.length !== ids.length)
-          throw new ConflictException(
-            'Dữ liệu sản phẩm xuất kho không còn đầy đủ.',
-          );
-        const otherHolds =
-          reservation.status === 'RESERVED'
-            ? undefined
-            : await heldByProduct(tx, ids);
-        for (const product of products) {
-          const quantity = quantities.get(product.id)!;
-          const onHand = new Prisma.Decimal(product.stock ?? 0);
-          const availableToDispatch = onHand.minus(
-            otherHolds?.get(product.id) ?? 0,
-          );
-          if (availableToDispatch.lt(quantity))
-            throw new ConflictException(
-              'Tồn thực tế không đủ. Hãy đối soát trước khi xuất.',
-            );
-          await tx.product.update({
-            where: { id: product.id },
-            data: {
-              stock: onHand.minus(quantity),
-              stockByStore: deductByStore(product.stockByStore, quantity),
-            },
-          });
-        }
-        await tx.warehouseReservation.update({
-          where: { orderId: id },
-          data: { status: 'CONSUMED' },
-        });
+        await consumeLocalReservation(tx, id, order.items);
       } else if (
         !reviewRequired &&
         (reservation?.source === 'REMOTE' ||
@@ -665,16 +667,20 @@ export class OrdersService {
       if (canOverrideStatus && input.status === 'RETURNED' && !reviewRequired) {
         await this.releaseLocalHold(tx, id);
       }
+      if (confirmsCod) {
+        await tx.paymentTransaction.create({ data: { id: createId('PAY'), orderId: id, provider: 'MANUAL', method: 'COD', providerRequestId: `MANUAL-PAY-${id}`, amount: order.total, status: 'PAID', providerResponse: 'COD_COLLECTION_CONFIRMED' } });
+      }
       const updated = await tx.order.update({
         where: { id },
         data: {
           status: input.status,
+          ...(confirmsCod ? { paymentStatus: 'PAID' as const } : {}),
           statusHistory: {
             create: {
               fromStatus: order.status,
               toStatus: input.status,
               actor,
-              note: note || null,
+              note: confirmsCod ? ['Đã xác nhận thu tiền COD.', note].filter(Boolean).join(' ') : note || null,
             },
           },
         },
@@ -852,6 +858,13 @@ export class OrdersService {
         throw new ConflictException(
           'Đơn không còn giữ hàng hợp lệ. Hãy đối soát khoản tiền ngoài đơn.',
         );
+      }
+
+      if (order.paymentMethod === 'BANK_TRANSFER') {
+        if (order.warehouseReservation?.source !== 'LOCAL') {
+          throw new ConflictException('Cần đối soát kho trước khi xác nhận thanh toán.');
+        }
+        await consumeLocalReservation(tx, id, order.items);
       }
 
       // A manual receipt is distinct from a confirmed Casso bank transaction.
@@ -1036,7 +1049,7 @@ export class OrdersService {
               where: { orderId },
             })
           )?.status === 'CONSUMED'
-          ? OrderStatus.RETURNED
+          ? refund.order.status
           : getStatusAfterFullRefund(refund.order.status)
         : refund.order.status;
       if (isFullRefund && nextOrderStatus === 'CANCELLED') {
@@ -1085,6 +1098,18 @@ export class OrdersService {
     });
   }
 
+  getReturnSummary(id: string) {
+    return this.prisma.$transaction((tx) => returnSummary(tx, id), { isolationLevel: 'RepeatableRead' });
+  }
+
+  receiveReturnedItems(id: string, input: ReceiveReturnDto, actor: { id: number; email: string }) {
+    return this.prisma.$transaction((tx) => receiveReturn(tx, id, input, actor), { maxWait: 12_000, timeout: 15_000 });
+  }
+
+  cancelReturnedOrder(id: string, actor: { id: number; email: string }, note: string) {
+    return this.prisma.$transaction((tx) => cancelAfterReturn(tx, id, actor, note));
+  }
+
   private async getOrder(id: string) {
     const normalizedId = id.trim();
     if (!normalizedId) {
@@ -1115,18 +1140,21 @@ function createId(prefix: string) {
   return `${prefix}-${randomUUID().replace(/-/g, '')}`;
 }
 
-function localReservation(orderId: string, expiresAt: Date | null) {
+function localReservation(orderId: string, expiresAt: Date | null, allocation: Allocation[]) {
   return {
     requestId: `LOCAL-${orderId}`,
     status: 'RESERVED' as const,
     source: 'LOCAL' as const,
-    requestPayload: { mode: 'local' },
+    requestPayload: { mode: 'local', cmidAllocationV1: allocation },
     expiresAt,
   };
 }
 
 function checkoutResponse(
-  order: Prisma.OrderGetPayload<{ include: typeof checkoutInclude }>,
+  order: Omit<
+    Prisma.OrderGetPayload<{ include: typeof checkoutInclude }>,
+    'legacyIdempotencyKey'
+  >,
 ) {
   const {
     checkoutKey: _key,
@@ -1173,7 +1201,7 @@ function getStatusAfterFullRefund(status: OrderStatus): OrderStatus {
     status === OrderStatus.COMPLETED ||
     status === OrderStatus.RETURNED
   ) {
-    return OrderStatus.RETURNED;
+    return status;
   }
 
   return OrderStatus.CANCELLED;

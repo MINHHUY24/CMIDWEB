@@ -1,0 +1,35 @@
+.op-document { box-sizing:border-box; background:#fff; color:#171717; font-family:Arial, sans-serif; font-size:10pt; line-height:1.4; overflow-wrap:anywhere; }
+.op-document *, .op-document *::before, .op-document *::after { box-sizing:border-box; }
+.op-document--a4 { width:210mm; min-height:297mm; padding:14mm; }
+.op-document--k80 { width:80mm; padding:4mm; font-size:9pt; }
+.op-document--k58 { width:58mm; padding:3mm; font-size:9pt; }
+.op-company { display:flex; gap:5mm; align-items:center; border-bottom:1.5px solid #99733c; padding-bottom:4mm; }
+.op-company strong { font-size:10pt; } .op-logo { width:28mm; height:auto; object-fit:contain; flex:none; }
+.op-document h1 { text-align:center; font-size:18pt; margin:7mm 0 0; letter-spacing:.03em; }
+.op-subtitle { text-align:center; margin:0 0 5mm; font-style:italic; color:#444; }
+.op-cancelled { text-align:center; border:2px solid #222; padding:2mm; font-weight:bold; }
+.op-info { display:grid; grid-template-columns:1fr 1fr; gap:7mm; margin-bottom:5mm; }
+.op-document h2 { font-size:10pt; margin:0 0 2mm; text-transform:uppercase; }
+.op-info p { margin:1mm 0; }
+.op-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.op-table th, .op-table td { border:1px solid #666; padding:2mm; vertical-align:top; }
+.op-table th { background:#f3f0eb; text-align:left; } .op-table th:first-child { width:8%; } .op-table th:nth-child(2) { width:36%; }
+.op-table th:nth-child(3), .op-table th:nth-child(4) { width:9%; } .op-table th:nth-child(5), .op-table th:nth-child(6) { width:19%; }
+.op-table td:nth-child(n+3) { text-align:right; } .op-table tr { break-inside:avoid; } .op-table thead { display:table-header-group; }
+.op-product { display:flex; gap:2mm; } .op-product img { width:12mm; height:12mm; object-fit:contain; } .op-product small { display:block; }
+.op-totals { margin:5mm 0 0 auto; width:85mm; break-inside:avoid; }
+.op-totals > div { display:flex; justify-content:space-between; align-items:baseline; gap:3mm; padding:1mm 0; } .op-totals strong { text-align:right; }
+.op-grand { border-top:1px solid #555; border-bottom:1px solid #555; font-size:11pt; } .op-totals p { margin:2mm 0; }
+.op-note { margin:5mm 0; white-space:pre-wrap; } .op-signatures { display:grid; grid-template-columns:1fr 1fr; text-align:center; margin:9mm 0 18mm; break-inside:avoid; }
+.op-signatures span { display:block; font-style:italic; } .op-thanks { text-align:center; margin-top:7mm; break-inside:avoid; }
+.op-document--k80 .op-company, .op-document--k58 .op-company { display:block; text-align:center; border-bottom:1px dashed #333; padding-bottom:3mm; }
+.op-document--k80 .op-logo, .op-document--k58 .op-logo { width:23mm; display:block; margin:0 auto 2mm; filter:grayscale(1); }
+.op-document--k80 h1, .op-document--k58 h1 { font-size:13pt; margin:3mm 0 0; }
+.op-document--k80 .op-subtitle, .op-document--k58 .op-subtitle { margin-bottom:3mm; }
+.op-document--k80 .op-info, .op-document--k58 .op-info { display:block; margin-bottom:0; }
+.op-document--k80 .op-info section, .op-document--k58 .op-info section, .op-thermal-items { padding:3mm 0; border-bottom:1px dashed #333; }
+.op-thermal-item { padding:2mm 0; break-inside:avoid; } .op-thermal-price { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 2mm; }
+.op-document--k58 .op-thermal-price { display:block; } .op-document--k58 .op-thermal-price strong { display:block; text-align:right; }
+.op-document--k80 .op-totals, .op-document--k58 .op-totals { width:100%; margin:2mm 0; }
+.op-document--k80 .op-totals > div, .op-document--k58 .op-totals > div { gap:1mm; } .op-document--k58 .op-totals > div { flex-wrap:wrap; }
+.op-document--k80 .op-thanks, .op-document--k58 .op-thanks { border-top:1px dashed #333; padding-top:3mm; margin-top:3mm; }

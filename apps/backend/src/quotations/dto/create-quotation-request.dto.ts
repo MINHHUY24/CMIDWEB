@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   MaxLength,
   Min,
   ValidateNested,
@@ -32,6 +33,9 @@ class QuotationRequestItemDto {
 }
 
 export class CreateQuotationRequestDto {
+  @IsOptional()
+  @IsUUID()
+  requestKey?: string;
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)

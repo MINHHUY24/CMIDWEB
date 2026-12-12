@@ -68,9 +68,11 @@ type ServerOrder = {
     sku: string;
     unitPrice: number | string;
     quantity: number;
+    lineTotal?: number | string;
     unit?: string | null;
     product?: { images?: Array<{ imageUrl: string; isPrimary: boolean }> };
   }>;
+  paymentTransactions?: Array<{ amount: number | string; status: ServerPaymentStatus }>;
   refunds?: Array<{
     id: string;
     orderId: string;
@@ -196,6 +198,7 @@ export async function updateAdminOrderStatus(
   orderId: string,
   status: AdminOrder["status"],
   note?: string,
+  confirmCodReceived?: boolean,
 ) {
   const order = await apiFetch<ServerOrder>(
     adminOrderPath(`/${encodeURIComponent(orderId)}/status`),
@@ -205,7 +208,7 @@ export async function updateAdminOrderStatus(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ status: orderStatusToServer[status], note }),
+      body: JSON.stringify({ status: orderStatusToServer[status], note, ...(confirmCodReceived ? { confirmCodReceived: true } : {}) }),
     },
   );
   return toAdminOrder(order);
@@ -322,6 +325,21 @@ export function reviewCassoEvent(id: string, note: string) {
   });
 }
 
+export type ReturnReceiptInput = { receiptKey: string; items: Array<{ productId: number; quantity: number; storeId: string; condition: 'SELLABLE' | 'DAMAGED'; note?: string }> };
+export type ReturnReceiptSummary = { canCancel: boolean; allocation: Array<{ productId: number; storeId: string; quantity: number }>; items: Array<{ productId: number; name: string; sku: string; purchased: number; returned: number; remaining: number }>; receipts: Array<{ key: string; at: string; actorEmail: string; items: ReturnReceiptInput['items'] }> };
+
+export function getReturnReceiptSummary(orderId: string) {
+  return apiFetch<ReturnReceiptSummary>(adminOrderPath(`/${encodeURIComponent(orderId)}/return-receipts`), { authScope: 'admin', cache: 'no-store' });
+}
+
+export function receiveReturnedItems(orderId: string, input: ReturnReceiptInput) {
+  return apiFetch<ReturnReceiptSummary>(adminOrderPath(`/${encodeURIComponent(orderId)}/return-receipts`), { method: 'POST', authScope: 'admin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+}
+
+export function cancelOrderAfterReturn(orderId: string, note: string) {
+  return apiFetch<ReturnReceiptSummary>(adminOrderPath(`/${encodeURIComponent(orderId)}/cancel-after-return`), { method: 'POST', authScope: 'admin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
+}
+
 export function getCheckoutPaymentStatus(orderId: string, signal?: AbortSignal) {
   return apiFetch<Pick<ServerOrder, "status" | "paymentStatus">>(
     `/orders/me/${encodeURIComponent(orderId)}/payment-status`,
@@ -346,6 +364,7 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
       sku: item.sku,
       quantity: Number(item.quantity),
       price: Number(item.unitPrice),
+      lineTotal: item.lineTotal == null ? undefined : Number(item.lineTotal),
       unit: item.unit,
       image:
         item.product?.images?.find((image) => image.isPrimary)?.imageUrl ??
@@ -353,6 +372,9 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
         "",
     })),
     subtotal: Number(order.subtotal),
+    discount: order.discount == null ? undefined : Number(order.discount),
+    shippingFee: order.shippingFee == null ? undefined : Number(order.shippingFee),
+    confirmedPaidAmount: getConfirmedPaidAmount(order),
     vat: Number(order.vat),
     total: Number(order.total),
     refundedAmount: Number(order.refundedAmount),
@@ -389,4 +411,15 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
       createdAt: entry.createdAt,
     })),
   };
+}
+
+function getConfirmedPaidAmount(order: ServerOrder): number | undefined {
+  if (!order.paymentTransactions) return undefined;
+  const confirmed = order.paymentTransactions.filter((payment) =>
+    ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(payment.status),
+  );
+  // Old orders can have a paid status without a corresponding transaction.
+  if (!confirmed.length && ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(order.paymentStatus)) return undefined;
+  const amounts = confirmed.map((payment) => Number(payment.amount));
+  return amounts.every(Number.isFinite) ? amounts.reduce((total, amount) => total + amount, 0) : undefined;
 }

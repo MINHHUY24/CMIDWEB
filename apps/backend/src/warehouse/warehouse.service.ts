@@ -131,7 +131,7 @@ export class WarehouseService {
       async (tx) => {
         const products = await tx.product.findMany({
           where: skus ? { sku: { in: skus } } : undefined,
-          select: { id: true, sku: true, stock: true, updatedAt: true },
+          select: { id: true, sku: true, stock: true, stockByStore: true, updatedAt: true },
           orderBy: { sku: 'asc' },
         });
         return (await withStockAvailability(tx, products)).map((p) => ({

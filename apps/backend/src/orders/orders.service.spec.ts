@@ -4,6 +4,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   RefundStatus,
+  Prisma,
 } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { PromotionsService } from '../promotions/promotions.service';
@@ -27,9 +28,10 @@ type PrismaMock = {
 
 function createPrismaMock() {
   const product = {
+    update: jest.fn(),
     findMany: jest
       .fn()
-      .mockResolvedValue([{ id: 7, name: 'Đá ốp', stock: 100 }]),
+      .mockResolvedValue([{ id: 7, name: 'Đá ốp', stock: 100, stockByStore: [{ storeId: 'test', quantity: 100 }] }]),
   };
   const order = {
     update: jest.fn(),
@@ -43,10 +45,13 @@ function createPrismaMock() {
     product,
     orderItem: { groupBy: jest.fn().mockResolvedValue([]) },
     warehouseReservation: {
+      findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
       updateMany: jest.fn(),
+      update: jest.fn(),
     },
     siteSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+    showroom: { findMany: jest.fn().mockResolvedValue([{ id: 'test' }]) },
     paymentTransaction: { create: jest.fn(), updateMany: jest.fn() },
     refund: {
       create: refundCreate,
@@ -146,6 +151,15 @@ describe('OrdersService workflow', () => {
     expect(prisma.order.update).not.toHaveBeenCalled();
   });
 
+  it('does not allow even an override to complete an unpaid order', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(orderRecord({ status: OrderStatus.SHIPPING, paymentMethod: PaymentMethod.COD }));
+    await expect(service.updateStatus('CMID-TEST', { status: OrderStatus.COMPLETED }, 'admin@example.com', true))
+      .rejects.toThrow('sau khi xác nhận đã thu tiền');
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
   it('creates a COD order in confirmation state with server-calculated totals', async () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);
@@ -156,6 +170,7 @@ describe('OrdersService workflow', () => {
         sku: 'GHE-01',
         price: 100_000,
         stock: 10,
+        stockByStore: [{ storeId: 'test', quantity: 10 }],
       },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
@@ -204,6 +219,7 @@ describe('OrdersService workflow', () => {
         sku: 'GHE-01',
         price: 100_000,
         stock: 10,
+        stockByStore: [{ storeId: 'test', quantity: 10 }],
       },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
@@ -248,6 +264,7 @@ describe('OrdersService workflow', () => {
         sku: 'GHE-01',
         price: 100_000,
         stock: 10,
+        stockByStore: [{ storeId: 'test', quantity: 10 }],
       },
     ]);
     prisma.order.create.mockImplementation((input: unknown) => input);
@@ -471,9 +488,13 @@ describe('OrdersService workflow', () => {
   });
 
   it('marks a bank-transfer order paid and advances it to confirmation', async () => {
-    const { prisma } = createPrismaMock();
+    const { prisma, transaction } = createPrismaMock();
     const { service } = createService(prisma);
-    prisma.order.findUnique.mockResolvedValue(orderRecord());
+    prisma.order.findUnique.mockResolvedValue(orderRecord({ items: [{ productId: 7, quantity: 1 }] }));
+    transaction.orderItem.groupBy.mockResolvedValue([{ productId: 7, _sum: { quantity: new Prisma.Decimal(1) } }]);
+    const payload = { cmidAllocationV1: [{ productId: 7, storeId: 'test', quantity: 1 }] };
+    transaction.warehouseReservation.findUnique.mockResolvedValue({ source: 'LOCAL', status: 'RESERVED', requestPayload: payload });
+    transaction.warehouseReservation.findMany.mockResolvedValue([{ requestPayload: payload, order: { items: [{ productId: 7, quantity: new Prisma.Decimal(1) }] } }]);
     prisma.order.update.mockResolvedValue(orderRecord());
 
     await service.updatePaymentStatus('CMID-TEST', 'PAID', 'admin@example.com');
@@ -539,7 +560,7 @@ describe('OrdersService workflow', () => {
     expect(prisma.order.update).not.toHaveBeenCalled();
   });
 
-  it('completes a full manual refund atomically and marks a delivered order returned', async () => {
+  it('completes a full manual refund without declaring goods returned', async () => {
     const { prisma, transaction } = createPrismaMock();
     const { service } = createService(prisma);
     const completedOrder = orderRecord({
@@ -591,20 +612,15 @@ describe('OrdersService workflow', () => {
         refundedAmount: number;
         paymentStatus: PaymentStatus;
         status: OrderStatus;
-        statusHistory: {
-          create: { fromStatus: OrderStatus; toStatus: OrderStatus };
-        };
+        statusHistory?: unknown;
       };
     };
     expect(orderInput.where).toEqual({ id: 'CMID-TEST' });
     expect(orderInput.data).toMatchObject({
       refundedAmount: 11_000,
       paymentStatus: PaymentStatus.REFUNDED,
-      status: OrderStatus.RETURNED,
+      status: OrderStatus.COMPLETED,
     });
-    expect(orderInput.data.statusHistory.create).toMatchObject({
-      fromStatus: OrderStatus.COMPLETED,
-      toStatus: OrderStatus.RETURNED,
-    });
+    expect(orderInput.data.statusHistory).toBeUndefined();
   });
 });

@@ -12,6 +12,8 @@ import { SiteHeader } from '../components/layout/DauTrang'
 import { SiteSeo } from '../components/common/SiteSeo'
 import { TrangDangTaiRoute } from '../components/common/TrangDangTaiRoute'
 import { CartProvider } from '../../controllers/state/CartProvider'
+import { ComparisonProvider } from '../../controllers/state/ComparisonContext'
+import { ComparisonTray } from '../components/product/ComparisonControls'
 import { routeBanners } from '../../models/assets/banner-images'
 
 export function AppLayout() {
@@ -19,6 +21,7 @@ export function AppLayout() {
   const isHomePage = pathname === '/'
   const isAccountPage = pathname === '/tai-khoan'
   const isCartPage = pathname === '/gio-hang'
+  const isComparisonPage = pathname === '/so-sanh'
   const isProductDetailPage = /^\/products\/[^/]+$/.test(pathname)
   const hasStaticHero = !isHomePage && Object.hasOwn(routeBanners, pathname)
   const isHeroPage = hasStaticHero || isProductDetailPage
@@ -30,6 +33,7 @@ export function AppLayout() {
     isHomePage ? 'app-shell--home' : '',
     isAccountPage ? 'app-shell--account' : '',
     isCartPage ? 'app-shell--cart' : '',
+    isComparisonPage ? 'app-shell--comparison' : '',
     isHeroPage ? 'app-shell--hero' : '',
     isProductDetailPage ? 'app-shell--product-detail' : '',
   ]
@@ -38,6 +42,7 @@ export function AppLayout() {
 
   return (
     <CartProvider>
+      <ComparisonProvider>
       <div className={shellClassName}>
         <SiteSeo />
         <PullToRefresh />
@@ -50,10 +55,12 @@ export function AppLayout() {
         <SiteFooter />
         <CartToast />
         <FloatingActions />
+        <ComparisonTray />
         <LanguageWelcomeDialog />
         <div id="site-toast-root" />
         <div id="site-modal-root" />
       </div>
+      </ComparisonProvider>
     </CartProvider>
   )
 }

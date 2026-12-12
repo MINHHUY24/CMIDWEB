@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { OrderStatus } from '../../generated/prisma/client';
 
 export class UpdateOrderStatusDto {
@@ -9,4 +9,8 @@ export class UpdateOrderStatusDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmCodReceived?: boolean;
 }

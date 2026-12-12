@@ -17,6 +17,7 @@ type PrismaMock = {
   brand: { findUnique: jest.Mock };
   product3DModel: { findFirst: jest.Mock };
   orderItem: { findMany: jest.Mock; deleteMany: jest.Mock; groupBy: jest.Mock };
+  warehouseReservation: { findMany: jest.Mock };
   $queryRaw: jest.Mock;
   $transaction: jest.Mock;
   product: {
@@ -33,6 +34,7 @@ function createPrismaMock(): PrismaMock {
 
   const mock: PrismaMock = {
     createdProductInputs,
+    warehouseReservation: { findMany: jest.fn().mockResolvedValue([]) },
     category: { findUnique: jest.fn() },
     brand: { findUnique: jest.fn() },
     product3DModel: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -42,8 +44,12 @@ function createPrismaMock(): PrismaMock {
       groupBy: jest.fn().mockResolvedValue([]),
     },
     $queryRaw: jest.fn().mockResolvedValue([]),
-    $transaction: jest.fn((operation: unknown[] | ((tx: PrismaMock) => unknown)) =>
-      typeof operation === 'function' ? operation(mock) : Promise.all(operation)),
+    $transaction: jest.fn(
+      (operation: unknown[] | ((tx: PrismaMock) => unknown)) =>
+        typeof operation === 'function'
+          ? operation(mock)
+          : Promise.all(operation),
+    ),
     product: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -72,6 +78,93 @@ function productInput(overrides: Partial<SaveProductDto> = {}): SaveProductDto {
 }
 
 describe('ProductsService relation references', () => {
+  it('validates comparison identifiers, filters unavailable rows, and retains requested order', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findMany.mockResolvedValue([
+      { id: 2, categoryId: 7, saleType: SaleType.REQUEST_QUOTE, price: '123' },
+      { id: 1, categoryId: 7, saleType: SaleType.DIRECT_ORDER, price: '10' },
+    ]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+    await expect(service.findComparison('1,2,3')).resolves.toEqual({
+      products: [
+        { id: 1, categoryId: 7, saleType: SaleType.DIRECT_ORDER, price: '10' },
+        { id: 2, categoryId: 7, saleType: SaleType.REQUEST_QUOTE, price: null },
+      ],
+      removedIds: [3],
+    });
+    const calls = prisma.product.findMany.mock.calls as unknown[][];
+    const query = calls[0][0] as { where: Record<string, unknown> };
+    expect(query.where).toEqual(
+      expect.objectContaining({
+        status: { in: [ProductStatus.ACTIVE, ProductStatus.OUT_OF_STOCK] },
+        isComparable: true,
+      }),
+    );
+    await expect(service.findComparison('1,1')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.findComparison('1,2,3,4')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.findComparison('1,abc')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('compares eligible products from different categories', async () => {
+    const prisma = createPrismaMock();
+    prisma.product.findMany.mockResolvedValue([
+      { id: 1, categoryId: 7, saleType: SaleType.DIRECT_ORDER, price: '10' },
+      { id: 2, categoryId: 8, saleType: SaleType.DIRECT_ORDER, price: '20' },
+    ]);
+    const service = new ProductsService(prisma as unknown as PrismaService);
+    await expect(service.findComparison('1,2')).resolves.toEqual({
+      products: [
+        { id: 1, categoryId: 7, saleType: SaleType.DIRECT_ORDER, price: '10' },
+        { id: 2, categoryId: 8, saleType: SaleType.DIRECT_ORDER, price: '20' },
+      ],
+      removedIds: [],
+    });
+  });
+
+  it('rejects incomplete calculator configuration and a mismatched sales unit', async () => {
+    const prisma = createPrismaMock();
+    const service = new ProductsService(prisma as unknown as PrismaService);
+    await expect(
+      service.save(
+        productInput({ unit: 'thùng', materialCalculatorEnabled: true }),
+      ),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.save(
+        productInput({
+          unit: 'viên',
+          materialCalculatorEnabled: true,
+          materialCalculatorConfig: {
+            method: 'AREA',
+            unit: 'thùng',
+            coveragePerUnit: 1.44,
+            wastePercent: 10,
+          },
+        }),
+      ),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.save(
+        productInput({
+          unit: 'thùng',
+          materialCalculatorEnabled: true,
+          materialCalculatorConfig: {
+            method: 'PAINT',
+            unit: 'thùng',
+            coveragePerUnit: 10,
+            wastePercent: 5,
+            coats: 1.5,
+          },
+        }),
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
   it('keeps model records out of the public catalogue response while preserving the 3D flag', async () => {
     const prisma = createPrismaMock();
     prisma.product.findMany.mockResolvedValue([
@@ -81,12 +174,30 @@ describe('ProductsService relation references', () => {
     const service = new ProductsService(prisma as unknown as PrismaService);
 
     await expect(service.findAll()).resolves.toEqual([
-      { id: 5, name: 'Sofa thử nghiệm', models3D: [], has3DModel: true, stock: null, reservedStock: 0, availableStock: 0 },
-      { id: 6, name: 'Bàn thử nghiệm', models3D: [], has3DModel: false, stock: null, reservedStock: 0, availableStock: 0 },
+      {
+        id: 5,
+        name: 'Sofa thử nghiệm',
+        models3D: [],
+        has3DModel: true,
+        stock: null,
+        reservedStock: 0,
+        availableStock: 0,
+      },
+      {
+        id: 6,
+        name: 'Bàn thử nghiệm',
+        models3D: [],
+        has3DModel: false,
+        stock: null,
+        reservedStock: 0,
+        availableStock: 0,
+      },
     ]);
     expect(prisma.product.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ status: { not: ProductStatus.DRAFT } }),
+        where: expect.objectContaining({
+          status: { not: ProductStatus.DRAFT },
+        }),
         include: expect.objectContaining({
           _count: { select: { models3D: true } },
           images: expect.objectContaining({ take: 1 }),
@@ -115,7 +226,9 @@ describe('ProductsService relation references', () => {
     };
     expect(prisma.product.findMany).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ where: { sku, status: { not: ProductStatus.DRAFT } } }),
+      expect.objectContaining({
+        where: { sku, status: { not: ProductStatus.DRAFT } },
+      }),
     );
   });
 
@@ -129,7 +242,10 @@ describe('ProductsService relation references', () => {
         status: ProductStatus.DRAFT,
         category: null,
         brand: null,
-        images: [{ id: 9, createdAt }, { id: 10, createdAt }],
+        images: [
+          { id: 9, createdAt },
+          { id: 10, createdAt },
+        ],
         models3D: [{ id: 11, createdAt, updatedAt: createdAt }],
         stock: new Prisma.Decimal('5.25'),
         heldQuantity: new Prisma.Decimal('1.10'),
@@ -143,7 +259,10 @@ describe('ProductsService relation references', () => {
         status: ProductStatus.DRAFT,
         category: null,
         brand: null,
-        images: [{ id: 9, createdAt: utc }, { id: 10, createdAt: utc }],
+        images: [
+          { id: 9, createdAt: utc },
+          { id: 10, createdAt: utc },
+        ],
         models3D: [{ id: 11, createdAt: utc, updatedAt: utc }],
         stock: 5.25,
         reservedStock: 1.1,
@@ -151,7 +270,9 @@ describe('ProductsService relation references', () => {
       },
     ]);
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
-    const [, source, status, excludedSkus] = prisma.$queryRaw.mock.calls[0];
+    const rawCalls = prisma.$queryRaw.mock.calls as unknown[][];
+    const [, source, status, excludedValue] = rawCalls[0];
+    const excludedSkus = excludedValue as { values: string[] };
     expect([source, status]).toEqual(['LOCAL', 'RESERVED']);
     expect(excludedSkus.values).toEqual([
       'CMID-QA-DEPLOY-MX0IU2SG-expiry',
@@ -175,13 +296,17 @@ describe('ProductsService relation references', () => {
     await expect(service.findOne(5)).resolves.toEqual({
       id: 5,
       models3D: [{ modelUrl: '/models/sofa.glb' }],
-      stock: null, reservedStock: 0, availableStock: 0,
+      stock: null,
+      reservedStock: 0,
+      availableStock: 0,
     });
     expect(prisma.product.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           id: 5,
-          AND: expect.objectContaining({ status: { not: ProductStatus.DRAFT } }),
+          AND: expect.objectContaining({
+            status: { not: ProductStatus.DRAFT },
+          }),
         },
         include: expect.objectContaining({ models3D: true }),
       }),
@@ -262,29 +387,29 @@ describe('ProductsService relation references', () => {
     ]);
   });
 
-  it('saves actual stock below held stock without making it available to new orders', async () => {
+  it('rejects a stock change below the quantity already held', async () => {
     const prisma = createPrismaMock();
-    prisma.product.findUnique.mockResolvedValue({ id: 5 });
+    prisma.product.findUnique.mockResolvedValue({ id: 5, stock: 6 });
     prisma.product.update.mockResolvedValue({ id: 5, name: 'Sofa', stock: 1 });
     prisma.orderItem.groupBy.mockResolvedValue([
       { productId: 5, _sum: { quantity: new Prisma.Decimal(5) } },
     ]);
     const service = new ProductsService(prisma as unknown as PrismaService);
 
-    const saved = await service.save(productInput({
-      id: 5,
-      stockByStore: [{ storeId: 'showroom-quan-1', quantity: 1 }],
-    }));
-
-    expect(saved).toMatchObject({ stock: 1, reservedStock: 5, availableStock: 0 });
-    expect(prisma.product.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ stock: 1 }),
-    }));
-    await expect(assertAvailable(
-      prisma as never,
-      [{ id: 5, name: 'Sofa', stock: 1 }],
-      new Map([[5, new Prisma.Decimal(1)]]),
+    await expect(service.save(
+      productInput({
+        id: 5,
+        stockByStore: [{ storeId: 'showroom-quan-1', quantity: 1 }],
+      }),
     )).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.product.update).not.toHaveBeenCalled();
+    await expect(
+      assertAvailable(
+        prisma as never,
+        [{ id: 5, name: 'Sofa', stock: 1 }],
+        new Map([[5, new Prisma.Decimal(1)]]),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects a slug that is not present in the server catalogue', async () => {

@@ -8,7 +8,7 @@ import {
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { lockOrderAndReservation } from '../warehouse/local-inventory';
+import { consumeLocalReservation, lockOrderAndReservation } from '../warehouse/local-inventory';
 import {
   findCassoPaymentCode,
   getCassoRecipient,
@@ -143,7 +143,7 @@ export class CassoWebhookService {
     await lockOrderAndReservation(tx, intent.orderId);
     const payment = await tx.paymentTransaction.findUnique({
       where: { providerRequestId: paymentCode, provider: 'CASSO' },
-      include: { order: { include: { warehouseReservation: true } } },
+      include: { order: { include: { warehouseReservation: true, items: true } } },
     });
     if (!payment) return { outcome: 'ORDER_NOT_FOUND' };
 
@@ -213,15 +213,17 @@ export class CassoWebhookService {
       };
     }
 
+    try {
+      await consumeLocalReservation(tx, orderId, order.items);
+    } catch (error) {
+      if (error instanceof ConflictException) return { outcome: 'INVENTORY_UNAVAILABLE', orderId };
+      throw error;
+    }
+
     await tx.order.update({
       where: { id: orderId },
       data: { paymentStatus: 'PAID', status: 'PENDING_CONFIRMATION' },
     });
-    await tx.warehouseReservation.update({
-      where: { orderId },
-      data: { expiresAt: null },
-    });
-
     await tx.paymentTransaction.update({
       where: { id: payment.id },
       data: { status: 'PAID', providerTransactionId: String(event.id) },

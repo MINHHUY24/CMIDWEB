@@ -1,7 +1,7 @@
 /*
  * Vai trò: Trạng thái UI khi đang restore phiên khách hàng.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteHeader } from '../src/views/components/layout/DauTrang'
@@ -118,5 +118,22 @@ describe('customer auth bootstrap', () => {
     expect(accountLink.getAttribute('aria-busy')).toBe('true')
     expect(accountLink.textContent).toBe('')
     expect(accountLink.querySelector('.topbar__account-loader')).not.toBeNull()
+  })
+
+  it('opens project links in the existing desktop navigation and mobile drawer', () => {
+    const view = renderWithCustomerAuth(<MemoryRouter><SiteSettingsProvider><SiteHeader /></SiteSettingsProvider></MemoryRouter>)
+    const desktop = view.container.querySelector('.site-nav') as HTMLElement
+    const trigger = within(desktop).getByRole('button', { name: /dự án/i })
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(within(desktop).getByRole('link', { name: 'Dự toán công trình' }).getAttribute('href')).toBe('/du-an/du-toan')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: /mở menu/i }))
+    const mobile = view.container.querySelector('.mobile-navigation__links') as HTMLElement
+    const mobileTrigger = within(mobile).getByRole('button', { name: /dự án/i })
+    fireEvent.click(mobileTrigger)
+    expect(mobileTrigger.getAttribute('aria-expanded')).toBe('true')
+    expect(within(mobile).getByRole('link', { name: 'Dự toán công trình' }).getAttribute('href')).toBe('/du-an/du-toan')
   })
 })

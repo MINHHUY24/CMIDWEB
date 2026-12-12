@@ -77,6 +77,9 @@ function toProductPayload(product: Product) {
     stock: product.stock ?? null,
     stockByStore: product.stockByStore ?? [],
     isFeatured: product.isFeatured ?? false,
+    isComparable: product.isComparable ?? true,
+    materialCalculatorEnabled: product.materialCalculatorEnabled ?? false,
+    materialCalculatorConfig: product.materialCalculatorConfig ?? null,
     materialIds: product.materialIds ?? [],
     supplierId: product.supplierId ?? null,
     // The admin catalogue uses stable slugs while PostgreSQL owns the numeric

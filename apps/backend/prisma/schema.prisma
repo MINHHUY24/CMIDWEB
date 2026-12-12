@@ -218,6 +218,7 @@ model User {
   helpdeskMessages         HelpdeskMessage[] @relation("HelpdeskMessageSender")
   helpdeskNotifications    HelpdeskNotification[] @relation("HelpdeskNotificationRecipient")
 
+  @@index([roleId])
   @@map("users")
 }
 
@@ -397,6 +398,8 @@ model QuotationRequest {
   siteAddress      String                 @map("site_address")
   note             String?
   attachmentUrls   Json?                  @map("attachment_urls")
+  requestKey       String?                @map("request_key")
+  requestHash      String?                @map("request_hash")
   status           QuotationRequestStatus @default(NEW)
   assignedToId     Int?                   @map("assigned_to_id")
   receivedAt       DateTime?              @map("received_at")
@@ -411,6 +414,7 @@ model QuotationRequest {
   quotations Quotation[]
 
   @@index([customerId, createdAt])
+  @@unique([customerId, requestKey])
   @@index([status, createdAt])
   @@index([assignedToId, status])
   @@map("quotation_requests")
@@ -423,7 +427,7 @@ model QuotationRequestItem {
   productName String   @map("product_name")
   sku         String
   unit        String?
-  quantity    Decimal  @db.Decimal(15, 2)
+  quantity    Decimal  @db.Decimal(18, 3)
   createdAt   DateTime @default(now()) @map("created_at")
 
   request QuotationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -475,7 +479,7 @@ model QuotationItem {
   productName String   @map("product_name")
   sku         String
   unit        String?
-  quantity    Decimal  @db.Decimal(15, 2)
+  quantity    Decimal  @db.Decimal(18, 3)
   unitPrice   Decimal  @db.Decimal(15, 0) @map("unit_price")
   discount    Decimal  @default(0) @db.Decimal(15, 0)
   lineTotal   Decimal  @db.Decimal(15, 0) @map("line_total")
@@ -694,6 +698,9 @@ model Product {
   stock                   Decimal?      @db.Decimal(15, 2)
   stockByStore            Json?
   isFeatured              Boolean       @default(false)
+  isComparable            Boolean       @default(true)
+  materialCalculatorEnabled Boolean     @default(false)
+  materialCalculatorConfig Json?
   materialIds             Json?
   supplierId              String?
   saleType                SaleType      @default(DIRECT_ORDER)
@@ -707,6 +714,9 @@ model Product {
 
   images     ProductImage[]
   models3D   Product3DModel[]
+  inventory_balances inventory_balances[] @ignore
+  inventory_movements inventory_movements[] @ignore
+  inventory_reservation_items inventory_reservation_items[] @ignore
   orderItems OrderItem[]
   quotationRequestItems QuotationRequestItem[]
   quotationItems        QuotationItem[]
@@ -815,6 +825,8 @@ model Order {
   paymentExpiresAt DateTime?   @map("payment_expires_at")
   legacyPaymentReviewRequired Boolean @default(false) @map("legacy_payment_review_required")
   quotationId    String?       @unique @map("quotation_id")
+  // Preserved legacy key; PrismaService omits it from ordinary order results.
+  legacyIdempotencyKey String? @unique @map("idempotency_key")
   customerName   String
   customerEmail  String
   customerPhone  String
@@ -839,6 +851,7 @@ model Order {
   statusHistory       OrderStatusHistory[]
   warehouseReservation WarehouseReservation?
   warehouseOutboundRequest WarehouseOutboundRequest?
+  inventory_reservations inventory_reservations? @ignore
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -859,7 +872,7 @@ model OrderItem {
   sku         String
   unit        String?
   unitPrice   Decimal @db.Decimal(15, 0)
-  quantity    Decimal @db.Decimal(15, 2)
+  quantity    Decimal @db.Decimal(18, 3)
   lineTotal   Decimal @db.Decimal(15, 0)
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -1016,4 +1029,98 @@ model WarehouseIntegrationLog {
   @@index([operation, createdAt])
   @@index([entityType, entityId])
   @@map("warehouse_integration_logs")
+}
+
+// The legacy ledger remains in the database but is not a second active workflow.
+model inventory_balances {
+  id                  String                @id
+  product_id          Int
+  showroom_id         String
+  on_hand             Decimal               @default(0) @db.Decimal(18, 3)
+  reserved            Decimal               @default(0) @db.Decimal(18, 3)
+  created_at          DateTime              @default(now())
+  updated_at          DateTime
+  products            Product               @relation(fields: [product_id], references: [id])
+  inventory_movements inventory_movements[] @ignore
+
+  @@unique([product_id, showroom_id])
+  @@index([product_id, updated_at])
+  @@index([showroom_id])
+  @@ignore
+}
+
+model inventory_movements {
+  id                     String                  @id
+  balance_id             String
+  product_id             Int
+  showroom_id            String
+  reservation_id         String?
+  order_id               String?
+  type                   InventoryMovementType
+  quantity               Decimal                 @db.Decimal(18, 3)
+  on_hand_before         Decimal                 @db.Decimal(18, 3)
+  on_hand_after          Decimal                 @db.Decimal(18, 3)
+  reserved_before        Decimal                 @db.Decimal(18, 3)
+  reserved_after         Decimal                 @db.Decimal(18, 3)
+  actor_id               Int?
+  actor_email            String?
+  reason                 String
+  idempotency_key        String                  @unique
+  created_at             DateTime                @default(now())
+  inventory_balances     inventory_balances      @relation(fields: [balance_id], references: [id])
+  products               Product                 @relation(fields: [product_id], references: [id])
+  inventory_reservations inventory_reservations? @ignore @relation(fields: [reservation_id], references: [id])
+
+  @@index([order_id, created_at])
+  @@index([product_id, showroom_id, created_at])
+  @@index([reservation_id, created_at])
+  @@ignore
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model inventory_reservation_items {
+  id                     String                 @id
+  reservation_id         String
+  product_id             Int
+  showroom_id            String
+  quantity               Decimal                @db.Decimal(18, 3)
+  created_at             DateTime               @default(now())
+  products               Product                @relation(fields: [product_id], references: [id])
+  inventory_reservations inventory_reservations @relation(fields: [reservation_id], references: [id], onDelete: Cascade)
+
+  @@unique([reservation_id, product_id, showroom_id], map: "inventory_reservation_items_reservation_id_product_id_showroom_")
+  @@index([product_id, showroom_id])
+  @@ignore
+}
+
+model inventory_reservations {
+  id                          String                        @id
+  order_id                    String                        @unique
+  idempotency_key             String                        @unique
+  status                      InventoryReservationStatus    @default(RESERVED)
+  expires_at                  DateTime?
+  created_at                  DateTime                      @default(now())
+  updated_at                  DateTime
+  inventory_movements         inventory_movements[]
+  inventory_reservation_items inventory_reservation_items[] @ignore
+  orders                      Order                         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([status, expires_at])
+  @@ignore
+}
+
+
+enum InventoryMovementType {
+  ADJUSTMENT
+  RESERVATION
+  RELEASE
+  COMMIT
+  RETURN
+}
+
+enum InventoryReservationStatus {
+  RESERVED
+  RELEASED
+  COMMITTED
+  EXPIRED
 }

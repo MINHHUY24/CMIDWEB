@@ -305,3 +305,39 @@ it("offers both formats for the orders list", async () => {
   expect(sheet.getCell("L5").value).toBe(900_000);
   await expectPdfExport("cmid-bao-cao-don-hang");
 });
+
+it("keeps the refund form collapsed until requested and preserves its submission behavior", async () => {
+  const createRefund = vi.fn().mockResolvedValue(order);
+  render(
+    <AdminOrdersView
+      database={{ ...getAdminDatabase(), orders: [order] }}
+      isLoading={false}
+      errorMessage={null}
+      selectedOrderId={order.id}
+      onRetry={vi.fn()}
+      onCloseOrderDetail={vi.fn()}
+      onStatusChange={vi.fn()}
+      onMarkPaid={vi.fn()}
+      onCreateRefund={createRefund}
+      onRefundStatusChange={vi.fn()}
+    />,
+  );
+  const toggle = screen.getByRole("button", { name: "Tạo yêu cầu hoàn tiền" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("spinbutton", { name: /Số tiền hoàn/ })).toBeNull();
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.change(screen.getByRole("spinbutton", { name: /Số tiền hoàn/ }), { target: { value: "10000" } });
+  fireEvent.change(screen.getByRole("textbox", { name: /Lý do hoàn tiền/ }), { target: { value: "Sản phẩm lỗi" } });
+  fireEvent.click(toggle);
+  expect(screen.queryByRole("spinbutton", { name: /Số tiền hoàn/ })).toBeNull();
+  fireEvent.click(toggle);
+  expect((screen.getByRole("textbox", { name: /Lý do hoàn tiền/ }) as HTMLInputElement).value).toBe("Sản phẩm lỗi");
+  const submit = screen.getAllByRole("button", { name: "Tạo yêu cầu hoàn tiền" }).find((button) => button.getAttribute("type") === "submit")!;
+  expect(createRefund).not.toHaveBeenCalled();
+  fireEvent.click(submit);
+  await waitFor(() => expect(createRefund).toHaveBeenCalledWith(order.id, 10000, "Sản phẩm lỗi"));
+  fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
+  fireEvent.click(screen.getByRole("button", { name: `Xem đơn ${order.id}` }));
+  expect(screen.getByRole("button", { name: "Tạo yêu cầu hoàn tiền" }).getAttribute("aria-expanded")).toBe("false");
+});

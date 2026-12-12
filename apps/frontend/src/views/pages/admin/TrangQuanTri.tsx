@@ -571,8 +571,9 @@ function AuthenticatedAdmin({
     orderId: string,
     status: AdminOrder["status"],
     note?: string,
+    confirmCodReceived?: boolean,
   ) {
-    const updatedOrder = await updateAdminOrderStatus(orderId, status, note);
+    const updatedOrder = await updateAdminOrderStatus(orderId, status, note, confirmCodReceived);
     applyServerOrder(updatedOrder);
     setToast(`Đã cập nhật trạng thái đơn ${orderId}.`);
     return updatedOrder;
@@ -733,6 +734,7 @@ function AuthenticatedAdmin({
             onRetry={() => void refreshOrders()}
             onCloseOrderDetail={closeOrderDetail}
             canUpdateStatus={hasPermission(session.permissions, "order.update")}
+            canConfirmCodPayment={hasPermission(session.permissions, "payment.update")}
             canOverrideStatus={session.role === "SUPER_ADMIN"}
             onStatusChange={changeOrderStatus}
             onMarkPaid={markOrderPaid}
@@ -797,6 +799,7 @@ function AuthenticatedAdmin({
             view={activeView}
             database={database}
             onToast={setToast}
+            onOrdersChanged={refreshOrders}
           />
         ) : null}
 

@@ -240,3 +240,24 @@ export const HelpdeskSlaStatus = {
 } as const
 
 export type HelpdeskSlaStatus = (typeof HelpdeskSlaStatus)[keyof typeof HelpdeskSlaStatus]
+
+
+export const InventoryMovementType = {
+  ADJUSTMENT: 'ADJUSTMENT',
+  RESERVATION: 'RESERVATION',
+  RELEASE: 'RELEASE',
+  COMMIT: 'COMMIT',
+  RETURN: 'RETURN'
+} as const
+
+export type InventoryMovementType = (typeof InventoryMovementType)[keyof typeof InventoryMovementType]
+
+
+export const InventoryReservationStatus = {
+  RESERVED: 'RESERVED',
+  RELEASED: 'RELEASED',
+  COMMITTED: 'COMMITTED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type InventoryReservationStatus = (typeof InventoryReservationStatus)[keyof typeof InventoryReservationStatus]

@@ -10,6 +10,7 @@ import { QuotationsService } from './quotations.service';
 function createService() {
   const prisma = {
     quotationRequest: {
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -49,6 +50,42 @@ const customer = {
 };
 
 describe('QuotationsService workflow', () => {
+  it('reuses an idempotent quotation request and rejects a changed payload', async () => {
+    const { prisma, service } = createService();
+    prisma.user.findUnique.mockResolvedValue({
+      fullName: 'Khách',
+      email: 'khach@example.com',
+      phone: '0900000000',
+      isActive: true,
+    });
+    prisma.product.findMany.mockResolvedValue([
+      { id: 7, name: 'Sơn', sku: 'SON', unit: 'thùng' },
+    ]);
+    prisma.quotationRequest.findFirst.mockResolvedValueOnce(null);
+    prisma.quotationRequest.create.mockImplementation(
+      (args: { data: { requestHash: string } }) => ({
+        id: 'QREQ-01',
+        requestHash: args.data.requestHash,
+      }),
+    );
+    const input = {
+      requestKey: 'a70fc5d1-1207-5fa9-abcb-206224df9e83',
+      siteAddress: 'Địa chỉ',
+      items: [{ productId: 7, quantity: 2, unit: 'thùng' }],
+    };
+    const first = await service.createRequest(input, customer);
+    prisma.quotationRequest.findFirst.mockResolvedValue(first);
+    await expect(service.createRequest(input, customer)).resolves.toEqual(
+      first,
+    );
+    await expect(
+      service.createRequest(
+        { ...input, siteAddress: 'Địa chỉ khác' },
+        customer,
+      ),
+    ).rejects.toThrow('Mã yêu cầu đã được dùng với dữ liệu khác.');
+    expect(prisma.quotationRequest.create).toHaveBeenCalledTimes(1);
+  });
   it('assigns a newly received request to the sales user who accepts it', async () => {
     const { prisma, service } = createService();
     prisma.quotationRequest.findUnique.mockResolvedValue({

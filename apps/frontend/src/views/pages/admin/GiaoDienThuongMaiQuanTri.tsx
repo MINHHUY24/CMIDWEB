@@ -3,6 +3,7 @@
  */
 import {
   ArrowRightIcon,
+  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   ChartBarIcon,
@@ -13,6 +14,7 @@ import {
   PackageIcon,
   PencilSimpleIcon,
   PlusIcon,
+  PrinterIcon,
   ShoppingCartSimpleIcon,
   TrashIcon,
   TrendUpIcon,
@@ -58,6 +60,7 @@ import {
 } from "./ThanhPhanCoBanQuanTri";
 import type { AdminDatabase, AdminOrder } from "./CoSoDuLieuQuanTri";
 import type { AdminView } from "./DieuHuongQuanTri";
+import { OrderPrintPreview } from "./order-print/OrderPrintPreview";
 
 type OrderFilter = "ALL" | AdminOrder["status"];
 type PaymentFilter = "ALL" | AdminOrder["paymentStatus"];
@@ -163,11 +166,13 @@ export interface AdminOrdersViewProps {
   onRetry: () => void;
   onCloseOrderDetail: () => void;
   canUpdateStatus?: boolean;
+  canConfirmCodPayment?: boolean;
   canOverrideStatus?: boolean;
   onStatusChange: (
     orderId: string,
     status: AdminOrder["status"],
     note?: string,
+    confirmCodReceived?: boolean,
   ) => Promise<AdminOrder>;
   onMarkPaid: (orderId: string) => Promise<AdminOrder>;
   onCreateRefund: (
@@ -946,6 +951,7 @@ export function AdminOrdersView({
   onRetry,
   onCloseOrderDetail,
   canUpdateStatus = true,
+  canConfirmCodPayment = false,
   canOverrideStatus = false,
   onStatusChange,
   onMarkPaid,
@@ -1003,7 +1009,11 @@ export function AdminOrdersView({
     setActionError(null);
     setIsUpdatingStatus(true);
     try {
-      const updatedOrder = await onStatusChange(orderId, status, options.note);
+      const currentOrder = database.orders.find((order) => order.id === orderId) ?? (selectedOrder?.id === orderId ? selectedOrder : undefined);
+      const needsCodConfirmation = status === 'Hoàn thành' && currentOrder?.paymentMethodCode === 'COD' && currentOrder.paymentStatus === 'Chưa thanh toán';
+      if (needsCodConfirmation && !canConfirmCodPayment) throw new Error('Bạn không có quyền xác nhận thu tiền COD.');
+      if (needsCodConfirmation && !window.confirm(`Xác nhận đã giao đơn ${orderId} và đã thu đủ tiền COD?`)) return;
+      const updatedOrder = await onStatusChange(orderId, status, options.note, needsCodConfirmation || undefined);
       setSelectedOrder((current) =>
         current?.id === orderId ? updatedOrder : current,
       );
@@ -1246,6 +1256,7 @@ export function AdminOrdersView({
 
       {selectedOrder ? (
         <OrderDetailDialog
+          key={selectedOrder.id}
           order={selectedOrder}
           onClose={closeOrderDetail}
           canUpdateStatus={canUpdateStatus}
@@ -1937,10 +1948,12 @@ function OrderDetailDialog({
   const remainingRefund = Math.max(0, order.total - reservedRefundAmount);
   const [refundAmount, setRefundAmount] = useState(String(remainingRefund));
   const [refundReason, setRefundReason] = useState("");
+  const [isRefundFormOpen, setIsRefundFormOpen] = useState(false);
   const [refundProof, setRefundProof] = useState<Record<string, string>>({});
   const [reviewNote, setReviewNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
   const canMarkPaid =
     !order.legacyPaymentReviewRequired &&
     (order.paymentMethodCode === "BANK_TRANSFER" ||
@@ -2249,8 +2262,11 @@ function OrderDetailDialog({
             ) : null}
 
             {canRefund ? (
-              <form className="admin-order-refund-form" onSubmit={submitRefund}>
-                <h3>Tạo yêu cầu hoàn tiền</h3>
+              <section className="admin-order-refund-form">
+                <h3><button type="button" className="admin-order-refund-form__toggle" aria-expanded={isRefundFormOpen} aria-controls="admin-order-refund-form-content" onClick={() => setIsRefundFormOpen((open) => !open)}><span>Tạo yêu cầu hoàn tiền</span><CaretDownIcon size={19} aria-hidden="true" /></button></h3>
+                <div id="admin-order-refund-form-content" className={`admin-order-refund-form__panel${isRefundFormOpen ? " is-open" : ""}`} aria-hidden={!isRefundFormOpen} inert={!isRefundFormOpen}>
+                  <div className="admin-order-refund-form__panel-inner">
+                  <form className="admin-order-refund-form__fields" onSubmit={submitRefund}>
                 <div className="admin-form-grid admin-form-grid--two">
                   <label className="admin-field">
                     <span>Số tiền hoàn (VNĐ)</span>
@@ -2287,7 +2303,10 @@ function OrderDetailDialog({
                 >
                   {isSaving ? "Đang xử lý..." : "Tạo yêu cầu hoàn tiền"}
                 </button>
-              </form>
+                  </form>
+                  </div>
+                </div>
+              </section>
             ) : null}
           </div>
 
@@ -2305,6 +2324,9 @@ function OrderDetailDialog({
             </form>
           ) : null}
           <footer>
+            <button className="admin-button admin-button--primary order-print-open" type="button" onClick={() => setIsPrintPreviewOpen(true)}>
+              <PrinterIcon size={17} /> IN PHIẾU
+            </button>
             {canMarkPaid ? (
               <button
                 className="admin-button admin-button--primary"
@@ -2328,6 +2350,7 @@ function OrderDetailDialog({
               label="Cập nhật trạng thái đơn hàng"
             />
           </footer>
+          {isPrintPreviewOpen && <OrderPrintPreview order={order} onClose={() => setIsPrintPreviewOpen(false)} />}
         </section>
       </div>
     </AdminModalPortal>

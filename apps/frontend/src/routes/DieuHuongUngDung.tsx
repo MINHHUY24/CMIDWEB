@@ -20,6 +20,9 @@ import { useSiteSettings } from "../controllers/state/useThongTinWebsite";
 const TrangSanPhamPage = lazy(async () => ({
   default: (await import("../views/pages/TrangSanPham")).TrangSanPhamPage,
 }));
+const TrangSoSanh = lazy(async () => ({
+  default: (await import("../views/pages/TrangSoSanh")).TrangSoSanh,
+}));
 const TrangChiTietSanPham = lazy(async () => ({
   default: (await import("../views/pages/TrangChiTietSanPham")).TrangChiTietSanPham,
 }));
@@ -49,6 +52,9 @@ const TrangGiaiPhapPage = lazy(async () => ({
 }));
 const TrangDuAnPage = lazy(async () => ({
   default: (await import("../views/pages/TrangDuAn")).TrangDuAnPage,
+}));
+const TrangDuToan = lazy(async () => ({
+  default: (await import("../views/pages/TrangDuToan")).TrangDuToan,
 }));
 const TrangChiTietDuAnPage = lazy(async () => ({
   default: (await import("../views/pages/TrangChiTietDuAn")).TrangChiTietDuAnPage,
@@ -136,6 +142,7 @@ function AppRoutes() {
       <Route element={<PublicWebsiteGate />}>
         <Route index element={<TrangChuPage />} />
         <Route path="products" element={<TrangSanPhamPage />} />
+        <Route path="so-sanh" element={<TrangSoSanh />} />
         <Route path="products/:id" element={<TrangChiTietSanPham />} />
         <Route path="gio-hang" element={<TrangGioHangPage />} />
         <Route path="thanh-toan" element={<TrangThanhToanPage />} />
@@ -145,6 +152,7 @@ function AppRoutes() {
         <Route path="bao-gia-cua-toi" element={<TrangBaoGiaCuaToiPage />} />
         <Route path="giai-phap" element={<TrangGiaiPhapPage />} />
         <Route path="du-an" element={<TrangDuAnPage />} />
+        <Route path="du-an/du-toan" element={<TrangDuToan />} />
         <Route path="du-an/:slug" element={<TrangChiTietDuAnPage />} />
         <Route path="dich-vu" element={<TrangDichVuPage />} />
         <Route path="ve-cmid" element={<TrangVeCmidPage />} />
