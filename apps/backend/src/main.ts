@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { RuntimeMetricsService } from './observability/runtime-metrics';
 import { configureProductRequestBody } from './config/request-body.config';
+import { configureSepayRequestBody } from './payments/sepay-webhook.config';
 import {
   getPort,
   isTrustedBrowserOrigin,
@@ -22,6 +23,7 @@ export async function createApiApp() {
   app.use(app.get(RuntimeMetricsService).middleware);
   app.use(helmet());
   app.use(cookieParser());
+  configureSepayRequestBody(app);
   configureProductRequestBody(app);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(

@@ -22,6 +22,7 @@ import { AdminRealtimeModule } from './realtime/admin-realtime.module';
 import { adminLoginAccountLimit, enterpriseRateTracker } from './auth/enterprise-rate-tracker';
 import { RuntimeMetricsService } from './observability/runtime-metrics';
 import { RuntimeMetricsController } from './observability/runtime-metrics.controller';
+import { SepayWebhookModule } from './payments/sepay-webhook.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { RuntimeMetricsController } from './observability/runtime-metrics.contro
     ProjectsModule,
     NewsModule,
     OrdersModule,
+    SepayWebhookModule,
     SiteSettingsModule,
     ShowroomsModule,
     AdminWorkspaceModule,

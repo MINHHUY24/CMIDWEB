@@ -32,6 +32,8 @@ services:
         value: test
       - key: CASSO_WEBHOOK_SECRET
         sync: false
+      - key: SEPAY_WEBHOOK_SECRET
+        sync: false
       - key: CASSO_VIETINBANK_ACCOUNT_NUMBER
         sync: false
       - key: CASSO_VIETINBANK_ACCOUNT_NAME
