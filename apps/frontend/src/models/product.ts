@@ -92,6 +92,8 @@ export interface Product {
   stock?: number | null;
   reservedStock?: number;
   availableStock?: number;
+  physicalAvailableStock?: number;
+  stockAvailabilityReason?: 'LEGACY_HOLD' | 'INVALID_STOCK' | 'INACTIVE_STORE' | null;
   stockByStore?: ProductStoreStock[];
   isFeatured?: boolean;
   isComparable?: boolean;

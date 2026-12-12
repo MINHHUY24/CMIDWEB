@@ -4,9 +4,10 @@ import { WarehouseService } from './warehouse.service';
 
 function createService() {
   const prisma = {
-    $transaction: jest.fn((read: (tx: object) => unknown) => read(prisma)),
+    $transaction: jest.fn(),
     product: { findMany: jest.fn() },
     orderItem: { groupBy: jest.fn() },
+    showroom: { findMany: jest.fn().mockResolvedValue([{ id: 'test-store' }]) },
     inventorySnapshot: {
       upsert: jest.fn(),
       findUnique: jest.fn(),
@@ -31,6 +32,9 @@ function createService() {
       findMany: jest.fn(),
     },
   };
+  prisma.$transaction.mockImplementation(
+    (read: (tx: typeof prisma) => unknown) => read(prisma),
+  );
   return {
     prisma,
     service: new WarehouseService(prisma as unknown as PrismaService),
@@ -56,10 +60,25 @@ describe('WarehouseService adapter', () => {
     delete process.env.WAREHOUSE_MODE;
     const { prisma, service } = createService();
     prisma.product.findMany.mockResolvedValue([
-      { id: 1, sku: 'DA-01', stock: 5 },
+      {
+        id: 1,
+        sku: 'DA-01',
+        stock: 5,
+        stockByStore: [{ storeId: 'test-store', quantity: 5 }],
+      },
     ]);
     prisma.orderItem.groupBy.mockResolvedValue([
       { productId: 1, _sum: { quantity: 2 } },
+    ]);
+    prisma.warehouseReservation.findMany.mockResolvedValue([
+      {
+        requestPayload: {
+          cmidAllocationV1: [
+            { productId: 1, storeId: 'test-store', quantity: 2 },
+          ],
+        },
+        order: { items: [{ productId: 1, quantity: 2 }] },
+      },
     ]);
 
     const inventory = await service.getInventory(' DA-01 ');

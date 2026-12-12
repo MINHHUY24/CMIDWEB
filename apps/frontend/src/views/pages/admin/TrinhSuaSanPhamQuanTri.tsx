@@ -115,7 +115,7 @@ export function AdminProductEditor({
   const availableStock = getAvailableStock({
     stock: enteredStock,
     reservedStock: heldStock,
-    availableStock: enteredStock === product?.stock ? product.availableStock : undefined,
+    availableStock: enteredStock === product?.stock || product?.stockAvailabilityReason ? product?.availableStock : undefined,
   });
   const showStockShortage = heldStock > enteredStock && !stockDraftError;
   const isAutomaticallyOutOfStock = getEffectiveProductStatus({
@@ -679,6 +679,15 @@ export function AdminProductEditor({
               <p className="admin-product-stock-picker__summary">
                 Trong kho: {stockNumberFormat.format(enteredStock)} {stockUnit} · Đang giữ: {stockNumberFormat.format(heldStock)} {stockUnit}
               </p>
+              {product?.stockAvailabilityReason ? (
+                <p className="admin-product-stock-picker__warning" role="status">
+                  {product.stockAvailabilityReason === 'INACTIVE_STORE'
+                    ? 'Khả dụng chỉ tính hàng tại cửa hàng đang hoạt động. Tồn vật lý tại cửa hàng ngừng hoạt động vẫn được giữ nguyên.'
+                    : product.stockAvailabilityReason === 'LEGACY_HOLD'
+                      ? 'Đơn giữ hàng cũ cần được đối soát trước khi tiếp tục nhận đơn mới.'
+                      : 'Dữ liệu tồn kho cần đối soát trước khi tiếp tục nhận đơn mới.'}
+                </p>
+              ) : null}
               {showStockShortage ? (
                 <p className="admin-product-stock-picker__warning" role="status">
                   Tồn nhập thấp hơn số đang giữ. Chỉ có thể bán thêm khi có hàng khả dụng.

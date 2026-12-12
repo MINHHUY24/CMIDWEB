@@ -57,10 +57,12 @@ suite('Product save over HTTP and isolated PostgreSQL', () => {
     const url = new URL(testUrl!);
     if (
       !['localhost', '127.0.0.1'].includes(url.hostname) ||
-      !/^\/cmid_product_save_test\w*$/.test(url.pathname)
+      !/^\/(?:cmid_product_save_test\w*|cmid_casso_test_lifecycle_\d+)$/.test(
+        url.pathname,
+      )
     ) {
       throw new Error(
-        'PRODUCT_SAVE_TEST_DATABASE_URL must reference a local cmid_product_save_test database.',
+        'PRODUCT_SAVE_TEST_DATABASE_URL must reference a dedicated local product-save or lifecycle test database.',
       );
     }
     Object.assign(process.env, {

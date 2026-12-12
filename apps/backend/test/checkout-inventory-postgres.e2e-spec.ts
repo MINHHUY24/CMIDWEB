@@ -887,6 +887,209 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     35_000,
   );
 
+  standardIt(
+    'matches the 10-unit acceptance flow through payment, completion and physical return',
+    async () => {
+      const product = await createProduct(10);
+      const catalog = () => request(primary, 'GET', `/products/${product.id}`);
+      expect((await catalog()).body).toMatchObject({
+        stock: 10,
+        reservedStock: 0,
+        availableStock: 10,
+      });
+      const sale = await checkout(primary, ++group, 0, [
+        { productId: product.id, quantity: 1 },
+      ]);
+      expect(sale.http).toBe(201);
+      expect((await catalog()).body).toMatchObject({
+        stock: 10,
+        reservedStock: 1,
+        availableStock: 9,
+      });
+      expect(
+        (await webhook(primary, transaction(sale.body.bankPayment!.code))).http,
+      ).toBe(200);
+      expect((await catalog()).body).toMatchObject({
+        stock: 9,
+        reservedStock: 0,
+        availableStock: 9,
+      });
+      for (const status of [
+        'PROCESSING',
+        'AWAITING_PICKUP',
+        'AWAITING_DELIVERY',
+        'SHIPPING',
+        'COMPLETED',
+      ])
+        expect(
+          (
+            await request(
+              primary,
+              'PATCH',
+              `/orders/admin/${sale.body.id}/status`,
+              staff,
+              { status },
+            )
+          ).http,
+        ).toBe(200);
+      expect((await catalog()).body).toMatchObject({
+        stock: 9,
+        reservedStock: 0,
+        availableStock: 9,
+      });
+      const receipt = {
+        receiptKey: randomUUID(),
+        items: [
+          {
+            productId: product.id,
+            quantity: 1,
+            storeId: `${tag}-store`,
+            condition: 'SELLABLE',
+          },
+        ],
+      };
+      const path = `/orders/admin/${sale.body.id}/return-receipts`;
+      expect((await request(primary, 'POST', path, admin, receipt)).http).toBe(
+        201,
+      );
+      expect(
+        (await request(secondary, 'POST', path, admin, receipt)).http,
+      ).toBe(201);
+      expect((await catalog()).body).toMatchObject({
+        stock: 10,
+        reservedStock: 0,
+        availableStock: 10,
+        stockByStore: [{ storeId: `${tag}-store`, quantity: 10 }],
+      });
+    },
+  );
+
+  standardIt(
+    'shows and reserves only availability from active stores',
+    async () => {
+      const inactiveId = `${tag}-inactive`;
+      await db.showroom.create({
+        data: {
+          id: inactiveId,
+          name: 'Ngừng hoạt động',
+          address: 'Test',
+          status: 'INACTIVE',
+        },
+      });
+      showrooms.push(inactiveId);
+      const product = await createProduct(10);
+      await db.product.update({
+        where: { id: product.id },
+        data: {
+          stockByStore: [
+            { storeId: inactiveId, quantity: 8 },
+            { storeId: `${tag}-store`, quantity: 2 },
+          ],
+        },
+      });
+      expect(
+        (await request(primary, 'GET', `/products/${product.id}`)).body,
+      ).toMatchObject({
+        stock: 10,
+        reservedStock: 0,
+        physicalAvailableStock: 10,
+        availableStock: 2,
+        stockAvailabilityReason: 'INACTIVE_STORE',
+      });
+      expect(
+        (
+          await request(
+            primary,
+            'GET',
+            `/warehouse/admin/inventory/${product.sku}`,
+            admin,
+          )
+        ).body,
+      ).toMatchObject({ onHand: 10, reserved: 0, available: 2 });
+      expect(
+        (
+          await request<Array<{ id: number; availableStock: number }>>(
+            primary,
+            'GET',
+            '/products/admin',
+            admin,
+          )
+        ).body,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: product.id,
+            stock: 10,
+            availableStock: 2,
+          }),
+        ]),
+      );
+      expect(
+        (
+          await checkout(
+            primary,
+            ++group,
+            0,
+            [{ productId: product.id, quantity: 3 }],
+            { method: 'COD' },
+          )
+        ).http,
+      ).toBe(409);
+      const sale = await checkout(
+        primary,
+        ++group,
+        0,
+        [{ productId: product.id, quantity: 2 }],
+        { method: 'COD' },
+      );
+      expect(sale.http).toBe(201);
+      expect(
+        (await request(primary, 'GET', `/products/${product.id}`)).body,
+      ).toMatchObject({
+        stock: 10,
+        reservedStock: 2,
+        physicalAvailableStock: 8,
+        availableStock: 0,
+      });
+      expect(
+        (
+          await db.warehouseReservation.findUniqueOrThrow({
+            where: { orderId: sale.body.id },
+          })
+        ).requestPayload,
+      ).toMatchObject({
+        cmidAllocationV1: [
+          { productId: product.id, storeId: `${tag}-store`, quantity: 2 },
+        ],
+      });
+      expect(
+        (
+          await request(
+            primary,
+            'PATCH',
+            `/orders/admin/${sale.body.id}/status`,
+            staff,
+            { status: 'CANCELLED' },
+          )
+        ).http,
+      ).toBe(200);
+      expect(
+        (await request(primary, 'GET', `/products/${product.id}`)).body,
+      ).toMatchObject({ stock: 10, reservedStock: 0, availableStock: 2 });
+      await db.showroom.update({
+        where: { id: `${tag}-store` },
+        data: { status: 'INACTIVE' },
+      });
+      expect(
+        (await request(primary, 'GET', `/products/${product.id}`)).body,
+      ).toMatchObject({ stock: 10, reservedStock: 0, availableStock: 0 });
+      await db.showroom.update({
+        where: { id: `${tag}-store` },
+        data: { status: 'ACTIVE' },
+      });
+    },
+  );
+
   standardIt('allocates at checkout and handles partial returns, damage, duplicate receipts and concurrent staff', async () => {
     const storeA = `${tag}-a`, storeB = `${tag}-b`;
     await db.showroom.createMany({ data: [
@@ -932,7 +1135,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
   });
 
   standardIt('reconciles only individually confirmed legacy holds and rolls back atomically', async () => {
-    const { reconcileInTransaction } = require('../scripts/reconcile-confirmed-reservations.cjs') as { reconcileInTransaction: (tx: Prisma.TransactionClient, targets: Array<{ id: string; reservationId: string; items: Array<[string, number]> }>, apply: boolean) => Promise<unknown> };
+    const { reconcileInTransaction } = (await import('../scripts/reconcile-confirmed-reservations.cjs')) as { reconcileInTransaction: (tx: Prisma.TransactionClient, targets: Array<{ id: string; reservationId: string; items: Array<[string, number]> }>, apply: boolean) => Promise<unknown> };
     const first = await createProduct(2), second = await createProduct(3), third = await createProduct(4);
     const sets = [[first, second], [second, third], [second, third]];
     const targets: Array<{ id: string; reservationId: string; items: Array<[string, number]> }> = [];

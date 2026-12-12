@@ -45,7 +45,10 @@ export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAllForAdmin() {
-    return this.prisma.$transaction((tx) => readAdminProductCatalog(tx, deploymentTestSkus), { isolationLevel: 'RepeatableRead' });
+    return this.prisma.$transaction(
+      (tx) => readAdminProductCatalog(tx, deploymentTestSkus),
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async findComparison(rawIds?: string) {
@@ -291,24 +294,49 @@ export class ProductsService {
         });
 
         if (existing) {
-          if (stockByStore === undefined && data.stock !== undefined && Array.isArray(existing.stockByStore) && existing.stockByStore.length > 0 && !new Prisma.Decimal(data.stock ?? 0).equals(existing.stock ?? 0)) {
-            throw new ConflictException('Sản phẩm có tồn theo cửa hàng; hãy cập nhật số lượng theo từng cửa hàng.');
+          if (
+            stockByStore === undefined &&
+            data.stock !== undefined &&
+            Array.isArray(existing.stockByStore) &&
+            existing.stockByStore.length > 0 &&
+            !new Prisma.Decimal(data.stock ?? 0).equals(existing.stock ?? 0)
+          ) {
+            throw new ConflictException(
+              'Sản phẩm có tồn theo cửa hàng; hãy cập nhật số lượng theo từng cửa hàng.',
+            );
           }
-          if (stockByStore && !sameStoreStocks(stockByStore, existing.stockByStore)) {
+          if (
+            stockByStore &&
+            !sameStoreStocks(stockByStore, existing.stockByStore)
+          ) {
             const held = await activeAllocations(tx, [id]);
             for (const item of held) {
-              const desired = stockByStore.find((store) => store.storeId === item.storeId);
-              const total = held.filter((a) => a.storeId === item.storeId).reduce((sum, a) => sum.plus(a.quantity), new Prisma.Decimal(0));
-              if (!desired || new Prisma.Decimal(desired.quantity).lt(total)) throw new ConflictException('Tồn của cửa hàng không được thấp hơn số đang giữ.');
+              const desired = stockByStore.find(
+                (store) => store.storeId === item.storeId,
+              );
+              const total = held
+                .filter((a) => a.storeId === item.storeId)
+                .reduce(
+                  (sum, a) => sum.plus(a.quantity),
+                  new Prisma.Decimal(0),
+                );
+              if (!desired || new Prisma.Decimal(desired.quantity).lt(total))
+                throw new ConflictException(
+                  'Tồn của cửa hàng không được thấp hơn số đang giữ.',
+                );
             }
           }
           if (data.stock !== undefined) {
             const nextStock = new Prisma.Decimal(data.stock ?? 0);
             const existingStock = new Prisma.Decimal(existing.stock ?? 0);
             if (!nextStock.equals(existingStock)) {
-              const reserved = (await heldByProduct(tx, [id])).get(id) ?? new Prisma.Decimal(0);
+              const reserved =
+                (await heldByProduct(tx, [id])).get(id) ??
+                new Prisma.Decimal(0);
               if (nextStock.lt(reserved)) {
-                throw new ConflictException('Tồn kho không được thấp hơn số lượng đang giữ. Hãy đối soát đơn hàng trước.');
+                throw new ConflictException(
+                  'Tồn kho không được thấp hơn số lượng đang giữ. Hãy đối soát đơn hàng trước.',
+                );
               }
             }
           }
@@ -329,15 +357,15 @@ export class ProductsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-    const saved = await tx.product.create({
-      data: {
-        ...data,
-        images: { create: images },
-        models3D: { create: models3D },
-      },
-      include: productRelations,
-    });
-    return (await withStockAvailability(tx, [saved]))[0];
+      const saved = await tx.product.create({
+        data: {
+          ...data,
+          images: { create: images },
+          models3D: { create: models3D },
+        },
+        include: productRelations,
+      });
+      return (await withStockAvailability(tx, [saved]))[0];
     });
   }
 
@@ -492,9 +520,21 @@ function cleanText(value: string | null | undefined) {
   return normalized || null;
 }
 
-function sameStoreStocks(next: Array<{ storeId: string; quantity: number }>, previous: Prisma.JsonValue) {
+function sameStoreStocks(
+  next: Array<{ storeId: string; quantity: number }>,
+  previous: Prisma.JsonValue,
+) {
   if (!Array.isArray(previous) || previous.length !== next.length) return false;
-  return next.every((store) => previous.some((entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && entry.storeId === store.storeId && entry.quantity === store.quantity));
+  return next.every((store) =>
+    previous.some(
+      (entry) =>
+        entry &&
+        typeof entry === 'object' &&
+        !Array.isArray(entry) &&
+        entry.storeId === store.storeId &&
+        entry.quantity === store.quantity,
+    ),
+  );
 }
 
 function toJson(value: unknown): Prisma.InputJsonValue | undefined {

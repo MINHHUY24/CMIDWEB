@@ -18,6 +18,7 @@ type PrismaMock = {
   product3DModel: { findFirst: jest.Mock };
   orderItem: { findMany: jest.Mock; deleteMany: jest.Mock; groupBy: jest.Mock };
   warehouseReservation: { findMany: jest.Mock };
+  showroom: { findMany: jest.Mock };
   $queryRaw: jest.Mock;
   $transaction: jest.Mock;
   product: {
@@ -35,6 +36,7 @@ function createPrismaMock(): PrismaMock {
   const mock: PrismaMock = {
     createdProductInputs,
     warehouseReservation: { findMany: jest.fn().mockResolvedValue([]) },
+    showroom: { findMany: jest.fn().mockResolvedValue([]) },
     category: { findUnique: jest.fn() },
     brand: { findUnique: jest.fn() },
     product3DModel: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -55,7 +57,7 @@ function createPrismaMock(): PrismaMock {
       findUnique: jest.fn(),
       create: jest.fn((input: unknown) => {
         createdProductInputs.push(input);
-        return input;
+        return { id: 5, ...(input as { data: object }).data };
       }),
       update: jest.fn().mockResolvedValue({ id: 5, stock: null }),
       delete: jest.fn(),
@@ -182,6 +184,8 @@ describe('ProductsService relation references', () => {
         stock: null,
         reservedStock: 0,
         availableStock: 0,
+        physicalAvailableStock: 0,
+        stockAvailabilityReason: null,
       },
       {
         id: 6,
@@ -191,6 +195,8 @@ describe('ProductsService relation references', () => {
         stock: null,
         reservedStock: 0,
         availableStock: 0,
+        physicalAvailableStock: 0,
+        stockAvailabilityReason: null,
       },
     ]);
     expect(prisma.product.findMany).toHaveBeenCalledWith(
@@ -232,7 +238,7 @@ describe('ProductsService relation references', () => {
     );
   });
 
-  it('loads the full admin catalogue and available stock in one query', async () => {
+  it('loads the full admin catalogue and store availability in one snapshot', async () => {
     const prisma = createPrismaMock();
     const createdAt = '2026-12-01T09:00:01.234';
     const utc = new Date('2026-12-01T09:00:01.234Z');
@@ -248,7 +254,21 @@ describe('ProductsService relation references', () => {
         ],
         models3D: [{ id: 11, createdAt, updatedAt: createdAt }],
         stock: new Prisma.Decimal('5.25'),
-        heldQuantity: new Prisma.Decimal('1.10'),
+        stockByStore: [{ storeId: 'test', quantity: 5.25 }],
+      },
+    ]);
+    prisma.showroom.findMany.mockResolvedValue([{ id: 'test' }]);
+    prisma.orderItem.groupBy.mockResolvedValue([
+      { productId: 5, _sum: { quantity: new Prisma.Decimal('1.10') } },
+    ]);
+    prisma.warehouseReservation.findMany.mockResolvedValue([
+      {
+        requestPayload: {
+          cmidAllocationV1: [{ productId: 5, storeId: 'test', quantity: 1.1 }],
+        },
+        order: {
+          items: [{ productId: 5, quantity: new Prisma.Decimal('1.1') }],
+        },
       },
     ]);
     const service = new ProductsService(prisma as unknown as PrismaService);
@@ -265,15 +285,20 @@ describe('ProductsService relation references', () => {
         ],
         models3D: [{ id: 11, createdAt: utc, updatedAt: utc }],
         stock: 5.25,
+        stockByStore: [{ storeId: 'test', quantity: 5.25 }],
         reservedStock: 1.1,
         availableStock: 4.15,
+        physicalAvailableStock: 4.15,
+        stockAvailabilityReason: null,
       },
     ]);
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     const rawCalls = prisma.$queryRaw.mock.calls as unknown[][];
-    const [, source, status, excludedValue] = rawCalls[0];
+    const [, excludedValue] = rawCalls[0];
     const excludedSkus = excludedValue as { values: string[] };
-    expect([source, status]).toEqual(['LOCAL', 'RESERVED']);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
     expect(excludedSkus.values).toEqual([
       'CMID-QA-DEPLOY-MX0IU2SG-expiry',
       'CMID-QA-DEPLOY-MX0IU2SG-last',
@@ -299,6 +324,8 @@ describe('ProductsService relation references', () => {
       stock: null,
       reservedStock: 0,
       availableStock: 0,
+      physicalAvailableStock: 0,
+      stockAvailabilityReason: null,
     });
     expect(prisma.product.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -396,12 +423,14 @@ describe('ProductsService relation references', () => {
     ]);
     const service = new ProductsService(prisma as unknown as PrismaService);
 
-    await expect(service.save(
-      productInput({
-        id: 5,
-        stockByStore: [{ storeId: 'showroom-quan-1', quantity: 1 }],
-      }),
-    )).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.save(
+        productInput({
+          id: 5,
+          stockByStore: [{ storeId: 'showroom-quan-1', quantity: 1 }],
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.product.update).not.toHaveBeenCalled();
     await expect(
       assertAvailable(

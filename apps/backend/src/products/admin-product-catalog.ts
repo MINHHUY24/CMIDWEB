@@ -6,9 +6,7 @@ import {
   type Product3DModel,
   type ProductImage,
 } from '../generated/prisma/client';
-import {
-  withStockAvailability,
-} from '../warehouse/local-inventory';
+import { withStockAvailability } from '../warehouse/local-inventory';
 
 type JsonDates<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] };
 
@@ -66,8 +64,9 @@ export async function readAdminProductCatalog(
     ORDER BY p."createdAt" DESC
   `;
 
-  return withStockAvailability(db, rows.map(
-    ({ category, brand, images, models3D, ...product }) => ({
+  return withStockAvailability(
+    db,
+    rows.map(({ category, brand, images, models3D, ...product }) => ({
       ...product,
       category: category && restoreTimestamps(category),
       brand: brand && restoreTimestamps(brand),
@@ -76,8 +75,8 @@ export async function readAdminProductCatalog(
         createdAt: utcDate(image.createdAt),
       })),
       models3D: models3D.map(restoreTimestamps),
-    }),
-  ));
+    })),
+  );
 }
 
 function restoreTimestamps<T extends { createdAt: string; updatedAt: string }>(

@@ -89,6 +89,15 @@ describe('product media', () => {
     await waitFor(() => expect(productService.saveProduct).toHaveBeenCalledWith(expect.objectContaining({ stock: 15.25 })))
   })
 
+  it('shows sale availability from the server when stock belongs to an inactive showroom', async () => {
+    editor({ ...product, stock: 10, reservedStock: 0, availableStock: 2, physicalAvailableStock: 10, stockAvailabilityReason: 'INACTIVE_STORE', stockByStore: [{ storeId: 'showroom-1', quantity: 10 }] })
+    await screen.findByText('TRELLIS đã kết nối')
+    expect(screen.getByText('Khả dụng: 2 cái')).toBeTruthy()
+    expect(screen.getByText(/Khả dụng chỉ tính hàng tại cửa hàng đang hoạt động/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Số lượng tồn kho tại cửa hàng 1'), { target: { value: '12' } })
+    expect(screen.getByText('Khả dụng: 2 cái')).toBeTruthy()
+  })
+
   it('blocks saving stock below the quantity held and warns about the shortage', async () => {
     const onSaved = vi.fn()
     editor({ ...product, stock: 6, reservedStock: 5,
