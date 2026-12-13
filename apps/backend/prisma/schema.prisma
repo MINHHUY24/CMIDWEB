@@ -64,6 +64,7 @@ enum PaymentMethod {
 enum PaymentProvider {
   MANUAL
   CASSO
+  SEPAY
 }
 
 enum RefundStatus {
@@ -294,6 +295,7 @@ model SiteSetting {
   paymentQrTimeoutSeconds Int      @default(300) @map("payment_qr_timeout_seconds")
   orderNotificationEmail  String   @default("sales@cmid.vn") @map("order_notification_email")
   maintenanceMode         Boolean  @default(false) @map("maintenance_mode")
+  paymentConfig           Json?    @map("payment_config")
   createdAt               DateTime @default(now()) @map("created_at")
   updatedAt               DateTime @updatedAt @map("updated_at")
 

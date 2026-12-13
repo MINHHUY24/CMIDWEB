@@ -1,3 +1,4 @@
+import { getPaymentMethods, type PaymentMethods } from '../../services/payment-settings.service'
 /*
  * Vai trò: Checkout: thông tin người mua, địa chỉ, phương thức thanh toán, tạo đơn và QR.
  */
@@ -104,6 +105,8 @@ export function TrangThanhToanPage() {
   const cartRef = useRef(items)
   const { checkout, common } = content
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('bank')
+  const [methods, setMethods] = useState<PaymentMethods | null>(null)
+  const [methodsError, setMethodsError] = useState('')
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isPaymentConfirmed, setIsPaymentConfirmed] = useState(false)
   const [isPaymentStarting, setIsPaymentStarting] = useState(false)
@@ -134,6 +137,16 @@ export function TrangThanhToanPage() {
   const siteToastRoot = typeof document !== 'undefined' ? document.getElementById('site-toast-root') : null
 
   useEffect(() => { cartRef.current = items }, [items])
+
+  useEffect(() => {
+    const abort = new AbortController()
+    void getPaymentMethods(abort.signal).then(value => {
+      if (abort.signal.aborted) return
+      setMethods(value)
+      setPaymentMethod(current => current === 'bank' && !value.bankTransferEnabled && value.codEnabled ? 'cod' : current === 'cod' && !value.codEnabled && value.bankTransferEnabled ? 'bank' : current)
+    }).catch(() => { if (!abort.signal.aborted) setMethodsError('Không tải được phương thức thanh toán. Vui lòng tải lại trang.') })
+    return () => abort.abort()
+  }, [])
 
   useEffect(() => {
     if (!resumeKey || !customerId) return
@@ -418,6 +431,10 @@ export function TrangThanhToanPage() {
     const formData = new FormData(event.currentTarget)
     const getFieldValue = (fieldName: string) => String(formData.get(fieldName) ?? '').trim()
     const submittedPaymentMethod = getFieldValue('payment') as PaymentMethod
+    if (!methods || (submittedPaymentMethod === 'bank' && !methods.bankTransferEnabled) || (submittedPaymentMethod === 'cod' && !methods.codEnabled) || !['bank', 'cod'].includes(submittedPaymentMethod)) {
+      setPaymentError('Phương thức thanh toán chưa khả dụng. Vui lòng chọn phương thức khác.')
+      return
+    }
     const fullName = getFieldValue('name') || profile.fullName || user.name
     const phone = getFieldValue('phone')
     const address = getFieldValue('address')
@@ -691,7 +708,7 @@ export function TrangThanhToanPage() {
                 </legend>
                 <div className="payment-options">
                   <label className="payment-option">
-                    <input type="radio" name="payment" value="bank" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} />
+                    <input type="radio" name="payment" value="bank" disabled={!methods?.bankTransferEnabled} checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} />
                     <BankIcon size={26} weight="thin" aria-hidden="true" />
                     <span>
                       <strong>{checkout.bank}</strong>
@@ -699,7 +716,7 @@ export function TrangThanhToanPage() {
                     </span>
                   </label>
                   <label className="payment-option">
-                    <input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
+                    <input type="radio" name="payment" value="cod" disabled={!methods?.codEnabled} checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
                     <TruckIcon size={26} weight="thin" aria-hidden="true" />
                     <span>
                       <strong>{checkout.cod}</strong>
@@ -707,6 +724,7 @@ export function TrangThanhToanPage() {
                     </span>
                   </label>
                 </div>
+                {(methodsError || methods?.bankTransferReason) && <p className="checkout-form__payment-error" role="status">{methodsError || methods?.bankTransferReason}</p>}
                 {paymentError && !pendingPayment ? (
                   <p className="checkout-form__payment-error" role="alert">
                     {paymentError}
@@ -731,7 +749,7 @@ export function TrangThanhToanPage() {
               formId="checkout-form"
               onAction={user ? undefined : () => setIsLoginDialogOpen(true)}
               showProducts
-              disabled={isPaymentStarting || isAuthLoading || !!pendingPayment || resumeFailed ||
+              disabled={!methods || (!methods.bankTransferEnabled && !methods.codEnabled) || isPaymentStarting || isAuthLoading || !!pendingPayment || resumeFailed ||
                 (!!resumeKey && resumedKey !== resumeKey) || items.some(item => item.quantity > availableUnits(item.product))}
               pendingPayment={pendingPayment ? {
                 order: pendingPayment,

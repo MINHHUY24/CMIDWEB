@@ -1,3 +1,4 @@
+import { PaymentSettingsPanel } from './PaymentSettingsPanel';
 /*
  * Vai trò: Các View vận hành: danh mục, thương hiệu, kho, showroom, inquiry và cấu hình.
  */
@@ -5,7 +6,6 @@ import {
   CheckCircleIcon,
   FloppyDiskIcon,
   GlobeHemisphereWestIcon,
-  LockKeyIcon,
   MagnifyingGlassIcon,
   WarningCircleIcon,
   WrenchIcon,
@@ -1761,11 +1761,11 @@ function createRoleCode(name: string) {
 type AdminSettingsTab =
   | "business"
   | "commerce"
+  | "payments"
   | "notifications"
-  | "security"
   | "maintenance"
   | "language";
-type SaveableSettingsTab = Exclude<AdminSettingsTab, "language" | "security">;
+type SaveableSettingsTab = Exclude<AdminSettingsTab, "language" | "payments">;
 
 interface AdminLanguageOption {
   code: AppLanguage;
@@ -1790,6 +1790,7 @@ const adminSettingsTabs: Array<{
     label: "Bán hàng và vận chuyển",
     panelTitle: "Chính sách thương mại",
   },
+  { id: "payments", label: "Thanh toán và đối soát", panelTitle: "Thanh toán và đối soát" },
   {
     id: "notifications",
     label: "Email thông báo",
@@ -1804,11 +1805,6 @@ const adminSettingsTabs: Array<{
     id: "language",
     label: "Ngôn ngữ hệ thống",
     panelTitle: "Ngôn ngữ hệ thống quản trị",
-  },
-  {
-    id: "security",
-    label: "Bảo mật và dữ liệu",
-    panelTitle: "Trạng thái kết nối",
   },
 ];
 
@@ -2069,7 +2065,7 @@ function AdminSettingsView({
   }
 
   async function saveSettingsSection() {
-    if (tab === "language" || tab === "security") return;
+    if (tab === "language" || tab === "payments") return;
 
     const action = adminSettingsSaveActions[tab];
     const sectionSettings = Object.fromEntries(
@@ -2103,7 +2099,7 @@ function AdminSettingsView({
   }
 
   const saveAction =
-    tab === "language" || tab === "security"
+    tab === "language" || tab === "payments"
       ? null
       : adminSettingsSaveActions[tab];
 
@@ -2130,6 +2126,7 @@ function AdminSettingsView({
         </AdminPanel>
         <AdminPanel title={activeTab.panelTitle}>
           <div className="admin-settings-form">
+            {tab === "payments" ? <PaymentSettingsPanel onToast={onToast} /> : null}
             {tab === "business" ? (
               <>
                 <label className="admin-field">
@@ -2404,24 +2401,6 @@ function AdminSettingsView({
                   >
                     {t("Xác nhận thay đổi ngôn ngữ")}
                   </button>
-                </div>
-              </div>
-            ) : null}
-            {tab === "security" ? (
-              <div className="admin-security-summary">
-                <span>
-                  <LockKeyIcon size={23} />
-                </span>
-                <div>
-                  <strong>
-                    {t("Chế độ dữ liệu hiện tại")}:{" "}
-                    {t("API quản trị / Supabase")}
-                  </strong>
-                  <p>
-                    {t(
-                      "Phiên đăng nhập hiện là bảo vệ giao diện phía trình duyệt. Cần JWT, phân quyền và API backend trước khi dùng trong môi trường thật.",
-                    )}
-                  </p>
                 </div>
               </div>
             ) : null}

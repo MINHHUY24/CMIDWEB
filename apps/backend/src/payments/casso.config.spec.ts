@@ -20,5 +20,6 @@ describe('Casso payment reference parsing', () => {
       findCassoPaymentCode('CMID001122334455667788 CMID889900112233445566'),
     ).toBeUndefined();
     expect(findCassoPaymentCode('NOI DUNG SAI')).toBeUndefined();
+    expect(findCassoPaymentCode('CMID001122334455667788 SEVQR001122334455667788')).toBeUndefined();
   });
 });

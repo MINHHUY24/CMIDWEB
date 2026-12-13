@@ -87,6 +87,7 @@ export type SiteSettingCountAggregateOutputType = {
   paymentQrTimeoutSeconds: number
   orderNotificationEmail: number
   maintenanceMode: number
+  paymentConfig: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -154,6 +155,7 @@ export type SiteSettingCountAggregateInputType = {
   paymentQrTimeoutSeconds?: true
   orderNotificationEmail?: true
   maintenanceMode?: true
+  paymentConfig?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -258,6 +260,7 @@ export type SiteSettingGroupByOutputType = {
   paymentQrTimeoutSeconds: number
   orderNotificationEmail: string
   maintenanceMode: boolean
+  paymentConfig: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: SiteSettingCountAggregateOutputType | null
@@ -298,6 +301,7 @@ export type SiteSettingWhereInput = {
   paymentQrTimeoutSeconds?: Prisma.IntFilter<"SiteSetting"> | number
   orderNotificationEmail?: Prisma.StringFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolFilter<"SiteSetting"> | boolean
+  paymentConfig?: Prisma.JsonNullableFilter<"SiteSetting">
   createdAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
 }
@@ -315,6 +319,7 @@ export type SiteSettingOrderByWithRelationInput = {
   paymentQrTimeoutSeconds?: Prisma.SortOrder
   orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
+  paymentConfig?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -335,6 +340,7 @@ export type SiteSettingWhereUniqueInput = Prisma.AtLeast<{
   paymentQrTimeoutSeconds?: Prisma.IntFilter<"SiteSetting"> | number
   orderNotificationEmail?: Prisma.StringFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolFilter<"SiteSetting"> | boolean
+  paymentConfig?: Prisma.JsonNullableFilter<"SiteSetting">
   createdAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"SiteSetting"> | Date | string
 }, "id">
@@ -352,6 +358,7 @@ export type SiteSettingOrderByWithAggregationInput = {
   paymentQrTimeoutSeconds?: Prisma.SortOrder
   orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
+  paymentConfig?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.SiteSettingCountOrderByAggregateInput
@@ -377,6 +384,7 @@ export type SiteSettingScalarWhereWithAggregatesInput = {
   paymentQrTimeoutSeconds?: Prisma.IntWithAggregatesFilter<"SiteSetting"> | number
   orderNotificationEmail?: Prisma.StringWithAggregatesFilter<"SiteSetting"> | string
   maintenanceMode?: Prisma.BoolWithAggregatesFilter<"SiteSetting"> | boolean
+  paymentConfig?: Prisma.JsonNullableWithAggregatesFilter<"SiteSetting">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SiteSetting"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"SiteSetting"> | Date | string
 }
@@ -394,6 +402,7 @@ export type SiteSettingCreateInput = {
   paymentQrTimeoutSeconds?: number
   orderNotificationEmail?: string
   maintenanceMode?: boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -411,6 +420,7 @@ export type SiteSettingUncheckedCreateInput = {
   paymentQrTimeoutSeconds?: number
   orderNotificationEmail?: string
   maintenanceMode?: boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -428,6 +438,7 @@ export type SiteSettingUpdateInput = {
   paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
   orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -445,6 +456,7 @@ export type SiteSettingUncheckedUpdateInput = {
   paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
   orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -462,6 +474,7 @@ export type SiteSettingCreateManyInput = {
   paymentQrTimeoutSeconds?: number
   orderNotificationEmail?: string
   maintenanceMode?: boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -479,6 +492,7 @@ export type SiteSettingUpdateManyMutationInput = {
   paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
   orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -496,6 +510,7 @@ export type SiteSettingUncheckedUpdateManyInput = {
   paymentQrTimeoutSeconds?: Prisma.IntFieldUpdateOperationsInput | number
   orderNotificationEmail?: Prisma.StringFieldUpdateOperationsInput | string
   maintenanceMode?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  paymentConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -513,6 +528,7 @@ export type SiteSettingCountOrderByAggregateInput = {
   paymentQrTimeoutSeconds?: Prisma.SortOrder
   orderNotificationEmail?: Prisma.SortOrder
   maintenanceMode?: Prisma.SortOrder
+  paymentConfig?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -580,6 +596,7 @@ export type SiteSettingSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   paymentQrTimeoutSeconds?: boolean
   orderNotificationEmail?: boolean
   maintenanceMode?: boolean
+  paymentConfig?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["siteSetting"]>
@@ -597,6 +614,7 @@ export type SiteSettingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   paymentQrTimeoutSeconds?: boolean
   orderNotificationEmail?: boolean
   maintenanceMode?: boolean
+  paymentConfig?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["siteSetting"]>
@@ -614,6 +632,7 @@ export type SiteSettingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   paymentQrTimeoutSeconds?: boolean
   orderNotificationEmail?: boolean
   maintenanceMode?: boolean
+  paymentConfig?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["siteSetting"]>
@@ -631,11 +650,12 @@ export type SiteSettingSelectScalar = {
   paymentQrTimeoutSeconds?: boolean
   orderNotificationEmail?: boolean
   maintenanceMode?: boolean
+  paymentConfig?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SiteSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "businessName" | "email" | "phone" | "address" | "weekdayHours" | "weekendHours" | "freeShippingThreshold" | "defaultVatPercent" | "paymentQrTimeoutSeconds" | "orderNotificationEmail" | "maintenanceMode" | "createdAt" | "updatedAt", ExtArgs["result"]["siteSetting"]>
+export type SiteSettingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "businessName" | "email" | "phone" | "address" | "weekdayHours" | "weekendHours" | "freeShippingThreshold" | "defaultVatPercent" | "paymentQrTimeoutSeconds" | "orderNotificationEmail" | "maintenanceMode" | "paymentConfig" | "createdAt" | "updatedAt", ExtArgs["result"]["siteSetting"]>
 
 export type $SiteSettingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "SiteSetting"
@@ -653,6 +673,7 @@ export type $SiteSettingPayload<ExtArgs extends runtime.Types.Extensions.Interna
     paymentQrTimeoutSeconds: number
     orderNotificationEmail: string
     maintenanceMode: boolean
+    paymentConfig: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["siteSetting"]>
@@ -1090,6 +1111,7 @@ export interface SiteSettingFieldRefs {
   readonly paymentQrTimeoutSeconds: Prisma.FieldRef<"SiteSetting", 'Int'>
   readonly orderNotificationEmail: Prisma.FieldRef<"SiteSetting", 'String'>
   readonly maintenanceMode: Prisma.FieldRef<"SiteSetting", 'Boolean'>
+  readonly paymentConfig: Prisma.FieldRef<"SiteSetting", 'Json'>
   readonly createdAt: Prisma.FieldRef<"SiteSetting", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"SiteSetting", 'DateTime'>
 }

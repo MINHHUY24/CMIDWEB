@@ -106,7 +106,7 @@ suite('SePay HTTP routing and durable receipts on isolated PostgreSQL', () => {
       where: { id: receiptId },
     });
     expect(receipt.afterData).toMatchObject({
-      outcome: 'RECEIVED_PENDING_RECONCILIATION',
+      outcome: 'INVALID_PAYMENT_CODE',
       payload: { id: eventId, gateway: 'VietinBank', transferAmount: 10000 },
     });
     const countsAfter = await Promise.all([

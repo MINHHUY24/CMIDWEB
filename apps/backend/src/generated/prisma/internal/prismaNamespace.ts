@@ -3629,6 +3629,7 @@ export const SiteSettingScalarFieldEnum = {
   paymentQrTimeoutSeconds: 'paymentQrTimeoutSeconds',
   orderNotificationEmail: 'orderNotificationEmail',
   maintenanceMode: 'maintenanceMode',
+  paymentConfig: 'paymentConfig',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

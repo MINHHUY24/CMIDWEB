@@ -87,7 +87,8 @@ export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod]
 
 export const PaymentProvider = {
   MANUAL: 'MANUAL',
-  CASSO: 'CASSO'
+  CASSO: 'CASSO',
+  SEPAY: 'SEPAY'
 } as const
 
 export type PaymentProvider = (typeof PaymentProvider)[keyof typeof PaymentProvider]
