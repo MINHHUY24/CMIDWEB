@@ -1,3 +1,4 @@
+import { OrderRequestsPanel } from '../components/orders/OrderRequestsPanel';
 /*
  * Vai trò: Trang hồ sơ khách: trạng thái auth, profile, địa chỉ và lịch sử đơn.
  */
@@ -37,18 +38,21 @@ import { getAccountPromotions, type AccountPromotion } from '../../services/prom
 import { formatCurrency } from '../utils/formatCurrency'
 
 type AccountSection = 'overview' | 'information' | 'orders' | 'gifts'
-type AccountOrderFilter = 'all' | 'pending-confirmation' | 'awaiting-pickup' | 'awaiting-delivery' | 'delivered' | 'returned' | 'cancelled'
+type AccountOrderFilter = 'all' | 'pending-confirmation' | 'awaiting-pickup' | 'awaiting-delivery' | 'delivered' | 'returned' | 'cancelled' | 'cancelling' | 'returning' | 'part-returned'
 
 const ACCOUNT_SECTION_IDS = ['overview', 'information', 'orders', 'gifts'] as const satisfies readonly AccountSection[]
-const ACCOUNT_ORDER_FILTER_IDS = ['all', 'pending-confirmation', 'awaiting-pickup', 'awaiting-delivery', 'delivered', 'returned', 'cancelled'] as const satisfies readonly AccountOrderFilter[]
+const ACCOUNT_ORDER_FILTER_IDS = ['all', 'pending-confirmation', 'awaiting-pickup', 'awaiting-delivery', 'delivered', 'returned', 'cancelled', 'cancelling', 'returning', 'part-returned'] as const satisfies readonly AccountOrderFilter[]
 
-const ORDER_FILTER_STATUSES: Record<Exclude<AccountOrderFilter, 'all'>, readonly AdminOrder['status'][]> = {
+const ORDER_FILTER_STATUSES: Record<Exclude<AccountOrderFilter, 'all'>, readonly string[]> = {
   'pending-confirmation': ['Chờ thanh toán', 'Thanh toán thất bại', 'Chờ xác nhận'],
   'awaiting-pickup': ['Đang xử lý', 'Chờ lấy hàng'],
   'awaiting-delivery': ['Chờ giao hàng', 'Đang giao'],
   delivered: ['Hoàn thành'],
   returned: ['Đã trả hàng'],
   cancelled: ['Đã hủy'],
+  cancelling: ['Đang hủy đơn'],
+  returning: ['Đang trả hàng / hoàn tiền'],
+  'part-returned': ['Đã trả hàng một phần'],
 }
 
 type AccountProfileDropdownOption = {
@@ -196,6 +200,15 @@ export function TrangTaiKhoanPage() {
       : [],
     [administrativeData, selectedDistrict],
   )
+  useEffect(() => {
+    if (!customerId) return;
+    const refresh = () => { if (document.visibilityState === 'visible') setOrdersReloadKey(value => value + 1); };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('cmid:orders-changed', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('cmid:orders-changed', refresh); };
+  }, [customerId]);
+
   const searchedOrders = useMemo(() => {
     const normalizedSearch = normalizeSearchText(orderSearch)
     if (!normalizedSearch) return orders
@@ -214,10 +227,11 @@ export function TrangTaiKhoanPage() {
       delivered: 0,
       returned: 0,
       cancelled: 0,
+      cancelling: 0, returning: 0, 'part-returned': 0,
     }
 
-    for (const [filter, statuses] of Object.entries(ORDER_FILTER_STATUSES) as Array<[Exclude<AccountOrderFilter, 'all'>, readonly AdminOrder['status'][]]>) {
-      counts[filter] = searchedOrders.filter((order) => statuses.includes(order.status)).length
+    for (const [filter, statuses] of Object.entries(ORDER_FILTER_STATUSES) as Array<[Exclude<AccountOrderFilter, 'all'>, readonly string[]]>) {
+      counts[filter] = searchedOrders.filter((order) => statuses.includes(order.displayStatus ?? order.status)).length
     }
 
     return counts
@@ -225,7 +239,7 @@ export function TrangTaiKhoanPage() {
   const filteredOrders = useMemo(() => {
     if (orderFilter === 'all') return searchedOrders
 
-    return searchedOrders.filter((order) => ORDER_FILTER_STATUSES[orderFilter].includes(order.status))
+    return searchedOrders.filter((order) => ORDER_FILTER_STATUSES[orderFilter].includes(order.displayStatus ?? order.status))
   }, [orderFilter, searchedOrders])
   useEffect(() => {
     if (!customerId) return undefined
@@ -1400,6 +1414,9 @@ function AccountOrderFilterTags({ filter, copy }: { filter: AccountOrderFilterCo
     { value: 'delivered', label: copy.orderFilterDelivered },
     { value: 'returned', label: copy.orderFilterReturned },
     { value: 'cancelled', label: copy.orderFilterCancelled },
+    { value: 'cancelling', label: 'Đang hủy đơn' },
+    { value: 'returning', label: 'Đang trả hàng / hoàn tiền' },
+    { value: 'part-returned', label: 'Đã trả hàng một phần' },
   ]
 
   return (
@@ -1438,6 +1455,7 @@ function AccountOrderFilterTags({ filter, copy }: { filter: AccountOrderFilterCo
 }
 
 function AccountOrderCard({ order, language, copy }: { order: AdminOrder; language: AppLanguage; copy: AccountOrderCopy }) {
+  const [requestsOpen,setRequestsOpen]=useState(false)
   const statusTone = getOrderStatusTone(order.status)
   const itemCount = order.items.reduce((total, item) => total + item.quantity, 0)
   const visibleItems = order.items.slice(0, 3)
@@ -1451,7 +1469,7 @@ function AccountOrderCard({ order, language, copy }: { order: AdminOrder; langua
           <strong>{order.id}</strong>
           <time dateTime={order.createdAt}>{copy.orderDate}: {formatAccountOrderDate(order.createdAt, language)}</time>
         </div>
-        <span className={`account-order__status account-order__status--${statusTone}`}>{order.status}</span>
+        <span className={`account-order__status account-order__status--${statusTone} ${order.displayStatus ? `order-derived-status ${order.displayStatus === 'Đã trả hàng một phần' ? 'order-derived-status--partial' : ''}` : ''}`}>{order.displayStatus ?? order.status}</span>
       </header>
       <dl className="account-order__facts">
         <div>
@@ -1479,7 +1497,8 @@ function AccountOrderCard({ order, language, copy }: { order: AdminOrder; langua
         </details>
       ) : null}
       {order.legacyPaymentReviewRequired ? <p>CMID đang đối soát khoản chuyển tiền.</p> : null}
-      {order.status === 'Chờ thanh toán' && order.paymentMethodCode === 'BANK_TRANSFER' && !order.legacyPaymentReviewRequired ? (
+      <details onToggle={event=>setRequestsOpen(event.currentTarget.open)}><summary>Hủy đơn, trả hàng và hoàn tiền</summary>{requestsOpen&&<OrderRequestsPanel order={order} scope="me" />}</details>
+      {order.status === 'Chờ thanh toán' && order.paymentMethodCode === 'BANK_TRANSFER' && !order.legacyPaymentReviewRequired && !order.requestLocked ? (
         <Link to={`/thanh-toan?order=${encodeURIComponent(order.id)}`}>
           {language === 'vi' ? 'Tiếp tục thanh toán / hủy đơn' : 'Resume payment / cancel order'}
         </Link>

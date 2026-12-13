@@ -208,6 +208,14 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     };
   }
 
+  async function workflow(orderId:string,kind:'CANCEL'|'RETURN'|'REFUND_ONLY',items:Array<{productId:number;quantity:number}>=[]) {
+    const result=await request<{id:string}>(primary,'POST',`/order-requests/admin/orders/${orderId}`,admin,{kind,items,requestKey:randomUUID(),reason:'Kiểm thử nghiệp vụ',evidence:[]});
+    expect(result.http).toBe(201);
+    const path=`/order-requests/admin/${result.body.id}`;
+    expect((await request(primary,'POST',path+'/process',admin,{action:'APPROVE'})).http).toBe(201);
+    return path;
+  }
+
   async function createProduct(stock: number) {
     const sku = `${tag}-${products.length}`;
     const p = await db.product.create({
@@ -948,7 +956,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           },
         ],
       };
-      const path = `/orders/admin/${sale.body.id}/return-receipts`;
+      const path = (await workflow(sale.body.id,'RETURN',[{productId:product.id,quantity:1}]))+'/receive';
       expect((await request(primary, 'POST', path, admin, receipt)).http).toBe(
         201,
       );
@@ -1107,10 +1115,11 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     const path = `/orders/admin/${sale.body.id}/status`;
     for (const status of ['PROCESSING', 'AWAITING_PICKUP', 'AWAITING_DELIVERY', 'AWAITING_DELIVERY']) expect((await request(primary, 'PATCH', path, staff, { status })).http).toBe(200);
     expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0, available: 1 });
-    const receivedPath = `/orders/admin/${sale.body.id}/return-receipts`;
-    const cancelPath = `/orders/admin/${sale.body.id}/cancel-after-return`;
-    expect((await request(primary, 'GET', receivedPath, customers[0])).http).toBe(403);
-    expect((await request(primary, 'POST', cancelPath, admin, { note: 'COD chưa thu tiền' })).http).toBe(409);
+    const flow=await workflow(sale.body.id,'CANCEL');
+    const receivedPath=flow+'/receive';
+    const cancelPath=flow+'/process';
+    expect((await request(primary, 'GET', flow, customers[0])).http).toBe(403);
+    expect((await request(primary, 'POST', cancelPath, admin, { action:'COMPLETE',note: 'COD chưa thu tiền' })).http).toBe(409);
     const receipt = { receiptKey: randomUUID(), items: [{ productId: product.id, quantity: 1, storeId: storeB, condition: 'SELLABLE', note: 'Đủ điều kiện' }] };
     expect((await request(primary, 'POST', receivedPath, staff, receipt)).http).toBe(403);
     const duplicate = await Promise.all([request(primary, 'POST', receivedPath, admin, receipt), request(secondary, 'POST', receivedPath, admin, receipt)]);
@@ -1121,17 +1130,17 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     expect(await stockState(product.id)).toMatchObject({ stock: 2, held: 0, available: 2 });
     const racing = await Promise.all([primary, secondary].map((worker) => request(worker, 'POST', receivedPath, admin, { receiptKey: randomUUID(), items: [{ ...receipt.items[0], storeId: storeA }] })));
     expect(racing.map((entry) => entry.http).sort()).toEqual([201, 409]);
-    const summary = await request<{ items: Array<{ returned: number; remaining: number }> }>(primary, 'GET', receivedPath, admin);
-    expect(summary.body.items).toEqual([expect.objectContaining({ returned: 3, remaining: 0 })]);
+    const summary = await request<{ receipt:{items: Array<{ returned: number; remaining: number }> } }>(primary, 'GET', flow, admin);
+    expect(summary.body.receipt.items).toEqual([expect.objectContaining({ returned: 3, remaining: 0 })]);
     expect(await stockState(product.id)).toMatchObject({ stock: 3, held: 0, available: 3 });
     expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).stockByStore).toEqual([{ storeId: storeA, quantity: 1 }, { storeId: storeB, quantity: 2 }]);
     expect(await db.auditLog.count({ where: { entityId: sale.body.id, action: 'inventory.return.receive' } })).toBe(3);
     expect((await request(primary, 'POST', cancelPath, admin, {})).http).toBe(400);
-    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã đối soát, COD chưa thu tiền' })).http).toBe(201);
-    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Thử lại' })).http).toBe(201);
+    expect((await request(primary, 'POST', cancelPath, admin, { action:'COMPLETE',note: 'Đã đối soát, COD chưa thu tiền' })).http).toBe(201);
+    expect((await request(primary, 'POST', cancelPath, admin, { action:'COMPLETE',note: 'Thử lại' })).http).toBe(201);
     expect(await state(sale.body.id)).toMatchObject({ order: 'CANCELLED', payment: 'PENDING', hold: 'CONSUMED' });
     expect(await stockState(product.id)).toMatchObject({ stock: 3, held: 0, available: 3 });
-    expect(await db.auditLog.count({ where: { entityId: sale.body.id, action: 'order.cancel.after-return' } })).toBe(1);
+    expect(await db.auditLog.count({ where: { entityId: flow.split('/').at(-1), action: 'order.request.complete' } })).toBe(1);
   });
 
   standardIt('reconciles only individually confirmed legacy holds and rolls back atomically', async () => {
@@ -1285,17 +1294,13 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
     expect(sale.http).toBe(201);
     expect((await webhook(primary, transaction(sale.body.bankPayment!.code))).http).toBe(200);
     expect(await stockState(product.id)).toMatchObject({ stock: 0, held: 0 });
-    const refund = await request<{ refunds: Array<{ id: string }> }>(primary, 'POST', `/orders/admin/${sale.body.id}/refunds`, admin, { amount: 11000, reason: 'Test' });
-    expect(refund.http).toBe(201);
-    const refundPath = `/orders/admin/refunds/${refund.body.refunds[0].id}/status`;
-    for (const status of ['APPROVED', 'PROCESSING']) expect((await request(primary, 'PATCH', refundPath, admin, { status })).http).toBe(200);
-    expect((await request(primary, 'PATCH', refundPath, admin, { status: 'COMPLETED', proof: `PROOF-${randomUUID()}` })).http).toBe(200);
-    expect(await stockState(product.id)).toMatchObject({ stock: 0, held: 0 });
-    const cancelPath = `/orders/admin/${sale.body.id}/cancel-after-return`;
-    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã hoàn tiền' })).http).toBe(409);
-    expect((await request(primary, 'POST', `/orders/admin/${sale.body.id}/return-receipts`, admin, { receiptKey: randomUUID(), items: [{ productId: product.id, quantity: 1, storeId: `${tag}-store`, condition: 'SELLABLE' }] })).http).toBe(201);
-    expect(await stockState(product.id)).toMatchObject({ stock: 1, held: 0 });
-    expect((await request(primary, 'POST', cancelPath, admin, { note: 'Đã xác nhận chứng từ hoàn tiền' })).http).toBe(201);
+    const flow=await workflow(sale.body.id,'CANCEL');
+    expect((await request(primary,'POST',flow+'/process',admin,{action:'CONFIRM_REFUND',proof:`PROOF-${randomUUID()}`})).http).toBe(201);
+    expect(await stockState(product.id)).toMatchObject({stock:0,held:0});
+    expect((await request(primary,'POST',flow+'/process',admin,{action:'COMPLETE'})).http).toBe(409);
+    expect((await request(primary,'POST',flow+'/receive',admin,{receiptKey:randomUUID(),items:[{productId:product.id,quantity:1,storeId:`${tag}-store`,condition:'SELLABLE'}]})).http).toBe(201);
+    expect(await stockState(product.id)).toMatchObject({stock:1,held:0});
+    expect((await request(primary,'POST',flow+'/process',admin,{action:'COMPLETE'})).http).toBe(201);
     expect(await state(sale.body.id)).toMatchObject({ order: 'CANCELLED', payment: 'REFUNDED', hold: 'CONSUMED' });
   });
 
@@ -1367,12 +1372,12 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       const first = await checkout(primary, ++group, 0, items);
       const before = await stockState(p.id);
       const path = `/orders/me/${first.body.id}/cancel`;
-      expect((await request(primary, 'PATCH', path, customers[1])).http).toBe(
+      expect((await request(primary, 'PATCH', path, customers[1],{reason:'Khách xác nhận hủy'})).http).toBe(
         404,
       );
       const cancels = await Promise.all(
         [primary, secondary].map((w) =>
-          request(w, 'PATCH', path, customers[0]),
+          request(w, 'PATCH', path, customers[0],{reason:'Khách xác nhận hủy'}),
         ),
       );
       expect(cancels.map((x) => x.http)).toEqual([200, 200]);
@@ -1678,31 +1683,10 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           })
         ).http,
       ).toBe(409);
-      const refund = await request<{ refunds: Array<{ id: string }> }>(
-        primary,
-        'POST',
-        `/orders/admin/${id}/refunds`,
-        admin,
-        { amount: 11_000, reason: 'Kiểm thử chứng từ hoàn tiền' },
-      );
-      expect(refund.http).toBe(201);
-      const path = `/orders/admin/refunds/${refund.body.refunds[0].id}/status`;
-      for (const status of ['APPROVED', 'PROCESSING'])
-        expect(
-          (await request(primary, 'PATCH', path, admin, { status })).http,
-        ).toBe(200);
-      expect(
-        (await request(primary, 'PATCH', path, admin, { status: 'COMPLETED' }))
-          .http,
-      ).toBe(400);
-      expect(
-        (
-          await request(primary, 'PATCH', path, admin, {
-            status: 'COMPLETED',
-            proof: 'TEST-' + randomUUID(),
-          })
-        ).http,
-      ).toBe(200);
+      const path=(await workflow(id,'REFUND_ONLY'))+'/process';
+      expect((await request(primary,'POST',path,admin,{action:'CONFIRM_REFUND'})).http).toBe(409);
+      expect((await request(primary,'POST',path,admin,{action:'CONFIRM_REFUND',proof:'TEST-'+randomUUID()})).http).toBe(201);
+      expect((await request(primary,'POST',path,admin,{action:'COMPLETE'})).http).toBe(201);
       const refunded = await state(id);
       expect(refunded).toMatchObject({
         payment: 'REFUNDED',
@@ -1753,7 +1737,6 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
         'AWAITING_PICKUP',
         'AWAITING_DELIVERY',
         'SHIPPING',
-        'RETURNED',
         'PROCESSING',
         'COMPLETED',
       ]) {
@@ -1783,7 +1766,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
       expect(first.http).toBe(201);
       const path = `/orders/admin/${first.body.id}/status`;
       expect(
-        (await request(primary, 'PATCH', path, admin, { status: 'RETURNED' }))
+        (await request(primary, 'PATCH', path, admin, { status: 'CANCELLED' }))
           .http,
       ).toBe(200);
       const second = await checkout(primary, ++group, 1, items, {
@@ -1795,7 +1778,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
           .http,
       ).toBe(409);
       expect(await state(first.body.id)).toMatchObject({
-        order: 'RETURNED',
+        order: 'CANCELLED',
         hold: 'RELEASED',
       });
       expect(await state(second.body.id)).toMatchObject({ hold: 'RESERVED' });
@@ -1834,6 +1817,7 @@ integration('Atomic checkout, payment and inventory lifecycle', () => {
             'PATCH',
             `/orders/me/${id}/cancel`,
             customers[0],
+            {reason:'Khách yêu cầu hủy đơn'},
           )
         ).http,
       ).toBe(409);

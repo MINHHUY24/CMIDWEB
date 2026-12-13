@@ -1,3 +1,5 @@
+import { getOrderRequest, receiveRequestItems, requestReceipt } from '../../../services/order-requests.service';
+import { ApiError } from '../../../services/api';
 import { useEffect, useRef, useState } from "react";
 import type { AdminOrder } from "../../../models/admin-workspace";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
@@ -17,7 +19,11 @@ import { hasPermission } from "./PhanQuyenQuanTri";
 export function AdminReturnReceipt({
   orders,
   onOrdersChanged,
+  requestId,
+  approvePending=false,
 }: {
+  requestId?: string;
+  approvePending?: boolean;
   orders: AdminOrder[];
   onOrdersChanged?: () => Promise<void>;
 }) {
@@ -29,7 +35,7 @@ export function AdminReturnReceipt({
   const canReceive =
     hasPermission(permissions, "order.update") &&
     hasPermission(permissions, "inventory.update");
-  const [orderId, setOrderId] = useState("");
+  const [orderId, setOrderId] = useState(requestId ? orders[0]?.id ?? "" : "");
   const [summary, setSummary] = useState<ReturnReceiptSummary | null>(null);
   const [showrooms, setShowrooms] = useState<Showroom[]>([]);
   const [productId, setProductId] = useState("");
@@ -39,6 +45,8 @@ export function AdminReturnReceipt({
     "SELLABLE",
   );
   const [note, setNote] = useState("");
+  const [stockVerified, setStockVerified] = useState(false);
+  const [verificationNote, setVerificationNote] = useState("");
   const [cancelNote, setCancelNote] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -54,7 +62,7 @@ export function AdminReturnReceipt({
   useEffect(() => {
     let cancelled = false;
     if (orderId && canRead)
-      void getReturnReceiptSummary(orderId)
+      void (requestId ? getOrderRequest('admin', requestId).then(requestReceipt) : getReturnReceiptSummary(orderId))
         .then((data) => {
           if (!cancelled) setSummary(data);
         })
@@ -69,7 +77,7 @@ export function AdminReturnReceipt({
     return () => {
       cancelled = true;
     };
-  }, [orderId, canRead]);
+  }, [orderId, canRead, requestId]);
 
   async function submit() {
     if (!canReceive || inFlight.current || !orderId) return;
@@ -83,13 +91,15 @@ export function AdminReturnReceipt({
         !storeId ||
         !/^\d+(?:\.\d{1,2})?$/.test(quantity) ||
         amount <= 0 ||
-        amount > selected.remaining)
+        amount > selected.remaining ||
+        (summary?.requiresStockVerification && (!stockVerified || !verificationNote.trim())))
     ) {
       setError("Chọn sản phẩm, cửa hàng và số lượng thực nhận hợp lệ.");
       return;
     }
     const input = pending ?? {
       receiptKey: crypto.randomUUID(),
+      ...(summary?.requiresStockVerification ? { stockDeductionVerified: stockVerified, verificationNote: verificationNote.trim() } : {}),
       items: [
         {
           productId: Number(productId),
@@ -106,15 +116,19 @@ export function AdminReturnReceipt({
     setError("");
     setNotice("");
     try {
-      const data = await receiveReturnedItems(orderId, input);
+      const data = requestId ? requestReceipt(await receiveRequestItems(requestId, {...input,...(approvePending?{approve:true}:{})})) : await receiveReturnedItems(orderId, input);
       setSummary(data);
       setPending(null);
+      await onOrdersChanged?.();
       setQuantity("");
       setNote("");
+      setStockVerified(false);
+      setVerificationNote("");
       setNotice(
         "Đã ghi nhận hàng thực nhận. Hàng hư hỏng không được cộng vào tồn bán.",
       );
     } catch (reason) {
+      if (reason instanceof ApiError && reason.status !== undefined && reason.status >= 400 && reason.status < 500) setPending(null);
       setError(
         (reason instanceof Error
           ? reason.message
@@ -150,6 +164,7 @@ export function AdminReturnReceipt({
   return (
     <section className="admin-panel" aria-label="Xác nhận nhận hàng trả lại">
       <h2>Xác nhận nhận hàng trả lại</h2>
+      {approvePending&&<p>Thao tác này đồng thời phê duyệt tiền hàng và xác nhận hàng thực tế đã nhận. Chưa hoàn phí vận chuyển; nếu cần hoàn phí, hãy đối soát và phê duyệt riêng trước.</p>}
       {!canRead ? (
         <p>Bạn không có quyền xem thông tin tồn kho của đơn.</p>
       ) : (
@@ -158,7 +173,7 @@ export function AdminReturnReceipt({
             Đơn hàng{" "}
             <select
               value={orderId}
-              disabled={busy || !!pending}
+              disabled={busy || !!pending || !!requestId}
               onChange={(event) => {
                 setSummary(null);
                 setProductId("");
@@ -200,15 +215,7 @@ export function AdminReturnReceipt({
                   ))}
                 </tbody>
               </table>
-              <p>
-                Phân bổ xuất:{" "}
-                {summary.allocation
-                  .map(
-                    (item) =>
-                      `${summary.items.find((product) => product.productId === item.productId)?.sku ?? item.productId} · ${item.storeId} · ${item.quantity}`,
-                  )
-                  .join("; ")}
-              </p>
+              {summary.requiresStockVerification && <p className="order-requests__warning">Trước khi nhập lại hàng, hãy kiểm tra số lượng đã trừ kho và xác nhận hàng này chưa được cộng lại.</p>}
               {canReceive && (
                 <div>
                   <label>
@@ -278,6 +285,16 @@ export function AdminReturnReceipt({
                       onChange={(event) => setNote(event.target.value)}
                     />
                   </label>
+                  {summary.requiresStockVerification && <>
+                    <label>
+                      <input type="checkbox" checked={stockVerified} disabled={busy || !!pending} onChange={(event) => setStockVerified(event.target.checked)} />
+                      Tôi đã kiểm tra số lượng này đã trừ kho và chưa được cộng lại.
+                    </label>
+                    <label>
+                      Căn cứ kiểm tra
+                      <input value={verificationNote} maxLength={500} disabled={busy || !!pending} onChange={(event) => setVerificationNote(event.target.value)} />
+                    </label>
+                  </>}
                   <button
                     type="button"
                     disabled={busy}
@@ -285,7 +302,7 @@ export function AdminReturnReceipt({
                   >
                     {pending
                       ? "Thử lại cùng biên nhận"
-                      : "Xác nhận nhận hàng"}
+                      : approvePending ? "Phê duyệt và xác nhận nhận hàng" : "Xác nhận nhận hàng"}
                   </button>
                 </div>
               )}

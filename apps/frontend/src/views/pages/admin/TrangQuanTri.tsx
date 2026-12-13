@@ -34,7 +34,6 @@ import {
 } from "./GiaoDienThuongMaiQuanTri";
 import { AdminNewsView, AdminProjectsView } from "./GiaoDienNoiDungQuanTri";
 import { AdminLayout } from "./BoCucQuanTri";
-import { CassoReviewPanel } from "./CassoReviewPanel";
 import {
   canAccessAdminView,
   getFirstAccessibleAdminView,
@@ -292,10 +291,13 @@ function AuthenticatedAdmin({
 
   const previousView = useRef(activeView);
   useEffect(() => {
-    const enteringProducts = activeView === "products" && ["dashboard", "product-editor", "reports"].includes(previousView.current);
+    const enteringProducts = activeView === "products" && ["dashboard", "product-editor", "reports", "returns", "orders"].includes(previousView.current);
     previousView.current = activeView;
     if (enteringProducts) retry();
   }, [activeView, retry]);
+  useEffect(() => {
+    if (activeView === 'orders' || activeView === 'returns') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeView]);
   const shouldPollOrders = ["orders", "dashboard", "reports"].includes(activeView);
   const requestedProductId = useMemo(
     () => parseProductId(searchParams.get("product")),
@@ -347,6 +349,13 @@ function AuthenticatedAdmin({
       setOrdersLoading(false);
     }
   }, [replaceServerOrders]);
+
+  useEffect(() => {
+    if (!canAccessAdminView(session.permissions, "orders")) return;
+    const changed = () => { void refreshOrders(); if(needsProducts)retry(); };
+    window.addEventListener('cmid:orders-changed', changed);
+    return () => window.removeEventListener('cmid:orders-changed', changed);
+  }, [refreshOrders, session.permissions, needsProducts, retry]);
 
   useEffect(() => {
     if (!canAccessAdminView(session.permissions, "orders")) return;
@@ -725,7 +734,6 @@ function AuthenticatedAdmin({
         ) : null}
 
         {canAccessActiveView && activeView === "orders" ? (
-          <>
           <AdminOrdersView
             database={database}
             isLoading={ordersLoading}
@@ -741,10 +749,6 @@ function AuthenticatedAdmin({
             onCreateRefund={refundOrder}
             onRefundStatusChange={changeRefundStatus}
           />
-          {hasPermission(session.permissions, "payment.view") ? (
-            <CassoReviewPanel canReview={hasPermission(session.permissions, "payment.update")} />
-          ) : null}
-          </>
         ) : null}
 
         {canAccessActiveView && activeView === "reports" ? (

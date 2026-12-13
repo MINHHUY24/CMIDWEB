@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -28,6 +29,8 @@ class ReturnedItemDto {
 
 export class ReceiveReturnDto {
   @IsString() @Matches(/^[A-Za-z0-9_-]{8,128}$/) receiptKey!: string;
+  @IsOptional() @IsBoolean() stockDeductionVerified?: boolean;
+  @IsOptional() @IsString() @MaxLength(500) verificationNote?: string;
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)

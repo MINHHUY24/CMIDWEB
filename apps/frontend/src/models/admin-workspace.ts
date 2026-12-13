@@ -98,6 +98,8 @@ export interface AdminOrder {
     | "Hoàn thành"
     | "Đã hủy"
     | "Đã trả hàng";
+  displayStatus?: "Đang hủy đơn" | "Đang trả hàng / hoàn tiền" | "Đã trả hàng một phần" | null;
+  requestLocked?: boolean;
   allowedNextStatuses?: AdminOrder["status"][];
   refundedAmount: number;
   refunds: AdminReturn[];

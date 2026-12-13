@@ -89,7 +89,7 @@ import { useLocalCatalogSamples } from "./DuLieuMauDanhMucQuanTri";
 import { hasPermission } from "./PhanQuyenQuanTri";
 import { useAdminCopy } from "./NguCanhNgonNguQuanTri";
 import { useAdminAuth } from "../../../controllers/state/useQuanTriAuth";
-import { AdminReturnReceipt } from './NhanHangTraQuanTri';
+import { OrderRequestsPage } from './OrderRequestsPage';
 
 interface OperationalViewProps {
   view: AdminView;
@@ -217,7 +217,6 @@ export function AdminOperationalView({
   view,
   database,
   onToast,
-  onOrdersChanged,
 }: OperationalViewProps) {
   const { samples, updateSample } = useLocalCatalogSamples();
   const complete = (message: string) => onToast(message);
@@ -452,68 +451,7 @@ export function AdminOperationalView({
     );
   }
 
-  if (view === "returns") {
-    return (
-      <>
-      <AdminReturnReceipt orders={database.orders} onOrdersChanged={onOrdersChanged} />
-      <AdminCollectionManager
-        title="Trả hàng và hoàn tiền"
-        description="Theo dõi yêu cầu được tạo từ chi tiết đơn hàng. Trạng thái được cập nhật trong đơn để bảo đảm đồng bộ thanh toán."
-        singularLabel="yêu cầu hoàn tiền"
-        rows={editableRows(database.returns)}
-        columns={[
-          {
-            key: "id",
-            label: "Mã yêu cầu",
-            render: (row) => <strong>{String(row.id)}</strong>,
-          },
-          { key: "orderId", label: "Đơn hàng" },
-          { key: "customer", label: "Khách hàng" },
-          {
-            key: "amount",
-            label: "Giá trị",
-            render: (row) => (
-              <strong className="admin-table__price">
-                {formatCurrency(Number(row.amount))}
-              </strong>
-            ),
-          },
-          {
-            key: "status",
-            label: "Trạng thái",
-            render: (row) => <AdminStatus>{String(row.status)}</AdminStatus>,
-          },
-        ]}
-        fields={[
-          { key: "orderId", label: "Mã đơn hàng", required: true },
-          { key: "customer", label: "Khách hàng", required: true },
-          { key: "reason", label: "Lý do", type: "textarea", required: true },
-          {
-            key: "amount",
-            label: "Số tiền hoàn",
-            type: "number",
-            required: true,
-          },
-          {
-            key: "status",
-            label: "Trạng thái",
-            type: "select",
-            options: [
-              "Chờ duyệt",
-              "Đã duyệt",
-              "Đang hoàn tiền",
-              "Hoàn tất",
-              "Từ chối",
-            ].map((value) => ({ value, label: value })),
-          },
-        ]}
-        onSave={() => undefined}
-        onDelete={() => undefined}
-        readOnly
-      />
-      </>
-    );
-  }
+  if (view === "returns") return <OrderRequestsPage />;
 
   if (view === "customers") {
     return <AdminCustomersView onToast={onToast} />;
@@ -2124,7 +2062,7 @@ function AdminSettingsView({
             ))}
           </nav>
         </AdminPanel>
-        <AdminPanel title={activeTab.panelTitle}>
+        <AdminPanel title={tab === "payments" ? undefined : activeTab.panelTitle} className={tab === "payments" ? "payment-settings-host" : undefined}>
           <div className="admin-settings-form">
             {tab === "payments" ? <PaymentSettingsPanel onToast={onToast} /> : null}
             {tab === "business" ? (

@@ -1,7 +1,10 @@
+import { CustomerCancelDto } from './dto/order-request.dto';
+import { OrderRequestsService } from './order-requests.service';
 import {
   Body,
   BadRequestException,
   Controller,
+  ConflictException,
   ForbiddenException,
   Get,
   Header,
@@ -21,11 +24,8 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { grantsPermission } from '../auth/guards/permissions.guard';
 import { AuditService } from '../audit/audit.service';
 import { CreateCheckoutOrderDto } from './dto/create-checkout-order.dto';
-import { CreateRefundDto } from './dto/create-refund.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
-import { UpdateRefundStatusDto } from './dto/update-refund-status.dto';
-import { CancelAfterReturnDto, ReceiveReturnDto } from './dto/receive-return.dto';
 import { OrdersService } from './orders.service';
 import { CassoWebhookService } from '../payments/casso-webhook.service';
 
@@ -33,6 +33,7 @@ import { CassoWebhookService } from '../payments/casso-webhook.service';
 export class OrdersController {
   constructor(
     private readonly ordersService: OrdersService,
+    private readonly requests: OrderRequestsService,
     private readonly audit: AuditService,
     private readonly casso: CassoWebhookService,
   ) {}
@@ -75,9 +76,10 @@ export class OrdersController {
   cancelPendingCheckout(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @Body() input: CustomerCancelDto,
   ) {
     this.assertCustomerUser(user);
-    return this.ordersService.cancelPendingCheckout(id, user);
+    return this.requests.cancelUnpaid(id, input.reason, user);
   }
 
   @Get('admin/casso-events')
@@ -129,7 +131,12 @@ export class OrdersController {
     @Body() body: UpdateOrderStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    if (body.confirmCodReceived && !user.permissions.some((permission) => grantsPermission(permission, 'payment.update'))) {
+    if (
+      body.confirmCodReceived &&
+      !user.permissions.some((permission) =>
+        grantsPermission(permission, 'payment.update'),
+      )
+    ) {
       throw new ForbiddenException('Bạn không có quyền xác nhận thu tiền COD.');
     }
     const order = await this.ordersService.updateStatus(
@@ -143,7 +150,10 @@ export class OrdersController {
       module: 'orders',
       entityType: 'order',
       entityId: id,
-      afterData: { status: body.status, confirmCodReceived: body.confirmCodReceived === true },
+      afterData: {
+        status: body.status,
+        confirmCodReceived: body.confirmCodReceived === true,
+      },
     });
     return order;
   }
@@ -174,20 +184,10 @@ export class OrdersController {
   @Post('admin/:id/refunds')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('order.update')
-  async createRefund(
-    @Param('id') id: string,
-    @Body() body: CreateRefundDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    const order = await this.ordersService.createRefund(id, body, user.email);
-    await this.audit.record(user, {
-      action: 'refund.create',
-      module: 'orders',
-      entityType: 'order',
-      entityId: id,
-      afterData: { amount: body.amount, reason: body.reason },
-    });
-    return order;
+  createRefund() {
+    throw new ConflictException(
+      'Sử dụng quy trình yêu cầu tại /api/order-requests; API cũ không còn cho phép bỏ qua đối soát.',
+    );
   }
 
   @Get('admin/:id/return-receipts')
@@ -200,39 +200,28 @@ export class OrdersController {
   @Post('admin/:id/return-receipts')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('order.update', 'inventory.update')
-  receiveReturnedItems(@Param('id') id: string, @Body() body: ReceiveReturnDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.ordersService.receiveReturnedItems(id, body, user);
+  receiveReturnedItems() {
+    throw new ConflictException(
+      'Sử dụng quy trình yêu cầu tại /api/order-requests; API cũ không còn cho phép bỏ qua đối soát.',
+    );
   }
 
   @Post('admin/:id/cancel-after-return')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('order.update', 'inventory.view')
-  cancelAfterReturn(@Param('id') id: string, @Body() body: CancelAfterReturnDto, @CurrentUser() user: AuthenticatedUser) {
-    return this.ordersService.cancelReturnedOrder(id, user, body.note);
+  cancelAfterReturn() {
+    throw new ConflictException(
+      'Sử dụng quy trình yêu cầu tại /api/order-requests; API cũ không còn cho phép bỏ qua đối soát.',
+    );
   }
 
   @Patch('admin/refunds/:id/status')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('payment.update')
-  async updateRefundStatus(
-    @Param('id') id: string,
-    @Body() body: UpdateRefundStatusDto,
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
-    const order = await this.ordersService.updateRefundStatus(
-      id,
-      body.status,
-      user.email,
-      body.proof,
+  updateRefundStatus() {
+    throw new ConflictException(
+      'Sử dụng quy trình yêu cầu tại /api/order-requests; API cũ không còn cho phép bỏ qua đối soát.',
     );
-    await this.audit.record(user, {
-      action: 'refund.status.update',
-      module: 'orders',
-      entityType: 'refund',
-      entityId: id,
-      afterData: { status: body.status },
-    });
-    return order;
   }
 
   private assertCustomerUser(user: AuthenticatedUser) {

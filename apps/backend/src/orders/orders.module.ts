@@ -1,3 +1,5 @@
+import { OrderRequestsService } from './order-requests.service';
+import { OrderRequestsController } from './order-requests.controller';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { PromotionsModule } from '../promotions/promotions.module';
@@ -10,8 +12,17 @@ import { OrderExpiryService } from './order-expiry.service';
 
 @Module({
   imports: [AuthModule, PromotionsModule, WarehouseModule],
-  controllers: [OrdersController, CassoWebhookController],
-  providers: [OrdersService, CassoWebhookService, OrderExpiryService],
+  controllers: [
+    OrderRequestsController,
+    OrdersController,
+    CassoWebhookController,
+  ],
+  providers: [
+    OrderRequestsService,
+    OrdersService,
+    CassoWebhookService,
+    OrderExpiryService,
+  ],
   exports: [OrdersService],
 })
 export class OrdersModule {}

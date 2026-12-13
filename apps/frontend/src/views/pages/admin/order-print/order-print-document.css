@@ -20,7 +20,7 @@
 .op-totals { margin:5mm 0 0 auto; width:85mm; break-inside:avoid; }
 .op-totals > div { display:flex; justify-content:space-between; align-items:baseline; gap:3mm; padding:1mm 0; } .op-totals strong { text-align:right; }
 .op-grand { border-top:1px solid #555; border-bottom:1px solid #555; font-size:11pt; } .op-totals p { margin:2mm 0; }
-.op-note { margin:5mm 0; white-space:pre-wrap; } .op-signatures { display:grid; grid-template-columns:1fr 1fr; text-align:center; margin:9mm 0 18mm; break-inside:avoid; }
+.op-note { margin:5mm 0; white-space:pre-wrap; } .op-signatures { display:grid; grid-template-columns:1fr 1fr; text-align:center; margin:12.7mm 0 18mm; break-inside:avoid; }
 .op-signatures span { display:block; font-style:italic; } .op-thanks { text-align:center; margin-top:7mm; break-inside:avoid; }
 .op-document--k80 .op-company, .op-document--k58 .op-company { display:block; text-align:center; border-bottom:1px dashed #333; padding-bottom:3mm; }
 .op-document--k80 .op-logo, .op-document--k58 .op-logo { width:23mm; display:block; margin:0 auto 2mm; filter:grayscale(1); }

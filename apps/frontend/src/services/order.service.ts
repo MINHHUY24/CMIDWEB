@@ -60,6 +60,8 @@ type ServerOrder = {
   paymentExpiresAt?: string | null;
   legacyPaymentReviewRequired?: boolean;
   status: ServerOrderStatus;
+  displayStatus?: AdminOrder["displayStatus"];
+  requestLocked?: boolean;
   allowedNextStatuses?: ServerOrderStatus[];
   createdAt: string;
   items: Array<{
@@ -299,8 +301,8 @@ export async function getPendingCheckout(orderId?: string, signal?: AbortSignal)
   return order ? toCheckoutOrder(order) : null;
 }
 
-export function cancelPendingCheckout(orderId: string) {
-  return apiFetch<ServerOrder>(`/orders/me/${encodeURIComponent(orderId)}/cancel`, { method: "PATCH" });
+export function cancelPendingCheckout(orderId: string, reason: string) {
+  return apiFetch<ServerOrder>(`/orders/me/${encodeURIComponent(orderId)}/cancel`, { method: "PATCH", headers:{"Content-Type":"application/json"},body:JSON.stringify({reason}) });
 }
 
 export type CassoReviewEvent = {
@@ -325,8 +327,8 @@ export function reviewCassoEvent(id: string, note: string) {
   });
 }
 
-export type ReturnReceiptInput = { receiptKey: string; items: Array<{ productId: number; quantity: number; storeId: string; condition: 'SELLABLE' | 'DAMAGED'; note?: string }> };
-export type ReturnReceiptSummary = { canCancel: boolean; allocation: Array<{ productId: number; storeId: string; quantity: number }>; items: Array<{ productId: number; name: string; sku: string; purchased: number; returned: number; remaining: number }>; receipts: Array<{ key: string; at: string; actorEmail: string; items: ReturnReceiptInput['items'] }> };
+export type ReturnReceiptInput = { receiptKey: string; stockDeductionVerified?: boolean; verificationNote?: string; items: Array<{ productId: number; quantity: number; storeId: string; condition: 'SELLABLE' | 'DAMAGED'; note?: string }> };
+export type ReturnReceiptSummary = { canCancel: boolean; requiresStockVerification?: boolean; allocation: Array<{ productId: number; storeId: string; quantity: number }>; items: Array<{ productId: number; name: string; sku: string; purchased: number; returned: number; remaining: number }>; receipts: Array<{ key: string; at: string; actorEmail: string; items: ReturnReceiptInput['items'] }> };
 
 export function getReturnReceiptSummary(orderId: string) {
   return apiFetch<ReturnReceiptSummary>(adminOrderPath(`/${encodeURIComponent(orderId)}/return-receipts`), { authScope: 'admin', cache: 'no-store' });
@@ -383,6 +385,8 @@ function toAdminOrder(order: ServerOrder): AdminOrder {
     legacyPaymentReviewRequired: order.legacyPaymentReviewRequired,
     paymentStatus: paymentStatusFromServer[order.paymentStatus],
     status: orderStatusFromServer[order.status],
+    displayStatus: order.displayStatus,
+    requestLocked: order.requestLocked,
     allowedNextStatuses: order.allowedNextStatuses?.map((status) => orderStatusFromServer[status]),
     note: order.note ?? "",
     createdAt: order.createdAt,

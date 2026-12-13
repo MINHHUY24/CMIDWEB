@@ -1,16 +1,25 @@
+import { OrderRequestsPanel } from '../../components/orders/OrderRequestsPanel';
 /*
  * Vai trò: Các View thương mại Admin: dashboard, danh sách sản phẩm, đơn hàng, báo cáo và chi tiết đơn.
  */
 import {
   ArrowRightIcon,
-  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   ChartBarIcon,
+  ShoppingBagIcon,
+  CreditCardIcon,
+  TruckIcon,
+  CurrencyCircleDollarIcon,
+  UserIcon,
+  MapPinIcon,
+  ClockCounterClockwiseIcon,
+  ReceiptIcon,
   CheckCircleIcon,
   ClockIcon,
   EyeIcon,
   MagnifyingGlassIcon,
+  LockKeyIcon,
   PackageIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -22,6 +31,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import {
+  useCallback,
   useMemo,
   useState,
   type CSSProperties,
@@ -61,8 +71,11 @@ import {
 import type { AdminDatabase, AdminOrder } from "./CoSoDuLieuQuanTri";
 import type { AdminView } from "./DieuHuongQuanTri";
 import { OrderPrintPreview } from "./order-print/OrderPrintPreview";
+import type { RequestOptions } from "../../../services/order-requests.service";
+import "./order-detail.css";
 
-type OrderFilter = "ALL" | AdminOrder["status"];
+type OrderFilter = "ALL" | AdminOrder["status"] | NonNullable<AdminOrder["displayStatus"]>;
+const requestOrderStatuses: NonNullable<AdminOrder["displayStatus"]>[] = ["Đang hủy đơn", "Đang trả hàng / hoàn tiền", "Đã trả hàng một phần"];
 type PaymentFilter = "ALL" | AdminOrder["paymentStatus"];
 export type ProductStatusFilter = "ALL" | ProductStatus;
 export type ProductSaleFilter = "ALL" | SaleType;
@@ -96,16 +109,7 @@ const paymentStatuses: AdminOrder["paymentStatus"][] = [
   "Đã hoàn tiền",
 ];
 
-const allowedRefundTransitions: Record<
-  AdminOrder["refunds"][number]["status"],
-  AdminOrder["refunds"][number]["status"][]
-> = {
-  "Chờ duyệt": ["Đã duyệt", "Từ chối"],
-  "Đã duyệt": ["Đang hoàn tiền", "Từ chối"],
-  "Đang hoàn tiền": ["Hoàn tất", "Từ chối"],
-  "Hoàn tất": [],
-  "Từ chối": [],
-};
+
 
 const productStatusLabels: Record<ProductStatus, string> = {
   ACTIVE: "Đang bán",
@@ -974,15 +978,16 @@ export function AdminOrdersView({
     if (requestedOrder) setSelectedOrder(requestedOrder);
   }
 
+  const currentSelectedOrder = selectedOrder ? database.orders.find(item => item.id === selectedOrder.id) ?? selectedOrder : null;
+
   function closeOrderDetail() {
     setSelectedOrder(null);
     onCloseOrderDetail();
   }
 
-  const filteredOrders = useMemo(() => {
+  const matchingOrders = useMemo(() => {
     const query = normalize(search);
     return database.orders.filter((order) => {
-      const matchesTab = activeTab === "ALL" || order.status === activeTab;
       const matchesPayment =
         paymentFilter === "ALL" || order.paymentStatus === paymentFilter;
       const matchesSearch =
@@ -996,9 +1001,12 @@ export function AdminOrdersView({
             ...order.items.map((item) => item.name),
           ].join(" "),
         ).includes(query);
-      return matchesTab && matchesPayment && matchesSearch;
+      return matchesPayment && matchesSearch;
     });
-  }, [activeTab, database.orders, paymentFilter, search]);
+  }, [database.orders, paymentFilter, search]);
+  const filteredOrders = useMemo(() => matchingOrders.filter((order) =>
+    activeTab === "ALL" || (order.displayStatus ?? order.status) === activeTab,
+  ), [activeTab, matchingOrders]);
 
   async function updateStatus(
     orderId: string,
@@ -1116,9 +1124,9 @@ export function AdminOrdersView({
           type="button"
           onClick={() => setActiveTab("ALL")}
         >
-          Tất cả <b>{database.orders.length}</b>
+          Tất cả <b>{matchingOrders.length}</b>
         </button>
-        {orderStatuses.map((status) => (
+        {[...requestOrderStatuses, ...orderStatuses].map((status) => (
           <button
             className={activeTab === status ? "is-active" : ""}
             key={status}
@@ -1128,7 +1136,7 @@ export function AdminOrdersView({
             {status}{" "}
             <b>
               {
-                database.orders.filter((order) => order.status === status)
+                matchingOrders.filter((order) => (order.displayStatus ?? order.status) === status)
                   .length
               }
             </b>
@@ -1137,7 +1145,7 @@ export function AdminOrdersView({
       </div>
 
       <section
-        className="admin-orders-workspace"
+        className="admin-orders-workspace order-workflow-list"
         aria-label="Danh sách đơn hàng"
       >
         <AdminPanel className="admin-toolbar admin-commerce-toolbar">
@@ -1257,7 +1265,7 @@ export function AdminOrdersView({
       {selectedOrder ? (
         <OrderDetailDialog
           key={selectedOrder.id}
-          order={selectedOrder}
+          order={currentSelectedOrder!}
           onClose={closeOrderDetail}
           canUpdateStatus={canUpdateStatus}
           canOverrideStatus={canOverrideStatus}
@@ -1872,10 +1880,19 @@ function RevenueLineChart({
   );
 }
 
+function orderStatusTone(shownStatus: AdminOrder["status"] | NonNullable<AdminOrder["displayStatus"]>) {
+  return shownStatus === "Hoàn thành" ? "success"
+    : shownStatus === "Đang hủy đơn" || shownStatus === "Đang trả hàng / hoàn tiền" || shownStatus === "Đã hủy" || shownStatus === "Thanh toán thất bại" ? "danger"
+    : shownStatus === "Đã trả hàng một phần" ? "partial"
+    : shownStatus === "Đã trả hàng" ? "returned"
+    : shownStatus === "Đang xử lý" ? "processing"
+    : shownStatus === "Đang giao" ? "shipping"
+    : "default";
+}
+
 function OrderStatusPicker({
   order,
   canUpdate,
-  canOverrideStatus,
   disabled,
   className,
   label,
@@ -1889,18 +1906,19 @@ function OrderStatusPicker({
   label: string;
   onChange: (status: AdminOrder["status"]) => void;
 }) {
-  const nextStatuses = order.legacyPaymentReviewRequired ? [] : (order.allowedNextStatuses ?? []);
-  if (!canUpdate || (!canOverrideStatus && nextStatuses.length === 0)) {
-    return <AdminStatus>{order.status}</AdminStatus>;
+  const nextStatuses = order.legacyPaymentReviewRequired ? [] : (order.allowedNextStatuses ?? []).filter((status) => status !== "Đã trả hàng");
+  const shownStatus = order.displayStatus ?? order.status;
+  const tone = orderStatusTone(shownStatus);
+  const statusClass = `${className} order-status-control order-status-control--${tone}`;
+  if (order.status === "Đã trả hàng" || order.requestLocked || order.displayStatus || !canUpdate || nextStatuses.length === 0) {
+    return <div className={`admin-select ${statusClass}`} title={order.requestLocked ? "Đơn đang có yêu cầu xử lý. Vui lòng sang trang Trả hàng / Hoàn tiền." : undefined}><span className="admin-select__trigger order-status-control__readonly" aria-label={`${label}: ${shownStatus}, chỉ xem`}><span>{shownStatus}</span><LockKeyIcon aria-hidden="true" size={17} /></span></div>;
   }
 
-  const statuses = canOverrideStatus
-    ? orderStatuses
-    : orderStatuses.filter((status) => status === order.status || nextStatuses.includes(status));
+  const statuses = orderStatuses.filter((status) => status === order.status || (status !== "Đã trả hàng" && nextStatuses.includes(status)));
 
   return (
     <AdminSelect
-      className={className}
+      className={statusClass}
       value={order.status}
       disabled={disabled}
       onChange={(value) => {
@@ -1912,7 +1930,6 @@ function OrderStatusPicker({
         value: status,
         label: status,
       }))}
-      showAllOptions={canOverrideStatus}
     />
   );
 }
@@ -1925,8 +1942,6 @@ function OrderDetailDialog({
   isUpdatingStatus,
   onStatusChange,
   onMarkPaid,
-  onCreateRefund,
-  onRefundStatusChange,
 }: {
   order: AdminOrder;
   onClose: () => void;
@@ -1942,31 +1957,23 @@ function OrderDetailDialog({
     proof?: string,
   ) => Promise<AdminOrder>;
 }) {
-  const reservedRefundAmount = order.refunds
-    .filter((refund) => refund.status !== "Từ chối")
-    .reduce((sum, refund) => sum + refund.amount, 0);
-  const remainingRefund = Math.max(0, order.total - reservedRefundAmount);
-  const [refundAmount, setRefundAmount] = useState(String(remainingRefund));
-  const [refundReason, setRefundReason] = useState("");
-  const [isRefundFormOpen, setIsRefundFormOpen] = useState(false);
-  const [refundProof, setRefundProof] = useState<Record<string, string>>({});
   const [reviewNote, setReviewNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
+  const closePrintPreview = useCallback(() => setIsPrintPreviewOpen(false), []);
+  const [requestOptions, setRequestOptions] = useState<RequestOptions | null>(null);
+  const timelineStages: AdminOrder["status"][] = ["Chờ thanh toán", "Chờ xác nhận", "Đang xử lý", "Chờ lấy hàng", "Chờ giao hàng", "Đang giao", "Hoàn thành"];
+  const orderedHistory = [...order.statusHistory].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const currentStage = timelineStages.indexOf(order.status);
   const canMarkPaid =
-    !order.legacyPaymentReviewRequired &&
+    !order.legacyPaymentReviewRequired && !order.requestLocked &&
     (order.paymentMethodCode === "BANK_TRANSFER" ||
       order.paymentMethodCode === "COD") &&
     (order.paymentStatus === "Chưa thanh toán" ||
       order.paymentStatus === "Thanh toán thất bại") &&
     order.status !== "Đã hủy" &&
     order.status !== "Đã trả hàng";
-  const canRefund =
-    (order.paymentStatus === "Đã thanh toán" ||
-      order.paymentStatus === "Hoàn tiền một phần") &&
-    remainingRefund >= 1_000;
-
   async function closeReviewedOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const note = reviewNote.trim();
@@ -2007,68 +2014,6 @@ function OrderDetailDialog({
     }
   }
 
-  async function submitRefund(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const amount = Math.round(Number(refundAmount));
-    const reason = refundReason.trim();
-    if (
-      !Number.isSafeInteger(amount) ||
-      amount < 1_000 ||
-      amount > remainingRefund
-    ) {
-      setDialogError(
-        `Số tiền hoàn phải từ 1.000đ đến ${formatCurrency(remainingRefund)}.`,
-      );
-      return;
-    }
-    if (!reason) {
-      setDialogError("Vui lòng nhập lý do hoàn tiền.");
-      return;
-    }
-
-    setDialogError(null);
-    setIsSaving(true);
-    try {
-      const updatedOrder = await onCreateRefund(amount, reason);
-      setRefundReason("");
-      const nextReserved = updatedOrder.refunds
-        .filter((refund) => refund.status !== "Từ chối")
-        .reduce((sum, refund) => sum + refund.amount, 0);
-      setRefundAmount(String(Math.max(0, updatedOrder.total - nextReserved)));
-    } catch (error) {
-      setDialogError(
-        error instanceof Error
-          ? error.message
-          : "Không thể tạo yêu cầu hoàn tiền.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  async function changeRefundStatus(
-    refundId: string,
-    status: AdminOrder["refunds"][number]["status"],
-  ) {
-    const proof = refundProof[refundId]?.trim();
-    if (status === "Hoàn tất" && !proof) {
-      setDialogError("Nhập mã chứng từ của khoản hoàn tiền đã thực hiện.");
-      return;
-    }
-    setDialogError(null);
-    setIsSaving(true);
-    try {
-      await onRefundStatusChange(refundId, status, status === "Hoàn tất" ? proof : undefined);
-    } catch (error) {
-      setDialogError(
-        error instanceof Error
-          ? error.message
-          : "Không thể cập nhật hoàn tiền.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  }
 
   return (
     <AdminModalPortal>
@@ -2086,7 +2031,7 @@ function OrderDetailDialog({
         >
           <header>
             <div>
-              <h2 id="admin-order-detail-title">Thông tin chi tiết đơn hàng</h2>
+              <h2 id="admin-order-detail-title">Chi tiết đơn hàng</h2>
               <p>
                 {order.id} · Được tạo lúc {formatDateTime(order.createdAt)}
               </p>
@@ -2096,237 +2041,60 @@ function OrderDetailDialog({
             </button>
           </header>
 
-          <div className="admin-dialog__body admin-order-detail">
-            <div className="admin-order-detail__summary">
-              <div>
-                <span>Khách hàng</span>
-                <strong>{order.customer}</strong>
-                <small>
-                  {order.email || "Chưa có email"} ·{" "}
-                  {order.phone || "Chưa có số điện thoại"}
-                </small>
-              </div>
-              <div>
-                <span>Thanh toán</span>
-                <strong>{order.paymentStatus}</strong>
-                <small>{order.paymentMethod || "Chưa chọn phương thức"}</small>
-              </div>
-              <div>
-                <span>Địa chỉ giao hàng</span>
-                <strong>{order.address || "Chưa cập nhật địa chỉ"}</strong>
-              </div>
+          <div className="admin-dialog__body admin-order-detail order-detail-redesign">
+            <div className="order-detail-overview">
+              <article><ShoppingBagIcon size={26} /><div><span>Trạng thái đơn hàng</span><strong className={`order-detail-status order-detail-status--${orderStatusTone(order.displayStatus ?? order.status)}`}>{order.displayStatus ?? order.status}</strong></div></article>
+              <article><CreditCardIcon size={26} /><div><span>Thanh toán</span><strong className={`order-detail-payment order-detail-payment--${order.paymentStatus.toLocaleLowerCase("vi-VN").includes("hoàn tiền") ? "refunded" : order.paymentStatus === "Đã thanh toán" ? "paid" : order.paymentStatus === "Thanh toán thất bại" ? "failed" : "pending"}`}>{order.paymentStatus}</strong></div></article>
+              <article><TruckIcon size={26} /><div><span>Giao hàng</span><strong>{[...order.statusHistory].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((event) => ["Chờ lấy hàng", "Chờ giao hàng", "Đang giao", "Hoàn thành"].includes(event.toStatus))?.toStatus ?? (["Chờ lấy hàng", "Chờ giao hàng", "Đang giao", "Hoàn thành"].includes(order.status) ? order.status : "Chưa có thông tin")}</strong></div></article>
+              <article><CurrencyCircleDollarIcon size={26} /><div><span>Tổng giá trị đơn hàng</span><strong className="order-detail-overview__amount">{formatCurrency(order.total)}</strong></div></article>
             </div>
-
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Sản phẩm</th>
-                    <th>SKU</th>
-                    <th>Số lượng</th>
-                    <th>Đơn giá</th>
-                    <th>Thành tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map((item, index) => (
-                    <tr key={`${item.productId}-${item.sku}-${index}`}>
-                      <td>
-                        <div className="admin-product-cell">
-                          <span className="admin-product-thumb">
-                            {item.image ? (
-                              <img src={item.image} alt="" />
-                            ) : (
-                              <PackageIcon size={18} />
-                            )}
-                          </span>
-                          <strong>{item.name}</strong>
-                        </div>
-                      </td>
-                      <td>{item.sku || "Chưa có"}</td>
-                      <td>{item.quantity}</td>
-                      <td>{formatCurrency(item.price)}</td>
-                      <td className="admin-table__price">
-                        {formatCurrency(item.price * item.quantity)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="order-detail-columns">
+              <main className="order-detail-main">
+                <div className="order-detail-contacts">
+                  <section className="order-detail-card"><h3><UserIcon size={21} /> Thông tin khách hàng</h3><strong>{order.customer}</strong><p>{order.phone || "Chưa có số điện thoại"}</p><p>{order.email || "Chưa có email"}</p></section>
+                  <section className="order-detail-card"><h3><MapPinIcon size={21} /> Địa chỉ giao hàng</h3><strong>{order.address || "Chưa cập nhật địa chỉ"}</strong></section>
+                </div>
+                <section className="order-detail-card order-detail-products">
+                  <h3><PackageIcon size={21} /> Danh sách sản phẩm ({order.items.length})</h3>
+                  <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Sản phẩm</th><th>SKU</th><th>Đơn vị</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead><tbody>
+                    {order.items.map((item, index) => {
+                      const option = requestOptions?.items.find((entry) => entry.productId === item.productId);
+                      const returned = order.items.findIndex((entry) => entry.productId === item.productId) === index ? option?.returned ?? 0 : 0;
+                      return <tr key={`${item.productId}-${item.sku}-${index}`}><td><div className="admin-product-cell"><span className="admin-product-thumb">{item.image ? <img src={item.image} alt="" /> : <PackageIcon size={18} />}</span><strong>{item.name}</strong></div></td><td>{item.sku || "—"}</td><td>{item.unit || "—"}</td><td>{formatCurrency(item.price)}</td><td>{item.quantity}{returned > 0 && <small className="order-detail-returned">Đã trả: {returned}</small>}</td><td className="admin-table__price">{formatCurrency(item.lineTotal ?? item.price * item.quantity)}</td></tr>;
+                    })}
+                  </tbody></table></div>
+                </section>
+                <section className="order-detail-card"><h3><ReceiptIcon size={21} /> Tổng hợp thanh toán</h3>
+                  <dl className="order-detail-totals">
+                    <div><dt>Tạm tính</dt><dd>{formatCurrency(order.subtotal)}</dd></div>
+                    <div><dt>Giảm giá</dt><dd>{formatCurrency(order.discount ?? 0)}</dd></div>
+                    <div><dt>Phí vận chuyển</dt><dd>{formatCurrency(order.shippingFee ?? 0)}</dd></div>
+                    <div><dt>VAT</dt><dd>{formatCurrency(order.vat)}</dd></div>
+                    <div className="order-detail-totals__total"><dt>Tổng giá trị đơn hàng</dt><dd>{formatCurrency(order.total)}</dd></div>
+                    <div><dt>Đã thanh toán</dt><dd>{requestOptions ? formatCurrency(requestOptions.paid) : order.confirmedPaidAmount != null ? formatCurrency(order.confirmedPaidAmount) : "Chưa có dữ liệu"}</dd></div>
+                    <div><dt>Đang yêu cầu hoàn tiền</dt><dd>{requestOptions ? formatCurrency(Math.max(0, requestOptions.paid - requestOptions.refunded - requestOptions.remainingRefund)) : "Chưa có dữ liệu"}</dd></div>
+                    <div><dt>Đã hoàn tiền</dt><dd>{formatCurrency(order.refundedAmount)}</dd></div>
+                    <div><dt>Thu ròng</dt><dd>{requestOptions ? formatCurrency(Math.max(0, requestOptions.paid - requestOptions.refunded)) : "Chưa có dữ liệu"}</dd></div>
+                  </dl>
+                </section>
+                {order.note && <div className="admin-note-block"><p><strong>Ghi chú:</strong> {order.note}</p></div>}
+                {dialogError && <p className="admin-form-error" role="alert">{dialogError}</p>}
+                {canUpdateStatus && order.legacyPaymentReviewRequired && !order.requestLocked && <form className="admin-panel" onSubmit={(event) => void closeReviewedOrder(event)}><h3>Đơn cũ cần đối soát</h3><p>Đối chiếu sao kê trước khi giải phóng hàng đang giữ.</p><label>Ghi chú xác nhận chưa nhận tiền<textarea value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} maxLength={500} required /></label><button className="admin-button admin-button--danger" type="submit" disabled={isSaving || !reviewNote.trim()}>Xác nhận chưa thu tiền và giải phóng hàng</button></form>}
+              </main>
+              <aside className="order-detail-aside">
+                <section className="order-detail-card"><h3><ClockCounterClockwiseIcon size={21} /> Tiến trình đơn hàng</h3>
+                  <ol className="order-detail-timeline"><li><CheckCircleIcon className="order-detail-timeline__check" weight="fill" /><div><strong>Tạo đơn hàng</strong><small>{formatDateTime(order.createdAt)}</small></div></li>
+                    {orderedHistory.map((event, index) => { const current = index === orderedHistory.length - 1 && event.toStatus === order.status; return <li key={event.id} className={current ? "is-current" : ""}>{current ? <span className="order-detail-timeline__dot" /> : <CheckCircleIcon className="order-detail-timeline__check" weight="fill" />}<div><strong>{event.toStatus}</strong><small>{formatDateTime(event.createdAt)}{event.actor ? ` · ${event.actor}` : ""}{event.note ? ` · ${event.note}` : ""}</small></div></li>; })}
+                    {orderedHistory.at(-1)?.toStatus !== order.status && <li className="is-current"><span className="order-detail-timeline__dot" /><div><strong>{order.status}</strong><small>Trạng thái hiện tại</small></div></li>}
+                    {currentStage >= 0 && !order.requestLocked && timelineStages.slice(currentStage + 1).map((stage) => <li key={stage} className="is-pending"><span className="order-detail-timeline__dot" /><div><strong>{stage}</strong><small>Chưa thực hiện</small></div></li>)}
+                  </ol>
+                </section>
+                <OrderRequestsPanel order={order} scope="admin" canCreate={canUpdateStatus} onOptionsChange={setRequestOptions} />
+                <section className="order-detail-card"><h3><ReceiptIcon size={21} /> Chứng từ bán hàng</h3><p className="order-detail-muted">Phiếu bán hàng A4 · Bill K80 · Bill K58</p><button className="admin-button order-print-open" type="button" onClick={() => setIsPrintPreviewOpen(true)}><PrinterIcon size={17} /> Xem trước, in và tải file</button></section>
+              </aside>
             </div>
-
-            <dl className="admin-order-detail__totals">
-              <div>
-                <dt>Tạm tính</dt>
-                <dd>{formatCurrency(order.subtotal)}</dd>
-              </div>
-              <div>
-                <dt>VAT</dt>
-                <dd>{formatCurrency(order.vat)}</dd>
-              </div>
-              {order.refundedAmount > 0 ? (
-                <div>
-                  <dt>Đã hoàn</dt>
-                  <dd>-{formatCurrency(order.refundedAmount)}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>Tổng cộng</dt>
-                <dd>{formatCurrency(order.total)}</dd>
-              </div>
-            </dl>
-            {order.note ? (
-              <div className="admin-note-block">
-                <p>
-                  <strong>Ghi chú:</strong> {order.note}
-                </p>
-              </div>
-            ) : null}
-
-            {dialogError ? (
-              <p className="admin-form-error" role="alert">
-                {dialogError}
-              </p>
-            ) : null}
-
-            {order.refunds.length > 0 ? (
-              <section className="admin-order-refunds">
-                <h3>Lịch sử hoàn tiền</h3>
-                {order.refunds.map((refund) => {
-                  const statusOptions = [
-                    refund.status,
-                    ...allowedRefundTransitions[refund.status],
-                  ].map((status) => ({ value: status, label: status }));
-                  const isManualMutable =
-                    allowedRefundTransitions[refund.status].length > 0;
-                  return (
-                    <article key={refund.id}>
-                      <div>
-                        <strong>{formatCurrency(refund.amount)}</strong>
-                        <span>{refund.reason}</span>
-                        <small>
-                          Xử lý thủ công{" "}
-                          · {formatDateTime(refund.createdAt)}
-                        </small>
-                        {refund.processedBy ? (
-                          <small>
-                            Xử lý bởi {refund.processedBy}
-                            {refund.processedAt
-                              ? ` · ${formatDateTime(refund.processedAt)}`
-                              : ""}
-                          </small>
-                        ) : null}
-                        {refund.status === "Đang hoàn tiền" ? (
-                          <label>
-                            Mã chứng từ hoàn thực tế
-                            <input value={refundProof[refund.id] ?? ""} maxLength={200}
-                              onChange={event => setRefundProof(current => ({ ...current, [refund.id]: event.target.value }))} />
-                          </label>
-                        ) : null}
-                      </div>
-                      <AdminSelect
-                        className="admin-inline-select admin-order-refunds__status"
-                        value={refund.status}
-                        disabled={!isManualMutable || isSaving}
-                        onChange={(value) =>
-                          void changeRefundStatus(
-                            refund.id,
-                            value as typeof refund.status,
-                          )
-                        }
-                        aria-label={`Trạng thái hoàn tiền ${refund.id}`}
-                        options={statusOptions}
-                      />
-                    </article>
-                  );
-                })}
-              </section>
-            ) : null}
-
-            {order.statusHistory.length > 0 ? (
-              <section className="admin-order-history">
-                <h3>Lịch sử trạng thái</h3>
-                {order.statusHistory.map((entry) => (
-                  <article key={entry.id}>
-                    <span>
-                      {entry.fromStatus ? `${entry.fromStatus} → ` : ""}
-                      <strong>{entry.toStatus}</strong>
-                    </span>
-                    <small>
-                      {entry.actor} · {formatDateTime(entry.createdAt)}
-                    </small>
-                    {entry.note ? <p>{entry.note}</p> : null}
-                  </article>
-                ))}
-              </section>
-            ) : null}
-
-            {canRefund ? (
-              <section className="admin-order-refund-form">
-                <h3><button type="button" className="admin-order-refund-form__toggle" aria-expanded={isRefundFormOpen} aria-controls="admin-order-refund-form-content" onClick={() => setIsRefundFormOpen((open) => !open)}><span>Tạo yêu cầu hoàn tiền</span><CaretDownIcon size={19} aria-hidden="true" /></button></h3>
-                <div id="admin-order-refund-form-content" className={`admin-order-refund-form__panel${isRefundFormOpen ? " is-open" : ""}`} aria-hidden={!isRefundFormOpen} inert={!isRefundFormOpen}>
-                  <div className="admin-order-refund-form__panel-inner">
-                  <form className="admin-order-refund-form__fields" onSubmit={submitRefund}>
-                <div className="admin-form-grid admin-form-grid--two">
-                  <label className="admin-field">
-                    <span>Số tiền hoàn (VNĐ)</span>
-                    <input
-                      type="number"
-                      min="1000"
-                      max={remainingRefund}
-                      step="1000"
-                      value={refundAmount}
-                      onChange={(event) => setRefundAmount(event.target.value)}
-                      required
-                    />
-                    <small>
-                      Còn có thể hoàn: {formatCurrency(remainingRefund)}
-                    </small>
-                  </label>
-                  <label className="admin-field">
-                    <span>Lý do hoàn tiền</span>
-                    <input
-                      value={refundReason}
-                      maxLength={500}
-                      onChange={(event) => setRefundReason(event.target.value)}
-                      required
-                    />
-                    <small>
-                      COD/chuyển khoản cần xác nhận thủ công.
-                    </small>
-                  </label>
-                </div>
-                <button
-                  className="admin-button admin-button--danger"
-                  type="submit"
-                  disabled={isSaving}
-                >
-                  {isSaving ? "Đang xử lý..." : "Tạo yêu cầu hoàn tiền"}
-                </button>
-                  </form>
-                  </div>
-                </div>
-              </section>
-            ) : null}
           </div>
-
-          {canUpdateStatus && order.legacyPaymentReviewRequired ? (
-            <form className="admin-panel" onSubmit={(event) => void closeReviewedOrder(event)}>
-              <h3>Đơn cũ cần đối soát</h3>
-              <p>Đối chiếu sao kê trước khi giải phóng hàng đang giữ.</p>
-              <label>
-                Ghi chú xác nhận chưa nhận tiền
-                <textarea value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} maxLength={500} required />
-              </label>
-              <button className="admin-button admin-button--danger" type="submit" disabled={isSaving || !reviewNote.trim()}>
-                Xác nhận chưa thu tiền và giải phóng hàng
-              </button>
-            </form>
-          ) : null}
           <footer>
-            <button className="admin-button admin-button--primary order-print-open" type="button" onClick={() => setIsPrintPreviewOpen(true)}>
-              <PrinterIcon size={17} /> IN PHIẾU
-            </button>
             {canMarkPaid ? (
               <button
                 className="admin-button admin-button--primary"
@@ -2340,6 +2108,7 @@ function OrderDetailDialog({
             <button className="admin-button" type="button" onClick={onClose}>
               Đóng
             </button>
+            {order.requestLocked && <span className="order-detail-lock-hint">Xử lý yêu cầu tại trang Trả hàng / Hoàn tiền</span>}
             <OrderStatusPicker
               order={order}
               canUpdate={canUpdateStatus}
@@ -2350,7 +2119,7 @@ function OrderDetailDialog({
               label="Cập nhật trạng thái đơn hàng"
             />
           </footer>
-          {isPrintPreviewOpen && <OrderPrintPreview order={order} onClose={() => setIsPrintPreviewOpen(false)} />}
+          {isPrintPreviewOpen && <OrderPrintPreview order={order} onClose={closePrintPreview} />}
         </section>
       </div>
     </AdminModalPortal>

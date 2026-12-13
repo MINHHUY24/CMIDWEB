@@ -251,6 +251,7 @@ interface AdminSelectProps {
   showAllOptions?: boolean;
   searchPlaceholder?: string;
   className?: string;
+  menuClassName?: string;
   triggerContent?: ReactNode;
   "aria-label"?: string;
 }
@@ -266,6 +267,7 @@ export function AdminSelect({
   showAllOptions = false,
   searchPlaceholder,
   className = "",
+  menuClassName = "",
   triggerContent,
   "aria-label": ariaLabel,
 }: AdminSelectProps) {
@@ -495,7 +497,7 @@ export function AdminSelect({
       {(isOpen || isClosing) && typeof document !== "undefined" && menuPosition
         ? createPortal(
             <div
-              className={`admin-select__menu${hasStatusOptions ? " admin-select__menu--status" : ""}${showAllOptions ? " admin-select__menu--show-all" : ""}${menuPosition.opensAbove ? " admin-select__menu--above" : ""}${isClosing ? " is-closing" : ""}`}
+              className={`admin-select__menu${hasStatusOptions ? " admin-select__menu--status" : ""}${showAllOptions ? " admin-select__menu--show-all" : ""}${menuPosition.opensAbove ? " admin-select__menu--above" : ""}${isClosing ? " is-closing" : ""}${menuClassName ? ` ${menuClassName}` : ""}`}
               id={searchPlaceholder ? undefined : menuId}
               ref={menuRef}
               role={searchPlaceholder ? undefined : "listbox"}

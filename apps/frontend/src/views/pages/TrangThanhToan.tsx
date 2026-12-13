@@ -1,3 +1,4 @@
+import { CancelOrderConfirmation } from '../components/orders/CancelOrderConfirmation';
 import { getPaymentMethods, type PaymentMethods } from '../../services/payment-settings.service'
 /*
  * Vai trò: Checkout: thông tin người mua, địa chỉ, phương thức thanh toán, tạo đơn và QR.
@@ -113,6 +114,7 @@ export function TrangThanhToanPage() {
   const [paymentError, setPaymentError] = useState('')
   const [paymentNotice, setPaymentNotice] = useState('')
   const [activePayment, setPendingPayment] = useState<PendingPayment | null>(null)
+  const [cancelConfirmation,setCancelConfirmation]=useState(false)
   const pendingPayment = activePayment?.ownerId === customerId ? activePayment : null
   const [isQrDismissed, setIsQrDismissed] = useState(false)
   const [paymentCountdown, setPaymentCountdown] = useState(0)
@@ -254,13 +256,14 @@ export function TrangThanhToanPage() {
     setIsQrDismissed(true)
   }, [])
 
-  async function cancelHeldOrder() {
+  async function cancelHeldOrder(reason:string) {
     if (!pendingPayment || submission.current) return
     submission.current = true
     setIsPaymentStarting(true)
     setPaymentError('')
     try {
-      await cancelPendingCheckout(pendingPayment.id)
+      await cancelPendingCheckout(pendingPayment.id,reason)
+      setCancelConfirmation(false)
       if (customerId) finishCheckoutAttempt(customerId)
       setPendingPayment(null)
       setPaymentNotice(language === 'vi' ? 'Đã hủy đơn và giải phóng giữ hàng.' : 'The order and its hold were cancelled.')
@@ -758,13 +761,14 @@ export function TrangThanhToanPage() {
                 error: paymentError,
                 focusReopen: isQrDismissed,
                 onReopen: () => setIsQrDismissed(false),
-                onCancel: () => void cancelHeldOrder(),
+                onCancel: () => setCancelConfirmation(true),
               } : undefined}
             />
           </div>
         )}
       </div>
 
+      {cancelConfirmation&&pendingPayment&&<CancelOrderConfirmation busy={isPaymentStarting} error={paymentError} onClose={()=>setCancelConfirmation(false)} onConfirm={reason=>void cancelHeldOrder(reason)}/>}
       {isLoginDialogOpen ? (
         <div className="auth-dialog-backdrop" role="presentation" onMouseDown={() => setIsLoginDialogOpen(false)}>
           <section

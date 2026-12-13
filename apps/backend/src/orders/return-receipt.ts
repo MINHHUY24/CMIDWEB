@@ -102,23 +102,25 @@ async function loadOrder(tx: Db, orderId: string) {
   });
   if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
   const reservation = order.warehouseReservation;
-  if (reservation?.source !== 'LOCAL' || reservation.status !== 'CONSUMED')
+  if (reservation && (reservation.source !== 'LOCAL' || reservation.status !== 'CONSUMED'))
     throw new ConflictException(
-      'Đơn chưa có xuất kho cục bộ để nhận hàng trả.',
+      'Cần kiểm tra tình trạng hàng trước khi xác nhận nhận lại.',
     );
-  const allocation = allocationFromPayload(
-    reservation.requestPayload,
-    order.items,
-  );
-  if (!allocation)
-    throw new ConflictException(
-      'Đơn cũ thiếu chứng từ phân bổ xuất kho. Cần đối soát thủ công.',
-    );
+  const allocation = reservation ? allocationFromPayload(reservation.requestPayload, order.items) : null;
+  const stored = reservation ? receiptPayload(reservation.responsePayload) : null;
+  const logs = await tx.auditLog.findMany({
+    where: { action: 'inventory.return.legacy-receipt', entityId: orderId, entityType: 'order' },
+    orderBy: { createdAt: 'asc' },
+    select: { afterData: true },
+  });
+  const legacy = receiptPayload({ cmidReturnsV1: logs.map((log) => log.afterData) });
+  const ledger = { root: stored?.root ?? {}, receipts: [...(stored?.receipts ?? []), ...legacy.receipts] };
   return {
     order,
     reservation,
     allocation,
-    ...receiptPayload(reservation.responsePayload),
+    reservationReceipts: stored?.receipts ?? [],
+    ...ledger,
   };
 }
 
@@ -132,12 +134,13 @@ export async function returnSummary(tx: Db, orderId: string) {
       .filter((r) => r.productId === item.productId)
       .reduce((sum, r) => sum.plus(r.quantity), new Prisma.Decimal(0));
     const shipped = allocation
-      .filter((a) => a.productId === item.productId)
+      ?.filter((a) => a.productId === item.productId)
       .reduce((sum, a) => sum.plus(a.quantity), new Prisma.Decimal(0));
     const purchased = order.items
       .filter((line) => line.productId === item.productId)
       .reduce((sum, line) => sum.plus(line.quantity), new Prisma.Decimal(0));
-    if (returned.gt(shipped) || shipped.gt(purchased))
+    const limit = shipped ?? purchased;
+    if (returned.gt(limit) || limit.gt(purchased))
       throw new ConflictException('Nhật ký trả hàng vượt số lượng đã xuất.');
     return {
       productId: item.productId,
@@ -145,15 +148,16 @@ export async function returnSummary(tx: Db, orderId: string) {
       sku: item.sku,
       purchased: purchased.toNumber(),
       returned: returned.toNumber(),
-      remaining: shipped.minus(returned).toNumber(),
+      remaining: limit.minus(returned).toNumber(),
     };
   });
   return {
-    allocation,
+    allocation: allocation ?? [],
+    requiresStockVerification: !allocation,
     items,
     receipts,
     canCancel:
-      order.status !== 'CANCELLED' &&
+      !!allocation && order.status !== 'CANCELLED' &&
       items.length > 0 &&
       items.every((item) => item.remaining === 0) &&
       (order.paymentStatus === 'REFUNDED' ||
@@ -211,7 +215,7 @@ export async function receiveReturn(
   actor: { id: number; email: string },
 ) {
   await lockOrderAndReservation(tx, orderId);
-  const { order, reservation, allocation, root, receipts } = await loadOrder(
+  const { order, reservation, allocation, root, receipts, reservationReceipts } = await loadOrder(
     tx,
     orderId,
   );
@@ -233,6 +237,10 @@ export async function receiveReturn(
       );
     return returnSummary(tx, orderId);
   }
+  if (!allocation && (!input.stockDeductionVerified || !input.verificationNote?.trim()))
+    throw new ConflictException('Hãy xác nhận số lượng đã trừ kho và ghi căn cứ kiểm tra trước khi nhận hàng.');
+  if (!allocation && !['COMPLETED', 'RETURNED'].includes(order.status))
+    throw new ConflictException('Cần xác minh đơn đã giao trước khi nhận hàng.');
   const ids = [...new Set(items.map((item) => item.productId))];
   const stores = [...new Set(items.map((item) => item.storeId))];
   if (
@@ -248,8 +256,9 @@ export async function receiveReturn(
       .filter((item) => item.productId === id)
       .reduce((sum, item) => sum.plus(item.quantity), new Prisma.Decimal(0));
     const shipped = allocation
-      .filter((item) => item.productId === id)
-      .reduce((sum, item) => sum.plus(item.quantity), new Prisma.Decimal(0));
+      ? allocation.filter((item) => item.productId === id)
+          .reduce((sum, item) => sum.plus(item.quantity), new Prisma.Decimal(0))
+      : purchased;
     const returned = receipts
       .flatMap((receipt) => receipt.items)
       .filter((item) => item.productId === id)
@@ -313,15 +322,20 @@ export async function receiveReturn(
     actorEmail: actor.email,
     items,
   };
-  await tx.warehouseReservation.update({
+  if (reservation) await tx.warehouseReservation.update({
     where: { id: reservation.id },
     data: {
       responsePayload: {
         ...root,
-        cmidReturnsV1: [...receipts, receipt],
+        cmidReturnsV1: [...reservationReceipts, receipt],
       },
     },
   });
+  else await tx.auditLog.create({ data: {
+    actorId: actor.id, actorEmail: actor.email,
+    action: 'inventory.return.legacy-receipt', module: 'orders',
+    entityType: 'order', entityId: orderId, afterData: receipt,
+  } });
   await tx.auditLog.create({
     data: {
       actorId: actor.id,
@@ -330,7 +344,7 @@ export async function receiveReturn(
       module: 'orders',
       entityType: 'order',
       entityId: orderId,
-      afterData: { receiptKey: input.receiptKey, items },
+      afterData: { receiptKey: input.receiptKey, items, ...(!allocation ? { stockDeductionVerified: true, verificationNote: input.verificationNote!.trim() } : {}) },
     },
   });
   return returnSummary(tx, orderId);

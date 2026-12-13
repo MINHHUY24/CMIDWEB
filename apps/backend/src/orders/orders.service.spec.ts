@@ -161,6 +161,27 @@ describe('OrdersService workflow', () => {
     expect(prisma.order.update).not.toHaveBeenCalled();
   });
 
+  it('does not allow an override to skip delivery steps for a paid order', async () => {
+    const { prisma } = createPrismaMock();
+    const { service } = createService(prisma);
+    prisma.order.findUnique.mockResolvedValue(orderRecord({ status: OrderStatus.PENDING_CONFIRMATION, paymentStatus: PaymentStatus.PAID }));
+    await expect(service.updateStatus('CMID-TEST', { status: OrderStatus.COMPLETED }, 'admin@example.com', true))
+      .rejects.toThrow('Hãy chọn trạng thái tiếp theo của đơn hàng');
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it.each([PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED])(
+    'does not move a collected order back to pending payment, even with override: %s',
+    async (paymentStatus) => {
+      const { prisma } = createPrismaMock();
+      const { service } = createService(prisma);
+      prisma.order.findUnique.mockResolvedValue(orderRecord({ status: OrderStatus.COMPLETED, paymentStatus }));
+      await expect(service.updateStatus('CMID-TEST', { status: OrderStatus.PENDING_PAYMENT }, 'admin@example.com', true))
+        .rejects.toThrow('không thể chuyển về chờ thanh toán');
+      expect(prisma.order.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('creates a COD order in confirmation state with server-calculated totals', async () => {
     const { prisma } = createPrismaMock();
     const { service } = createService(prisma);
@@ -318,6 +339,7 @@ describe('OrdersService workflow', () => {
           OR: [
             { customerId: 17 },
             {
+              customerId: null,
               customerEmail: {
                 equals: 'owner@example.com',
                 mode: 'insensitive',
