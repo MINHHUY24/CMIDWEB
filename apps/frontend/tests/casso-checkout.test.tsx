@@ -1,13 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { webcrypto } from 'node:crypto'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { LanguageContext } from '../src/controllers/state/NgonNguContext'
 import { siteContent } from '../src/models/content/site-content'
 import { TrangThanhToanPage } from '../src/views/pages/TrangThanhToan'
 import { checkoutAttemptKey } from '../src/views/pages/checkout-attempt'
 
 const mocks = vi.hoisted(() => ({
+  getPaymentMethods: vi.fn(),
   createCheckoutOrder: vi.fn(),
   getCheckoutPaymentStatus: vi.fn(),
   getPendingCheckout: vi.fn(),
@@ -21,6 +22,9 @@ const mocks = vi.hoisted(() => ({
     city: 'Hồ Chí Minh', district: 'Quận 1', ward: 'Phường Bến Nghé',
   },
 }))
+
+vi.mock('../src/services/payment-settings.service', () => ({ getPaymentMethods: mocks.getPaymentMethods }))
+beforeEach(() => { mocks.getPaymentMethods.mockResolvedValue({ bankTransferEnabled: true, codEnabled: true, bankTransferReason: null }) })
 
 vi.mock('../src/services/order.service', () => ({
   createCheckoutOrder: mocks.createCheckoutOrder,
@@ -64,6 +68,25 @@ function renderCheckout() {
   )
 }
 
+it('uses backend availability to disable transfer and select independently enabled COD', async () => {
+  mocks.getPaymentMethods.mockResolvedValue({ bankTransferEnabled: false, codEnabled: true, bankTransferReason: 'Chuyển khoản ngân hàng đang tạm tắt.' })
+  mocks.getCartItems.mockReturnValue(cartItems)
+  mocks.getPendingCheckout.mockResolvedValue(null)
+  await act(async () => { renderCheckout() })
+  expect((document.querySelector('input[value="bank"]') as HTMLInputElement).disabled).toBe(true)
+  expect((document.querySelector('input[value="cod"]') as HTMLInputElement).checked).toBe(true)
+  expect(screen.getByText('Chuyển khoản ngân hàng đang tạm tắt.')).toBeTruthy()
+})
+
+it('keeps checkout closed when the backend disables both methods', async () => {
+  mocks.getPaymentMethods.mockResolvedValue({ bankTransferEnabled: false, codEnabled: false, bankTransferReason: 'Chuyển khoản ngân hàng đang tạm tắt.' })
+  mocks.getCartItems.mockReturnValue(cartItems)
+  mocks.getPendingCheckout.mockResolvedValue(null)
+  await act(async () => { renderCheckout() })
+  await act(async () => fireEvent.submit(document.getElementById('checkout-form')!))
+  expect(mocks.createCheckoutOrder).not.toHaveBeenCalled()
+})
+
 const cartItems = [{
   product: {
     id: 7, name: 'Sản phẩm trong giỏ', price: '20000', images: [],
@@ -82,7 +105,7 @@ it('shows the server VietQR and confirms payment on the next poll without a relo
   vi.stubGlobal('crypto', webcrypto)
   mocks.getCartItems.mockReturnValue(cartItems)
   mocks.getPendingCheckout.mockResolvedValue(null)
-  const code = 'CMID001122334455667788'
+  const code = 'SEVQR001122334455667788'
   const qrImageUrl = `https://img.vietqr.io/image/970415-001234567890-qr_only.svg?amount=10450&addInfo=${code}`
   mocks.createCheckoutOrder.mockResolvedValue({
     ...orderSummary, id: 'CMID-ORDER',

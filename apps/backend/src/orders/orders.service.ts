@@ -18,13 +18,9 @@ import {
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PromotionsService } from '../promotions/promotions.service';
-import {
-  createCassoPaymentCode,
-  createVietinBankQrUrl,
-  getCassoRecipient,
-  getConfiguredVietinBankRecipient,
-  isCassoLive,
-} from '../payments/casso.config';
+import { getConfiguredVietinBankRecipient, isCassoLive } from '../payments/casso.config';
+import { assertPaymentMethod, loadPaymentConfiguration, paymentCode, bankQrUrl, readPaymentSnapshot, currentSepayReceipt } from '../payments/payment-configuration';
+import { hasVerifiedBankPayment } from '../payments/bank-reconciliation';
 import { WarehouseService } from '../warehouse/warehouse.service';
 import {
   assertAvailable,
@@ -150,9 +146,12 @@ const allowedRefundTransitions: Record<RefundStatus, readonly RefundStatus[]> =
 const checkoutInclude = {
   ...orderInclude,
   paymentTransactions: {
-    where: { provider: 'CASSO' as const },
+    where: { method: 'BANK_TRANSFER' as const },
+    orderBy: { createdAt: 'asc' as const },
     select: {
       providerRequestId: true,
+      provider: true,
+      providerResponse: true,
       expiresAt: true,
       recipientAccount: true,
       recipientName: true,
@@ -227,11 +226,6 @@ export class OrdersService {
     customer?: CheckoutCustomer,
     checkoutKey?: string,
   ) {
-    if (input.paymentMethod === 'BANK_TRANSFER' && !isCassoLive()) {
-      throw new ServiceUnavailableException(
-        'Chuyển khoản tự động đang tạm khóa để kiểm tra Casso.',
-      );
-    }
     const requested = [...combineItems(input.items)].sort(([a], [b]) => a - b);
     const fingerprint = createHash('sha256')
       .update(
@@ -289,6 +283,12 @@ export class OrdersService {
     checkoutKey: string | undefined,
     checkoutFingerprint: string,
   ) {
+    await tx.$queryRaw`SELECT id FROM site_settings WHERE id = 1 FOR SHARE`;
+    const paymentConfig = await loadPaymentConfiguration(tx);
+    assertPaymentMethod(paymentConfig, input.paymentMethod);
+    if (input.paymentMethod === 'BANK_TRANSFER' && paymentConfig.provider === 'SEPAY' && !await currentSepayReceipt(tx)) {
+      throw new ServiceUnavailableException('Chuyển khoản ngân hàng chưa được kiểm tra bằng khóa hiện tại.');
+    }
     const requestedItems = combineItems(input.items);
     const productIds = [...requestedItems.keys()];
     await lockProducts(tx, productIds);
@@ -341,7 +341,7 @@ export class OrdersService {
     const vat = Math.round(taxableSubtotal * 0.1);
     const total = taxableSubtotal + vat;
     const recipient =
-      input.paymentMethod === 'BANK_TRANSFER' ? getCassoRecipient() : null;
+      input.paymentMethod === 'BANK_TRANSFER' ? paymentConfig : null;
     if (
       recipient &&
       (!Number.isSafeInteger(total) || total <= 0 || total > 9_999_999_999_999)
@@ -396,9 +396,10 @@ export class OrdersService {
               paymentTransactions: {
                 create: {
                   id: createId('PAY'),
-                  provider: 'CASSO',
+                  provider: paymentConfig.provider,
                   method: 'BANK_TRANSFER',
-                  providerRequestId: createCassoPaymentCode(),
+                  providerRequestId: paymentCode(paymentConfig.provider),
+                  providerResponse: JSON.stringify({ cmidPaymentV1: paymentConfig }),
                   amount: total,
                   expiresAt: paymentExpiresAt,
                   recipientAccount: recipient.accountNumber,
@@ -606,11 +607,8 @@ export class OrdersService {
         }
       }
       if (input.status === 'COMPLETED' && order.paymentMethod === 'BANK_TRANSFER') {
-        const payments = await tx.paymentTransaction.findMany({ where: { orderId: id, provider: 'CASSO', status: { in: ['PAID', 'PARTIALLY_REFUNDED'] }, providerTransactionId: { not: null } }, select: { amount: true, providerTransactionId: true } });
-        const transactionIds = payments.filter((payment) => payment.amount.equals(order.total) && payment.providerTransactionId).map((payment) => payment.providerTransactionId!);
-        const event = transactionIds.length ? await tx.cassoWebhookEvent.findFirst({ where: { transactionId: { in: transactionIds }, orderId: id, outcome: 'PAID', amount: order.total } }) : null;
-        if (!event) {
-          throw new ConflictException('Đơn chuyển khoản chưa có giao dịch Casso thành công được hệ thống xác minh.');
+        if (!await hasVerifiedBankPayment(tx, id, order.total)) {
+          throw new ConflictException('Đơn chuyển khoản chưa có bằng chứng xác minh thanh toán thành công.');
         }
       }
       if (
@@ -867,12 +865,11 @@ export class OrdersService {
         await consumeLocalReservation(tx, id, order.items);
       }
 
-      // A manual receipt is distinct from a confirmed Casso bank transaction.
+      // Keep the original bank snapshot; record manual verification separately.
       await tx.paymentTransaction.updateMany({
-        where: { orderId: id, provider: 'CASSO', status: 'PENDING' },
+        where: { orderId: id, provider: { in: ['CASSO', 'SEPAY', 'MANUAL'] }, status: 'PENDING' },
         data: {
           status: 'FAILED',
-          providerResponse: 'CLOSED_BY_MANUAL_CONFIRMATION',
         },
       });
       await tx.paymentTransaction.create({
@@ -886,6 +883,9 @@ export class OrdersService {
           status: 'PAID',
         },
       });
+      if (order.paymentMethod === 'BANK_TRANSFER') {
+        await tx.auditLog.create({ data: { actorEmail: actor, action: 'payment.manual.verified', module: 'payments', entityType: 'order', entityId: id, afterData: { amount: Number(order.total), verifiedBy: actor } } });
+      }
       await tx.warehouseReservation.updateMany({
         where: { orderId: id, source: 'LOCAL', status: 'RESERVED' },
         data: { expiresAt: null },
@@ -1163,6 +1163,7 @@ function checkoutResponse(
     ...publicOrder
   } = order;
   const payment = paymentTransactions?.[0];
+  const snapshot = readPaymentSnapshot(payment?.providerResponse);
   if (
     order.status !== 'PENDING_PAYMENT' ||
     order.paymentMethod !== 'BANK_TRANSFER' ||
@@ -1174,7 +1175,7 @@ function checkoutResponse(
     ? {
         accountNumber: payment.recipientAccount,
         accountName: payment.recipientName ?? 'VietinBank',
-        bankName: 'VietinBank',
+        bankName: snapshot?.bankName ?? 'VietinBank',
       }
     : getConfiguredVietinBankRecipient();
   const expiresAt = payment?.expiresAt ?? order.paymentExpiresAt;
@@ -1189,8 +1190,8 @@ function checkoutResponse(
       code,
       expiresAt,
       ...recipient,
-      qrImageUrl: createVietinBankQrUrl(recipient, Number(order.total), code),
-      requiresManualReview: !payment || !isCassoLive(),
+      qrImageUrl: bankQrUrl(snapshot?.bankBin ?? '970415', recipient.accountNumber, recipient.accountName, Number(order.total), code),
+      requiresManualReview: !payment || payment.provider === 'MANUAL' || (payment.provider === 'CASSO' && !isCassoLive()),
     },
   };
 }

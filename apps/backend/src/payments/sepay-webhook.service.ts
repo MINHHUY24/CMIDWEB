@@ -6,7 +6,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { reconcileBankTransfer } from './bank-reconciliation';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Prisma } from '../generated/prisma/client';
 
 function readSepayPayload(body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -68,41 +70,113 @@ export class SepayWebhookService {
     // Dashboard probes can reuse mock IDs, so isolate ID 0 by payload hash.
     const id = `sepay:webhook:${payload.id === 0 ? 'probe:' + fingerprint : payload.id}`;
     try {
-      const result = await this.prisma.auditLog.createMany({
-        data: {
-          id,
-          action: 'sepay.webhook.received',
-          module: 'payments',
-          entityType: 'sepay-webhook',
-          entityId: String(payload.id),
-          afterData: {
-            outcome: 'RECEIVED_PENDING_RECONCILIATION',
-            fingerprint,
-            payload,
-          },
-        },
-        skipDuplicates: true,
-      });
-      if (!result.count) {
-        const existing = await this.prisma.auditLog.findUnique({
-          where: { id },
-        });
-        const data = existing?.afterData;
-        if (
-          existing?.action !== 'sepay.webhook.received' ||
-          !data ||
-          typeof data !== 'object' ||
-          Array.isArray(data) ||
-          data.fingerprint !== fingerprint
-        ) {
-          throw new ConflictException(
-            'ID giao dịch SePay có dữ liệu khác lần nhận trước.',
+      const outcome = await this.prisma.$transaction(
+        async (tx) => {
+          const result = await tx.auditLog.createMany({
+            data: {
+              id,
+              action: 'sepay.webhook.received',
+              module: 'payments',
+              entityType: 'sepay-webhook',
+              entityId: String(payload.id),
+              afterData: {
+                outcome: 'RECEIVED_PENDING_RECONCILIATION',
+                fingerprint,
+                payload,
+                source:
+                  payload.id === 0 &&
+                  payload.referenceCode.startsWith('CMID-CONNECTION-')
+                    ? 'SELF_CHECK'
+                    : 'EXTERNAL',
+                keyId: createHash('sha256')
+                  .update(process.env.SEPAY_WEBHOOK_SECRET ?? '')
+                  .digest('hex'),
+              },
+            },
+            skipDuplicates: true,
+          });
+          await tx.$queryRaw`SELECT id FROM audit_logs WHERE id = ${id} FOR UPDATE`;
+          const existing = await tx.auditLog.findUniqueOrThrow({
+            where: { id },
+          });
+          const data = existing.afterData as Prisma.JsonObject | null;
+          if (
+            existing.action !== 'sepay.webhook.received' ||
+            !data ||
+            typeof data.outcome !== 'string' ||
+            data.fingerprint !== fingerprint
+          ) {
+            throw new ConflictException(
+              'ID giao dịch SePay có dữ liệu khác lần nhận trước.',
+            );
+          }
+          const verifiedData: Prisma.InputJsonObject = {
+            ...data,
+            source:
+              payload.id === 0 &&
+              payload.referenceCode.startsWith('CMID-CONNECTION-')
+                ? 'SELF_CHECK'
+                : 'EXTERNAL',
+            keyId: createHash('sha256')
+              .update(process.env.SEPAY_WEBHOOK_SECRET ?? '')
+              .digest('hex'),
+            lastReceivedAt: new Date().toISOString(),
+          };
+          if (
+            !result.count &&
+            data.outcome !== 'RECEIVED_PENDING_RECONCILIATION'
+          ) {
+            await tx.auditLog.update({
+              where: { id },
+              data: { afterData: verifiedData },
+            });
+            return data.outcome;
+          }
+          const codes = new Set(
+            payload.content
+              .toUpperCase()
+              .match(
+                /(?<![A-Z0-9])(?:SEVQR[A-F0-9]{18}|CMID[A-F0-9]{18,32})(?![A-Z0-9])/g,
+              ),
           );
-        }
-      }
-      this.logger.log(
-        `SePay webhook ${payload.id}: ${result.count ? 'stored' : 'duplicate'}; pending reconciliation`,
+          const paymentCode =
+            codes.size === 1 && [...codes][0].startsWith('SEVQR')
+              ? [...codes][0]
+              : undefined;
+          const resultData =
+            payload.id === 0
+              ? { outcome: 'PROBE_RECEIVED' }
+              : await reconcileBankTransfer(tx, {
+                  provider: 'SEPAY',
+                  id: String(payload.id),
+                  amount: payload.transferAmount,
+                  paymentCode:
+                    payload.code && payload.code.toUpperCase() !== paymentCode
+                      ? undefined
+                      : paymentCode,
+                  accountNumber: payload.accountNumber,
+                  bankNames: [payload.gateway],
+                  transactionDate: payload.transactionDate,
+                  reference: payload.referenceCode,
+                  incoming: payload.transferType === 'in',
+                });
+          await tx.auditLog.update({
+            where: { id },
+            data: {
+              afterData: {
+                ...verifiedData,
+                ...resultData,
+                ...(resultData.outcome === 'PAID'
+                  ? { verifiedPaymentAt: new Date().toISOString() }
+                  : {}),
+              },
+            },
+          });
+          return resultData.outcome;
+        },
+        { maxWait: 3000, timeout: 10000 },
       );
+      this.logger.log(`SePay webhook ${payload.id}: ${outcome}`);
     } catch (error) {
       if (error instanceof ConflictException) throw error;
       // Never acknowledge an event that was not durably stored. Do not log

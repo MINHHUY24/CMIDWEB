@@ -8,10 +8,9 @@ import {
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { consumeLocalReservation, lockOrderAndReservation } from '../warehouse/local-inventory';
+import { reconcileBankTransfer } from './bank-reconciliation';
 import {
   findCassoPaymentCode,
-  getCassoRecipient,
   isCassoLive,
 } from './casso.config';
 
@@ -103,7 +102,6 @@ export class CassoWebhookService {
       });
       return;
     }
-    getCassoRecipient();
     await this.prisma.$transaction(
       async (tx) => {
         const inserted = await tx.cassoWebhookEvent.createMany({
@@ -133,111 +131,11 @@ export class CassoWebhookService {
     event: ReturnType<typeof readCassoEvent>,
     paymentCode: string | undefined,
   ): Promise<{ outcome: string; orderId?: string }> {
-    if (event.amount <= 0) return { outcome: 'NOT_INCOMING' };
-    if (!paymentCode) return { outcome: 'INVALID_PAYMENT_CODE' };
-    const intent = await tx.paymentTransaction.findUnique({
-      where: { providerRequestId: paymentCode, provider: 'CASSO' },
-      select: { orderId: true },
+    return reconcileBankTransfer(tx, {
+      provider: 'CASSO', id: String(event.id), amount: event.amount, paymentCode,
+      accountNumber: event.accountNumber, bankNames: [event.bankName, event.bankAbbreviation],
+      transactionDate: event.transactionDateTime, reference: event.reference, incoming: event.amount > 0,
     });
-    if (!intent) return { outcome: 'ORDER_NOT_FOUND' };
-    await lockOrderAndReservation(tx, intent.orderId);
-    const payment = await tx.paymentTransaction.findUnique({
-      where: { providerRequestId: paymentCode, provider: 'CASSO' },
-      include: { order: { include: { warehouseReservation: true, items: true } } },
-    });
-    if (!payment) return { outcome: 'ORDER_NOT_FOUND' };
-
-    const { order, orderId } = payment;
-    const bank = [event.bankName, event.bankAbbreviation].map((name) =>
-      name.toUpperCase().replace(/\s/g, ''),
-    );
-    if (
-      event.accountNumber !== payment.recipientAccount ||
-      !bank.some((name) =>
-        ['VIETINBANK', 'ICB', 'CTG', 'VTI', '970415'].includes(name),
-      )
-    ) {
-      return { outcome: 'WRONG_RECIPIENT', orderId };
-    }
-    if (order.status === 'CANCELLED') return { outcome: 'CANCELLED', orderId };
-    const now = Date.now();
-    const deadline = Math.min(
-      payment.expiresAt?.getTime() ?? Infinity,
-      order.paymentExpiresAt?.getTime() ?? Infinity,
-    );
-    if (!Number.isFinite(deadline) || deadline <= now)
-      return { outcome: 'EXPIRED', orderId };
-    if (
-      order.paymentMethod !== 'BANK_TRANSFER' ||
-      order.status !== 'PENDING_PAYMENT' ||
-      order.paymentStatus !== 'PENDING' ||
-      payment.status !== 'PENDING'
-    ) {
-      return { outcome: 'ORDER_NOT_PAYABLE', orderId };
-    }
-
-    const transferredAt = parseVietinBankTime(event.transactionDateTime);
-    // Some VietinBank events report only the minute, with seconds set to 00.
-    const orderCreatedAt = order.createdAt.getTime();
-    const earliestTransfer = event.transactionDateTime.endsWith(':00')
-      ? Math.floor(orderCreatedAt / 60_000) * 60_000
-      : Math.floor(orderCreatedAt / 1_000) * 1_000;
-    if (
-      !transferredAt ||
-      transferredAt.getTime() < earliestTransfer ||
-      transferredAt.getTime() > now + 30_000
-    ) {
-      return { outcome: 'INVALID_TRANSACTION_TIME', orderId };
-    }
-    if (transferredAt.getTime() >= deadline) {
-      return { outcome: 'EXPIRED', orderId };
-    }
-    const reservation = order.warehouseReservation;
-    if (
-      reservation?.status !== 'RESERVED' ||
-      (reservation.expiresAt && reservation.expiresAt.getTime() <= now)
-    ) {
-      return { outcome: 'RESERVATION_UNAVAILABLE', orderId };
-    }
-    if (reservation.source !== 'LOCAL') {
-      return { outcome: 'REMOTE_CONFIRMATION_REQUIRED', orderId };
-    }
-    const expectedAmount = Number(order.total);
-    if (!payment.amount.equals(order.total)) {
-      return { outcome: 'PAYMENT_AMOUNT_CHANGED', orderId };
-    }
-    if (event.amount !== expectedAmount) {
-      return {
-        outcome: event.amount < expectedAmount ? 'UNDERPAID' : 'OVERPAID',
-        orderId,
-      };
-    }
-
-    try {
-      await consumeLocalReservation(tx, orderId, order.items);
-    } catch (error) {
-      if (error instanceof ConflictException) return { outcome: 'INVENTORY_UNAVAILABLE', orderId };
-      throw error;
-    }
-
-    await tx.order.update({
-      where: { id: orderId },
-      data: { paymentStatus: 'PAID', status: 'PENDING_CONFIRMATION' },
-    });
-    await tx.paymentTransaction.update({
-      where: { id: payment.id },
-      data: { status: 'PAID', providerTransactionId: String(event.id) },
-    });
-    await tx.orderStatusHistory.create({
-      data: {
-        orderId,
-        fromStatus: 'PENDING_PAYMENT',
-        toStatus: 'PENDING_CONFIRMATION',
-        actor: 'CASSO',
-        note: 'Đã đối chiếu giao dịch VietinBank qua Casso Flow.',
-      },
-    });
-    return { outcome: 'PAID', orderId };
   }
 }
 
@@ -321,17 +219,4 @@ function readCassoEvent(body: unknown) {
         : undefined,
     transactionDateTime,
   };
-}
-
-function parseVietinBankTime(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return null;
-  const local = value.replace(' ', 'T');
-  const utcWallTime = new Date(`${local}Z`);
-  if (
-    !Number.isFinite(utcWallTime.getTime()) ||
-    utcWallTime.toISOString().slice(0, 19) !== local
-  ) {
-    return null;
-  }
-  return new Date(`${local}+07:00`);
 }

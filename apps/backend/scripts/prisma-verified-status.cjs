@@ -21,6 +21,8 @@ async function main() {
       '--schema-diff',
       '--preflight-product-sync',
       '--resolve-product-sync',
+      '--preflight-payment-settings',
+      '--resolve-payment-settings',
     ].includes(mode)
   ) {
     throw new Error('Unsupported command.');
@@ -49,6 +51,46 @@ async function main() {
     process.env.SUPABASE_DB_CA_FILE?.trim() || 'supabase-prod-ca-2021.crt',
   );
   const ca = fs.readFileSync(caPath);
+  if (mode === '--preflight-payment-settings' || mode === '--resolve-payment-settings') {
+    const expected = 'c030db5b8df4f7103e778c34fdf91333c5f3e230fbe166688fce40fee71c55c9';
+    for (const name of [
+      'prisma/migrations/20261212150000_payment_provider_settings/migration.sql',
+      'sql/payments/02_update_payment_provider.sql',
+    ]) {
+      if (crypto.createHash('sha256').update(fs.readFileSync(path.join(root, name))).digest('hex') !== expected) {
+        throw new Error('Payment migration SQL checksum changed.');
+      }
+    }
+    const { Client } = require('pg');
+    const client = new Client({
+      host: upstream.hostname, port: Number(upstream.port) || 5432,
+      user: decodeURIComponent(upstream.username), password: decodeURIComponent(upstream.password),
+      database: decodeURIComponent(upstream.pathname.slice(1)),
+      ssl: { ca, rejectUnauthorized: true, servername: upstream.hostname },
+      connectionTimeoutMillis: 12000,
+    });
+    await client.connect();
+    let alreadyApplied = false;
+    try {
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      const enums = await client.query("SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' AND t.typname='PaymentProvider' ORDER BY e.enumsortorder");
+      const column = await client.query("SELECT data_type,is_nullable,column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='site_settings' AND column_name='payment_config'");
+      const history = await client.query("SELECT checksum,finished_at,rolled_back_at FROM _prisma_migrations WHERE migration_name='20261212150000_payment_provider_settings'");
+      if (JSON.stringify(enums.rows.map(row => row.enumlabel)) !== JSON.stringify(['MANUAL', 'CASSO', 'SEPAY']) || column.rows.length !== 1 || column.rows[0].data_type !== 'jsonb' || column.rows[0].is_nullable !== 'YES' || column.rows[0].column_default !== null) {
+        throw new Error('Payment schema preflight failed.');
+      }
+      if (history.rows.length) {
+        if (history.rows.length !== 1 || history.rows[0].checksum !== expected || !history.rows[0].finished_at || history.rows[0].rolled_back_at) throw new Error('Payment migration history requires review.');
+        alreadyApplied = true;
+      }
+      console.error('Payment settings preflight passed: exact SQL checksum, enum, nullable JSONB column and migration history verified.');
+    } finally {
+      await client.query('ROLLBACK').catch(() => {});
+      await client.end();
+    }
+    if (mode === '--preflight-payment-settings' || alreadyApplied) return;
+  }
   if (
     mode === '--preflight-product-sync' ||
     mode === '--resolve-product-sync'
@@ -198,7 +240,9 @@ async function main() {
     'Prisma: loopback tunnel with verified Supabase TLS; migrate deploy is not available.',
   );
   const prismaArgs =
-    mode === '--resolve-product-sync'
+    mode === '--resolve-payment-settings'
+      ? ['migrate', 'resolve', '--applied', '20261212150000_payment_provider_settings']
+      : mode === '--resolve-product-sync'
       ? [
           'migrate',
           'resolve',

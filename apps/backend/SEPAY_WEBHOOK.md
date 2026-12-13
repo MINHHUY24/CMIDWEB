@@ -1,5 +1,7 @@
 # CMID — kiểm tra và sửa endpoint SePay
 
+> Tài liệu này ghi lại bản sửa tiếp nhận webhook ban đầu. Phần chuyển đổi provider, cấu hình Admin và xác nhận thanh toán thực tế mới được triển khai tại [PAYMENT_PROVIDER_TRANSITION.md](PAYMENT_PROVIDER_TRANSITION.md); phần đó cần migration bổ sung được phê duyệt trước production.
+
 Ngày kiểm tra: 12/12/2026 (Asia/Ho_Chi_Minh). Chỉ xử lý routing, xác thực và tiếp nhận webhook. Chưa deploy, chưa thay đổi dữ liệu production, không chạy migration.
 
 ## URL và kết luận có bằng chứng

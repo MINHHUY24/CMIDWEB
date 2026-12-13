@@ -29,6 +29,8 @@ export function createCassoPaymentCode() {
 }
 
 export function findCassoPaymentCode(description: string) {
+  if (/(?<![A-Z0-9])SEVQR[A-F0-9]{18}(?![A-Z0-9])/i.test(description))
+    return undefined;
   const matches = new Set(
     description
       .toUpperCase()

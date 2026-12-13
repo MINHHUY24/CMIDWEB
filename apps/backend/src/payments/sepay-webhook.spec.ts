@@ -28,6 +28,18 @@ describe('SePay webhook HTTP security and receipt', () => {
   const findUnique = jest.fn((input: { where: { id: string } }) =>
     Promise.resolve(rows.get(input.where.id)),
   );
+  const update = jest.fn(
+    (input: { where: { id: string }; data: Record<string, unknown> }) => {
+      const current = rows.get(input.where.id);
+      rows.set(input.where.id, { ...current, ...input.data });
+      return Promise.resolve(rows.get(input.where.id));
+    },
+  );
+  const database = {
+    auditLog: { createMany, findUnique, findUniqueOrThrow: findUnique, update },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    paymentTransaction: { findUnique: jest.fn().mockResolvedValue(null) },
+  };
   const casso = { receive: jest.fn().mockResolvedValue(undefined) };
   const payload = {
     id: 100,
@@ -69,7 +81,11 @@ describe('SePay webhook HTTP security and receipt', () => {
         SepayWebhookService,
         {
           provide: PrismaService,
-          useValue: { auditLog: { createMany, findUnique } },
+          useValue: {
+            ...database,
+            $transaction: (operation: (tx: typeof database) => unknown) =>
+              operation(database),
+          },
         },
         { provide: CassoWebhookService, useValue: casso },
       ],
@@ -103,7 +119,7 @@ describe('SePay webhook HTTP security and receipt', () => {
     });
     expect([...rows.values()][0]).toMatchObject({
       afterData: {
-        outcome: 'RECEIVED_PENDING_RECONCILIATION',
+        outcome: 'INVALID_PAYMENT_CODE',
         payload: { id: 100, content: payload.content },
       },
     });

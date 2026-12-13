@@ -50,6 +50,7 @@ function createPrismaMock() {
       updateMany: jest.fn(),
       update: jest.fn(),
     },
+    auditLog: { create: jest.fn(), findFirst: jest.fn() },
     siteSetting: { findUnique: jest.fn().mockResolvedValue(null) },
     showroom: { findMany: jest.fn().mockResolvedValue([{ id: 'test' }]) },
     paymentTransaction: { create: jest.fn(), updateMany: jest.fn() },
